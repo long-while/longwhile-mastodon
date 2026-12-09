@@ -24,14 +24,14 @@ RSpec.describe 'Home and public tabs', :inline_jobs, :js, :streaming do
     expect(page).to have_css('.app-holder')
     visit '/home'
 
-    expect(page).to have_css('.column-header__tab.active[href="/home"]')
+    expect(page).to have_css('.column-header__tabs [role="tab"][data-index="0"][aria-selected="true"]')
     expect(page).to have_css('.status__content', text: 'from-followed-author')
     expect(page).to have_no_css('.status__content', text: 'from-a-stranger')
 
-    find('.column-header__tab[href="/public"]').click
+    find('.column-header__tabs [role="tab"][data-index="1"]').click
 
     expect(page).to have_current_path('/public')
-    expect(page).to have_css('.column-header__tab.active[href="/public"]')
+    expect(page).to have_css('.column-header__tabs [role="tab"][data-index="1"][aria-selected="true"]')
     expect(page).to have_css('.status__content', text: 'from-followed-author')
     expect(page).to have_no_css('.status__content', text: 'from-a-stranger')
   end

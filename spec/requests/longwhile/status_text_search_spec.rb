@@ -193,6 +193,36 @@ RSpec.describe 'Status text search' do
       expect(found_ids(q: '공지 사항')).to eq ids(notice)
     end
 
+    it 'shows a pinned unlisted announcement post to everyone, like StatusPolicy' do
+      pinned = post_by(bob, '미등재 공지 판 글', visibility: :unlisted)
+      post_by(bob, '미등재 공지 판 아닌 글', visibility: :unlisted)
+      announcement = Fabricate(:announcement, status: pinned, text: pinned.text, published: true)
+
+      expect(found_ids(q: '미등재 공지 판')).to eq ids(pinned)
+
+      announcement.update!(published: false)
+      expect(found_ids(q: '미등재 공지 판')).to eq []
+    end
+
+    it 'leaves out direct messages the viewer hid for themselves' do
+      kept   = post_by(alice, '숨김 검사 남김', visibility: :direct, mentions: [viewer])
+      hidden = post_by(alice, '숨김 검사 지움', visibility: :direct, mentions: [viewer])
+      mine   = post_by(viewer, '숨김 검사 내 글', visibility: :direct, mentions: [alice])
+      DmHiddenStatus.create!(account: viewer, status: hidden)
+      DmHiddenStatus.create!(account: viewer, status: mine)
+      DmHiddenStatus.create!(account: alice, status: kept)
+
+      expect(found_ids(q: '숨김 검사')).to eq ids(kept)
+    end
+
+    it 'leaves out the notices the server writes into a conversation' do
+      post_by(alice, '안내문 검사 제목', visibility: :direct, mentions: [viewer], spoiler_text: "#{DmRoom::TITLE_EVENT_PREFIX}abc")
+      post_by(alice, '안내문 검사 멤버', visibility: :direct, mentions: [viewer], spoiler_text: "#{DmRoom::MEMBER_EVENT_PREFIX}abc")
+      normal = post_by(alice, '안내문 검사 일반', visibility: :direct, mentions: [viewer], spoiler_text: '경고')
+
+      expect(found_ids(q: '안내문 검사')).to eq ids(normal)
+    end
+
     it 'leaves out suspended, deleted and anonymized authors' do
       suspended  = Fabricate(:account, suspended_at: Time.now.utc)
       anonymized = Fabricate(:account, anonymized_at: Time.now.utc)

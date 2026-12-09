@@ -36,7 +36,7 @@ body.app-body .lw-account-strip__more {
   background: none;
   border: 0;
   border-radius: 50%;
-  color: var(--color-text, $primary-text-color);
+  color: var(--color-fg, #{$primary-text-color});
   cursor: pointer;
 
   &:focus-visible {
@@ -392,6 +392,7 @@ body.app-body .lw-account-sheet__check {
 }
 
 body.app-body .lw-account-sheet__minus {
+  position: relative;
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -406,6 +407,12 @@ body.app-body .lw-account-sheet__minus {
   color: #fff;
   cursor: pointer;
 
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -10px;
+  }
+
   .icon {
     width: 16px;
     height: 16px;
@@ -418,7 +425,7 @@ body.app-body .lw-account-sheet__minus {
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-text, #{$primary-text-color});
+    outline: 2px solid var(--color-fg, #{$primary-text-color});
     outline-offset: 2px;
   }
 }

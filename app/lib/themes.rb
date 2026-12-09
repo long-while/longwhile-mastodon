@@ -11,7 +11,10 @@ class Themes
     light: '#ffffff',
   }.freeze
 
-  BACKGROUND_COLORS = {}.freeze
+  BACKGROUND_COLORS = {
+    'mastodon-bird-ui-light' => '#ffffff',
+    'mastodon-bird-ui-dark' => '#10171e',
+  }.freeze
 
   def initialize
     @conf = YAML.load_file(Rails.root.join('config', 'themes.yml'))

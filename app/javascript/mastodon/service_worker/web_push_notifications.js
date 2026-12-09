@@ -48,7 +48,10 @@ const sortNewestFirst = (n1, n2) => (n2.timestamp ?? 0) - (n1.timestamp ?? 0);
 const groupTitle = (locale, count) =>
   formatMessage('notifications.group', locale, { count }) ?? `${count}개의 알림`;
 
-const collapseIntoGroup = (notifications, options) => {
+const sharedAccountId = (accountIds, incoming) =>
+  incoming && accountIds.every(id => id === incoming) ? incoming : undefined;
+
+const collapseIntoGroup =(notifications, options) => {
   const count = notifications.length + 1;
   const group = {
     title: groupTitle(options.data.preferred_locale, count),
@@ -60,6 +63,7 @@ const collapseIntoGroup = (notifications, options) => {
       url: '/notifications',
       count,
       preferred_locale: options.data.preferred_locale,
+      account_id: sharedAccountId(notifications.map(n => n.data?.account_id), options.data.account_id),
     },
   };
 
@@ -74,7 +78,11 @@ const appendToGroup = (existing, options) => {
 
   group.title = groupTitle(options.data.preferred_locale, count);
   group.body  = `${options.title}\n${group.body}`;
-  group.data  = { ...group.data, count };
+  group.data  = {
+    ...group.data,
+    count,
+    account_id: sharedAccountId([group.data.account_id], options.data.account_id),
+  };
 
   return self.registration.showNotification(group.title, group);
 };
@@ -232,6 +240,7 @@ export const buildOptions = (notification, push) => {
     data: {
       access_token,
       preferred_locale,
+      account_id: push.account_id,
       id: notification.status ? notification.status.id : notification.account?.id,
       url: urlFor(notification, push),
       interactive: ['mention', 'status'].includes(notification.type) && !isDirect(notification),
@@ -260,7 +269,12 @@ export const buildFallbackOptions = (push) => {
     renotify: tag ? true : undefined,
     timestamp: new Date(),
     badge: BADGE,
-    data: { access_token: push.access_token, preferred_locale: push.preferred_locale, url: fallbackUrl(push) },
+    data: {
+      access_token: push.access_token,
+      preferred_locale: push.preferred_locale,
+      account_id: push.account_id,
+      url: fallbackUrl(push),
+    },
   };
 };
 
@@ -302,8 +316,34 @@ const shouldSkipNotification = async (push) => {
   return suppress;
 };
 
+const UNREADABLE_PUSH_TITLE = '새 알림이 도착했습니다';
+
+const readPush = (event) => {
+  try {
+    const push = event.data?.json();
+    return push && typeof push === 'object' ? push : null;
+  } catch (error) {
+    console.warn('[push] could not read the push payload', error);
+    return null;
+  }
+};
+
+const showUnreadablePush = () =>
+  self.registration.showNotification(UNREADABLE_PUSH_TITLE, {
+    tag: 'push-unreadable',
+    icon: DEFAULT_ICON,
+    badge: BADGE,
+    timestamp: new Date(),
+    data: { url: '/notifications' },
+  });
+
 export const handlePush = (event) => {
-  const push = event.data.json();
+  const push = readPush(event);
+
+  if (!push) {
+    event.waitUntil(showUnreadablePush());
+    return;
+  }
 
   event.waitUntil(
     shouldSkipNotification(push)
@@ -378,5 +418,7 @@ export const handleNotificationClick = (event) => {
   }
 
   event.notification.close();
-  event.waitUntil(openUrl(self.clients, event.notification.data.url));
+  const { url, account_id: accountId } = event.notification.data;
+
+  event.waitUntil(openUrl(self.clients, url, undefined, accountId));
 };

@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from 'mastodon/features/ui/util/tab_slide';
+
 export const BOUNCE_TAU_MS = 110;
 export const BOUNCE_MAX_PX = 72;
 const BOUNCE_END_MS = BOUNCE_TAU_MS * 7;
@@ -12,12 +14,22 @@ export const bounceOffset = (velocity: number, t: number): number => {
   return velocity * t * Math.exp(-t / BOUNCE_TAU_MS) * scale;
 };
 
+export const FLING_WINDOW_MS = 1500;
+export const FLING_GAP_MS = 120;
+
+export const isTouchFling = (
+  now: number,
+  lastTouchEnd: number,
+  prevScrollAt: number,
+): boolean =>
+  now - lastTouchEnd <= FLING_WINDOW_MS && now - prevScrollAt <= FLING_GAP_MS;
+
 const BLOCKING_CLASSES = ['lw-drawer-active', 'lw-tab-swiping'];
 
 const canBounce = (page: HTMLElement): boolean => {
   if (page.style.transform && !page.dataset.lwBounce) return false;
   if (document.body.classList.contains('with-modals--active')) return false;
-  if (document.body.classList.contains('reduce-motion')) return false;
+  if (prefersReducedMotion()) return false;
 
   return !BLOCKING_CLASSES.some((name) =>
     document.documentElement.classList.contains(name),
@@ -81,12 +93,14 @@ const runBounce = (page: HTMLElement, velocity: number) => {
 export const installEdgeBounce = (): (() => void) => {
   let prev: Sample = { y: window.scrollY, t: performance.now(), velocity: 0 };
   let touching = false;
+  let lastTouchEnd = Number.NEGATIVE_INFINITY;
   let stopBounce: (() => void) | null = null;
 
   const onScroll = () => {
     const y = window.scrollY;
     const t = performance.now();
-    const velocity = touching ? 0 : edgeHitVelocity(prev, y, t, maxScrollY());
+    const fling = !touching && isTouchFling(t, lastTouchEnd, prev.t);
+    const velocity = fling ? edgeHitVelocity(prev, y, t, maxScrollY()) : 0;
     prev = { y, t, velocity: (y - prev.y) / Math.max(t - prev.t, 1) };
 
     if (Math.abs(velocity) < BOUNCE_MIN_SPEED) return;
@@ -106,6 +120,7 @@ export const installEdgeBounce = (): (() => void) => {
 
   const onTouchEnd = (event: TouchEvent) => {
     touching = event.touches.length > 0;
+    if (!touching) lastTouchEnd = performance.now();
   };
 
   window.addEventListener('scroll', onScroll, { passive: true });

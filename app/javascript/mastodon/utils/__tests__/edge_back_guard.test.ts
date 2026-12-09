@@ -59,6 +59,17 @@ describe('installEdgeBackGuard', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it('gives the replacement click the tap position', () => {
+    const onClick = vi.fn<(event: MouseEvent) => void>();
+    button.addEventListener('click', onClick);
+
+    touchEvent('touchstart', button, [{ x: 5, y: 100 }], 0);
+    touchEvent('touchend', button, [], 100);
+
+    expect(onClick.mock.calls[0]?.[0].clientX).toBe(5);
+    expect(onClick.mock.calls[0]?.[0].clientY).toBe(100);
+  });
+
   it('does not click after a swipe from the edge', () => {
     const onClick = vi.fn();
     button.addEventListener('click', onClick);

@@ -115,6 +115,10 @@ class Rack::Attack
     req.authenticated_user_id if query.is_a?(String) && query.strip.length.between?(1, 2)
   end
 
+  throttle('throttle_follow_cleanup/account', limit: 10, period: 5.minutes) do |req|
+    req.authenticated_user_id if req.post? && req.path_matches?('/api/v1/follow_cleanup')
+  end
+
   throttle('throttle_api_sign_up', limit: 5, period: 30.minutes) do |req|
     req.throttleable_remote_ip if req.post? && req.path == '/api/v1/accounts'
   end

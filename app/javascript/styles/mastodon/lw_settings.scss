@@ -1,6 +1,8 @@
 @use 'sass:color';
 @use 'sass:string';
 @use 'variables' as *;
+@use 'lw_danger' as *;
+@use 'lw_switch_colors' as *;
 
 $lw-settings-mobile: $mobile-breakpoint;
 
@@ -27,12 +29,6 @@ body.admin .simple_form :where(input[type='text'], input[type='number'], input[t
 body .admin-wrapper .content {
   padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
 }
-
-$lw-settings-danger: color-mix(
-  in srgb,
-  var(--color-brand-longwhile-danger, #{$error-value-color}) 85%,
-  #{$primary-text-color}
-);
 
 $lw-settings-accent: var(--color-brand-longwhile, #{$settings-accent-color});
 $lw-settings-muted: var(--color-dim, #{$darker-text-color});
@@ -176,7 +172,7 @@ body .admin-wrapper .sidebar .settings-overview__item--danger .settings-overview
 body .admin-wrapper .settings-menu__item--danger .settings-menu__link,
 body .admin-wrapper .settings-menu__item--danger .settings-menu__link > .icon.tabler-icon:first-child {
   color: var(--color-brand-longwhile-danger, #{$error-value-color});
-  color: $lw-settings-danger;
+  color: $lw-danger-text;
 }
 
 body .admin-wrapper .sidebar .settings-overview__item--danger .settings-overview__link:is(:hover, :focus-visible),
@@ -689,7 +685,7 @@ body.admin .simple_form {
 
 body.admin .button,
 body.admin .simple_form .btn {
-  &:not(.button-secondary, .button-tertiary, .button--destructive, .button--dangerous, .negative) {
+  &:not(.button-secondary, .button-tertiary, .button--destructive, .button--dangerous, .negative, :disabled, .disabled) {
     background-color: $lw-set-brand;
     color: $lw-set-on-brand;
 
@@ -701,9 +697,14 @@ body.admin .simple_form .btn {
   }
 }
 
-body.admin .button:is(.button-secondary, .button-tertiary):not(.button--destructive) {
+body.admin .button:is(.button-secondary, .button-tertiary):not(.button--destructive, :disabled, .disabled) {
   border-color: $lw-set-brand;
   color: $lw-set-brand;
+}
+
+body.admin .simple_form .btn:focus-visible {
+  outline: 2px solid var(--color-accent, #{$lw-set-brand});
+  outline-offset: 2px;
 }
 
 body.admin .admin-wrapper .content__heading__tabs a.selected {
@@ -728,7 +729,7 @@ body.admin input:is([type='checkbox'], [type='radio']) {
 
 body.admin .react-toggle:not(.react-toggle--checked) .react-toggle-track,
 body.admin .simple_form .input.boolean.lw-switch input[type='checkbox']:not(:checked) {
-  background: var(--color-thread-line, #{$grey-600});
+  background: $lw-switch-off;
 }
 
 body.admin .react-toggle--checked .react-toggle-thumb {
@@ -838,7 +839,11 @@ body.admin select {
 }
 
 body.admin {
-  color-scheme: if(color.channel($ui-base-color, 'lightness', $space: hsl) < 50%, dark, light);
+  @if color.channel($ui-base-color, 'lightness', $space: hsl) < 50% {
+    color-scheme: dark;
+  } @else {
+    color-scheme: light;
+  }
 }
 
 body.admin select option,

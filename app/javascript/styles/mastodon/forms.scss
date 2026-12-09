@@ -1,5 +1,6 @@
 @use 'variables' as *;
 @use 'functions' as *;
+@use 'lw_danger' as *;
 
 code {
   font-family: $font-monospace, monospace;
@@ -382,7 +383,8 @@ code {
 
   .required abbr {
     text-decoration: none;
-    color: var(--color-brand-longwhile-danger, #{lighten($error-value-color, 12%)});
+    color: var(--color-brand-longwhile-danger, #{$error-value-color});
+    color: $lw-danger-text;
   }
 
   .fields-group {
@@ -556,7 +558,8 @@ code {
 
   .input.field_with_errors {
     label {
-      color: var(--color-brand-longwhile-danger, #{lighten($error-red, 12%)});
+      color: var(--color-brand-longwhile-danger, #{$error-value-color});
+      color: $lw-danger-text;
     }
 
     input[type='text'],
@@ -572,7 +575,8 @@ code {
     .error {
       display: block;
       font-weight: 575;
-      color: var(--color-brand-longwhile-danger, #{lighten($error-red, 12%)});
+      color: var(--color-brand-longwhile-danger, #{$error-value-color});
+      color: $lw-danger-text;
       margin-top: 4px;
     }
   }
@@ -781,6 +785,7 @@ code {
     border: 1px solid color-mix(in srgb, var(--color-brand-longwhile-danger, #{$error-value-color}) 50%, transparent);
     background: color-mix(in srgb, var(--color-brand-longwhile-danger, #{$error-value-color}) 10%, transparent);
     color: var(--color-brand-longwhile-danger, #{$error-value-color});
+    color: $lw-danger-text;
   }
 
   &.hidden {
@@ -1099,7 +1104,8 @@ code {
 }
 
 .scope-danger {
-  color: var(--color-brand-longwhile-danger, #{$warning-red});
+  color: var(--color-brand-longwhile-danger, #{$error-value-color});
+  color: $lw-danger-text;
 }
 
 .form_admin_settings_site_short_description,

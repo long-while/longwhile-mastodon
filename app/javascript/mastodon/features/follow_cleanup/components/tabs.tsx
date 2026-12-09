@@ -15,7 +15,8 @@ export const FollowCleanupTabs: React.FC<{
   filter: FollowCleanupFilter;
   counts: FollowCleanupCounts;
   onSelect: (filter: FollowCleanupFilter) => void;
-}> = ({ filter, counts, onSelect }) => {
+  busy?: boolean;
+}> = ({ filter, counts, onSelect, busy = false }) => {
   const intl = useIntl();
 
   const tabs = useMemo(
@@ -36,10 +37,11 @@ export const FollowCleanupTabs: React.FC<{
 
   const handleSelect = useCallback(
     (index: number) => {
+      if (busy) return;
       const next = FOLLOW_CLEANUP_FILTERS[index];
       if (next) onSelect(next);
     },
-    [onSelect],
+    [busy, onSelect],
   );
 
   return (

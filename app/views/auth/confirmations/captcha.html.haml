@@ -14,7 +14,8 @@
 
   = render_captcha
 
-  %p.lead= t('auth.captcha_confirmation.help_html', email: mail_to(Setting.site_contact_email))
+  - if Setting.site_contact_email.present?
+    %p.lead= t('auth.captcha_confirmation.help_html', email: mail_to(Setting.site_contact_email))
 
   .actions
     = form.button t('challenge.confirm'),

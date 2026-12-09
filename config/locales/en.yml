@@ -2306,6 +2306,7 @@ en:
       empty: No settings match. Try another word.
       label: Search settings
       placeholder: Search settings
+    save_failed: Could not save. Check what you entered and try again.
     statuses_cleanup: Delete old posts
     strikes: Moderation strikes
     two_factor_authentication: Two-factor Auth

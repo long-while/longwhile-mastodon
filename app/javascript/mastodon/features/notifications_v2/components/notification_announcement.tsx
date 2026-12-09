@@ -29,7 +29,6 @@ const AnnouncementContent: React.FC<{
 
   return (
     <div
-      role='button'
       className={classNames(
         'notification-group notification-group--announcement focusable',
         { 'notification-group--unread': unread },

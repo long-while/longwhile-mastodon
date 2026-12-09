@@ -101,6 +101,40 @@ RSpec.describe AnnouncementNotificationService, :inline_jobs do
     end
   end
 
+  describe 'a staff post announced, withdrawn and announced again' do
+    let(:staff) { Fabricate(:user, role: UserRole.find_by(name: 'Moderator')).account }
+    let(:status) { Fabricate(:status, account: staff, visibility: :private, text: '다시 올릴 글') }
+
+    it 'notifies once' do
+      AnnounceStatusService.new.call(status)
+      expect(Notification.where(type: 'announcement').count).to eq 2
+
+      UnannounceStatusService.new.call(status)
+      expect(Notification.where(type: 'announcement').count).to eq 0
+
+      expect { AnnounceStatusService.new.call(status) }.to_not change(Notification, :count)
+    end
+
+    it 'announces a different post normally' do
+      AnnounceStatusService.new.call(status)
+      UnannounceStatusService.new.call(status)
+
+      other = Fabricate(:status, account: staff, visibility: :private, text: '다른 글')
+
+      expect { AnnounceStatusService.new.call(other) }.to change { Notification.where(type: 'announcement').count }.by(2)
+    end
+
+    it 'lets a retry send again when the first attempt failed before queueing' do
+      board = Announcement.create!(status: status, text: 'x', published: true, published_at: Time.now.utc)
+      allow(LocalNotificationWorker).to receive(:push_bulk).and_raise(StandardError, 'boom')
+
+      expect { service.call(board) }.to raise_error(StandardError, 'boom')
+      allow(LocalNotificationWorker).to receive(:push_bulk).and_call_original
+
+      expect { service.call(board.reload) }.to change { Notification.where(type: 'announcement').count }.by(2)
+    end
+  end
+
   describe 'blocks and policies' do
     let(:announcement) { Fabricate(:announcement) }
 

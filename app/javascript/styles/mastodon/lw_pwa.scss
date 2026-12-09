@@ -147,6 +147,7 @@ body .pwa-banner {
   }
 
   &__close {
+    position: relative;
     flex: 0 0 auto;
     display: inline-flex;
     align-items: center;
@@ -159,6 +160,12 @@ body .pwa-banner {
     background: transparent;
     color: $darker-text-color;
     cursor: pointer;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
+    }
 
     &:hover,
     &:focus-visible {
@@ -209,11 +216,11 @@ body .lw-modal .install-guide {
   }
 
   &__safari-link {
-    color: if(
-      color.channel($primary-text-color, 'lightness', $space: hsl) < 50%,
-      #06c,
-      #4da3ff
-    );
+    @if color.channel($primary-text-color, 'lightness', $space: hsl) < 50% {
+      color: #06c;
+    } @else {
+      color: #4da3ff;
+    }
     text-decoration: underline;
   }
 }

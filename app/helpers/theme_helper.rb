@@ -1,6 +1,11 @@
 # frozen_string_literal: true
 
 module ThemeHelper
+  RETIRED_THEME_SUCCESSORS = {
+    'theme-ui-light' => 'mastodon-bird-ui-light',
+    'theme-ui-dark' => 'mastodon-bird-ui-dark',
+  }.freeze
+
   def theme_style_tags(theme)
     if theme == 'system'
       ''.html_safe.tap do |tags|
@@ -51,6 +56,9 @@ module ThemeHelper
 
     user_theme = current_user&.setting_theme
     return user_theme if user_theme && available_themes.include?(user_theme)
+
+    retired_theme = RETIRED_THEME_SUCCESSORS[user_theme]
+    return retired_theme if retired_theme && available_themes.include?(retired_theme)
 
     site_theme = Setting.theme
     return site_theme if available_themes.include?(site_theme)

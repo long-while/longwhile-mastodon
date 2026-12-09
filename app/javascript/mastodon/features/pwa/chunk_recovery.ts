@@ -38,6 +38,8 @@ export const handleChunkLoadError = (
     return;
   }
 
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+
   const lastReloadAt = readReloadedAt();
   const at = now();
 

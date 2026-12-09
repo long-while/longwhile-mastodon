@@ -3,6 +3,7 @@ import {
   BOUNCE_TAU_MS,
   bounceOffset,
   edgeHitVelocity,
+  isTouchFling,
 } from '../edge_bounce';
 
 describe('bounceOffset', () => {
@@ -45,5 +46,23 @@ describe('edgeHitVelocity', () => {
 
   it('never bounces at the bottom of a page that cannot scroll', () => {
     expect(edgeHitVelocity({ y: 0, t: 0, velocity: 0 }, 0, 16, 0)).toBe(0);
+  });
+});
+
+describe('isTouchFling', () => {
+  it('accepts a scroll shortly after a finger lift', () => {
+    expect(isTouchFling(1000, 600, 990)).toBe(true);
+  });
+
+  it('rejects a scroll with no touch before it (programmatic scrollTo)', () => {
+    expect(isTouchFling(1000, Number.NEGATIVE_INFINITY, 990)).toBe(false);
+  });
+
+  it('rejects a scroll long after the finger lifted', () => {
+    expect(isTouchFling(5000, 600, 4990)).toBe(false);
+  });
+
+  it('rejects a jump after a pause in scrolling', () => {
+    expect(isTouchFling(1000, 900, 300)).toBe(false);
   });
 });

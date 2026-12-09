@@ -64,6 +64,18 @@ RSpec.describe StatusTextSearch do
       expect(candidate_ids('후보 관계')).to eq [own.id]
     end
 
+    it 'drops hidden direct messages and server notices in SQL' do
+      hidden = Fabricate(:status, account: alice, text: '후보 숨김', visibility: :direct)
+      Fabricate(:mention, status: hidden, account: viewer)
+      DmHiddenStatus.create!(account: viewer, status: hidden)
+      notice = Fabricate(:status, account: alice, text: '후보 숨김', visibility: :direct, spoiler_text: "#{DmRoom::TITLE_EVENT_PREFIX}x")
+      Fabricate(:mention, status: notice, account: viewer)
+      shown = Fabricate(:status, account: alice, text: '후보 숨김', visibility: :direct, spoiler_text: 'conversation:title-changed:x')
+      Fabricate(:mention, status: shown, account: viewer)
+
+      expect(candidate_ids('후보 숨김')).to eq [shown.id]
+    end
+
     it 'binds the query instead of interpolating it' do
       hostile = "'); DROP TABLE statuses; --"
       status  = Fabricate(:status, account: alice, text: "인젝션 #{hostile}", visibility: :private)
@@ -79,6 +91,16 @@ RSpec.describe StatusTextSearch do
       private = Fabricate(:status, account: bob, text: '확정 검사', visibility: :private)
 
       expect(search('확정 검사', account: admin).send(:confirmed, [dm, private])).to eq []
+    end
+
+    it 'drops hidden messages and server notices even when SQL let them through' do
+      hidden = Fabricate(:status, account: alice, text: '확정 숨김', visibility: :direct)
+      Fabricate(:mention, status: hidden, account: viewer)
+      DmHiddenStatus.create!(account: viewer, status: hidden)
+      notice = Fabricate(:status, account: alice, text: '확정 숨김', visibility: :direct, spoiler_text: "#{DmRoom::MEMBER_EVENT_PREFIX}x")
+      Fabricate(:mention, status: notice, account: viewer)
+
+      expect(search('확정 숨김').send(:confirmed, [hidden, notice])).to eq []
     end
 
     it 'drops matches that only hit decoration markup' do

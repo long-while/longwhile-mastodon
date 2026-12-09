@@ -94,6 +94,21 @@ describe('setupUnsavedChanges', () => {
     expect(clickLink('away').defaultPrevented).toBe(false);
   });
 
+  it('publishes the dirty state on the body for the in-app settings frame', () => {
+    const { form, title } = mount();
+    expect(document.body.hasAttribute('data-unsaved-changes')).toBe(false);
+
+    type(title, 'Longwhile!');
+    expect(document.body.hasAttribute('data-unsaved-changes')).toBe(true);
+
+    type(title, 'Longwhile');
+    expect(document.body.hasAttribute('data-unsaved-changes')).toBe(false);
+
+    type(title, 'Again');
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(document.body.hasAttribute('data-unsaved-changes')).toBe(false);
+  });
+
   it('starts dirty when the server sent the form back with errors', () => {
     const { toast } = mount('<div class="flash-message alert">errors</div>');
 

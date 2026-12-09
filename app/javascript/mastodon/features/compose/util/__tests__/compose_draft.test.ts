@@ -263,6 +263,108 @@ describe('compose draft', () => {
     expect(readComposeDraft('A')).toBeNull();
   });
 
+  it('drops the stored draft as soon as posting starts', () => {
+    const { store, setCompose } = fakeStore();
+    uninstall = installComposeDraft(store, 'A');
+
+    setCompose(composeState({ text: '올릴 글' }));
+    vi.advanceTimersByTime(SAVE_DELAY_MS);
+    expect(readComposeDraft('A')?.text).toBe('올릴 글');
+
+    setCompose(composeState({ text: '올릴 글', is_submitting: true }));
+
+    expect(window.localStorage.getItem('compose_draft:A')).toBeNull();
+  });
+
+  it('writes the text back when posting fails and it is still in the box', () => {
+    const { store, setCompose } = fakeStore();
+    uninstall = installComposeDraft(store, 'A');
+
+    setCompose(composeState({ text: '실패할 글' }));
+    vi.advanceTimersByTime(SAVE_DELAY_MS);
+    setCompose(composeState({ text: '실패할 글', is_submitting: true }));
+    setCompose(composeState({ text: '실패할 글', is_submitting: false }));
+    vi.advanceTimersByTime(SAVE_DELAY_MS);
+
+    expect(readComposeDraft('A')?.text).toBe('실패할 글');
+  });
+
+  it('leaves the stored draft alone when the post that starts is an edit', () => {
+    writeComposeDraft('A', {
+      text: '따로 쓰던 글',
+      spoiler: false,
+      spoilerText: '',
+      visibility: null,
+    });
+    const { store, setCompose } = fakeStore(
+      composeState({ id: '5', text: '수정' }),
+    );
+    uninstall = installComposeDraft(store, 'A');
+
+    setCompose(composeState({ id: '5', text: '수정', is_submitting: true }));
+
+    expect(readComposeDraft('A')?.text).toBe('따로 쓰던 글');
+  });
+
+  it('does not keep a draft that is only mentions, such as an abandoned reply', () => {
+    const { store, setCompose } = fakeStore();
+    uninstall = installComposeDraft(store, 'A');
+
+    setCompose(composeState({ text: '@bob @carol@other.test ' }));
+    setVisibility('hidden');
+
+    expect(window.localStorage.getItem('compose_draft:A')).toBeNull();
+
+    window.localStorage.setItem(
+      'compose_draft:A',
+      JSON.stringify({
+        text: '@bob ',
+        spoiler: false,
+        spoilerText: '',
+        visibility: null,
+      }),
+    );
+    expect(readComposeDraft('A')).toBeNull();
+  });
+
+  it('still keeps a reply once real text follows the mention', () => {
+    const { store, setCompose } = fakeStore();
+    uninstall = installComposeDraft(store, 'A');
+
+    setCompose(composeState({ text: '@bob 안녕' }));
+    setVisibility('hidden');
+
+    expect(readComposeDraft('A')?.text).toBe('@bob 안녕');
+  });
+
+  it('checks a long run of joined handles quickly', () => {
+    const text = `${'@a'.repeat(40)}!`;
+    const started = Date.now();
+
+    writeComposeDraft('A', {
+      text,
+      spoiler: false,
+      spoilerText: '',
+      visibility: null,
+    });
+
+    expect(Date.now() - started).toBeLessThan(200);
+    expect(readComposeDraft('A')?.text).toBe(text);
+  });
+
+  it('does not restore a draft over an open reply box that holds only a mention', () => {
+    writeComposeDraft('A', {
+      text: '옛 초안',
+      spoiler: false,
+      spoilerText: '',
+      visibility: null,
+    });
+    const { store, dispatched } = fakeStore(composeState({ text: '@bob ' }));
+    uninstall = installComposeDraft(store, 'A');
+
+    expect(dispatched).toEqual([]);
+  });
+
   it('clears every account on this device', () => {
     writeComposeDraft('A', {
       text: 'a',

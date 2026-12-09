@@ -33,6 +33,17 @@ RSpec.describe 'Notifications and pending mentions', :inline_jobs, :js, :streami
   end
 
   describe 'Stop waiting' do
+    def eventually(timeout: Capybara.default_max_wait_time)
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+      loop do
+        value = yield
+        return value if value.to_i.positive?
+        return value if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+
+        sleep 0.05
+      end
+    end
+
     def stop_waiting
       visit '/pending-mentions'
       expect(page).to have_css('.status__content', text: 'waiting-for-an-answer')
@@ -50,14 +61,14 @@ RSpec.describe 'Notifications and pending mentions', :inline_jobs, :js, :streami
       expect(Favourite.where(account: user.account)).to be_empty
     end
 
-    it 'favourites the mention before removing it' do
+    it 'removes the mention and favourites it' do
       stop_waiting
       click_on '마음 누르고 제외'
 
       expect(page).to have_no_css('.status__content', text: 'waiting-for-an-answer')
       expect(page).to have_text('대기열에서 제외했습니다.')
       expect(MentionQueueDismissal.where(account: user.account).count).to eq 1
-      expect(Favourite.where(account: user.account).count).to eq 1
+      expect(eventually { Favourite.where(account: user.account).count }).to eq 1
     end
 
     it 'keeps a favourited mention and then removes it without asking' do

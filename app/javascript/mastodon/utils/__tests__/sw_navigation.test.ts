@@ -100,6 +100,45 @@ describe('installServiceWorkerNavigation', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it('hands a notification for another account over instead of opening its path here', async () => {
+    const navigate = vi.fn();
+    const onOtherAccount = vi.fn();
+    const { installServiceWorkerNavigation } = await loadModule();
+
+    installServiceWorkerNavigation(navigate, {
+      currentAccountId: () => '1',
+      onOtherAccount,
+    });
+    const port = send(container, {
+      type: NAVIGATE_REQUEST,
+      path: '/@bob/5',
+      accountId: '2',
+    });
+
+    expect(port.postMessage).toHaveBeenCalledWith({ ok: true });
+    expect(navigate).not.toHaveBeenCalled();
+    expect(onOtherAccount).toHaveBeenCalledWith('2', '/@bob/5');
+  });
+
+  it('routes normally when the notification is for the current account', async () => {
+    const navigate = vi.fn();
+    const onOtherAccount = vi.fn();
+    const { installServiceWorkerNavigation } = await loadModule();
+
+    installServiceWorkerNavigation(navigate, {
+      currentAccountId: () => '1',
+      onOtherAccount,
+    });
+    send(container, {
+      type: NAVIGATE_REQUEST,
+      path: '/@bob/5',
+      accountId: '1',
+    });
+
+    expect(navigate).toHaveBeenCalledWith('/@bob/5');
+    expect(onOtherAccount).not.toHaveBeenCalled();
+  });
+
   it('ignores other messages', async () => {
     const navigate = vi.fn();
     const { installServiceWorkerNavigation } = await loadModule();

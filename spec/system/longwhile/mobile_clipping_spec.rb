@@ -118,9 +118,9 @@ RSpec.describe 'Mobile clipping and dragging', :js, :streaming do
       expect(css_rule_value('body .lw-modal__body', 'overscroll-behavior')).to start_with 'contain'
     end
 
-    it 'stops the drawer from sliding when motion is reduced' do
-      expect(css_rule_value('.reduce-motion .navigation-panel__wrapper', 'transition')).to start_with 'none'
-      expect(css_rule_value('.navigation-panel__wrapper--open', 'transition', media: 'prefers-reduced-motion')).to start_with 'none'
+    it 'keeps the drawer sliding when motion is reduced' do
+      expect(css_rule_value('.reduce-motion .navigation-panel__wrapper', 'transition')).to be_blank
+      expect(css_rule_value('.navigation-panel__wrapper--open', 'transition', media: 'prefers-reduced-motion')).to be_blank
     end
   end
 

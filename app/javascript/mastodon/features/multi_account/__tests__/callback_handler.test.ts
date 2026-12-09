@@ -142,6 +142,48 @@ describe('multi-account callback handler', () => {
   });
 });
 
+describe('multi-account callback handler shared by two switchers', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    cleanupCallbackHandler();
+    vi.restoreAllMocks();
+  });
+
+  it('keeps listening and keeps pending requests until the last user cleans up', async () => {
+    initializeCallbackHandler();
+    initializeCallbackHandler();
+    const popup = fakePopup();
+    const outcome = track(openOAuthPopup('/oauth/authorize', 's1', popup));
+
+    cleanupCallbackHandler();
+    send({ type: 'multi-account-callback', state: 's1', code: 'c1' }, popup);
+    await flush();
+
+    expect(outcome.value).toEqual({ state: 's1', code: 'c1' });
+  });
+
+  it('rejects what is still pending once the last user cleans up', async () => {
+    initializeCallbackHandler();
+    initializeCallbackHandler();
+    const outcome = track(
+      openOAuthPopup('/oauth/authorize', 's1', fakePopup()),
+    );
+
+    cleanupCallbackHandler();
+    await flush();
+    expect(outcome.settled).toBe(false);
+
+    cleanupCallbackHandler();
+    await flush();
+    expect(outcome.settled).toBe(true);
+    expect(outcome.value).toBeInstanceOf(Error);
+  });
+});
+
 describe('multi-account callback handler over BroadcastChannel', () => {
   let peer: BroadcastChannel;
   let acks: unknown[];

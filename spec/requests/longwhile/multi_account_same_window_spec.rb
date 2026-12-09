@@ -383,5 +383,23 @@ RSpec.describe 'Multi-account add in the same window' do
 
       expect(described_class.send(:redis).exists?("#{described_class::KEY_PREFIX}s:code")).to be false
     end
+
+    it 'hands the recorded code to the consumer' do
+      described_class.store!(state: 's', nonce: 'n', user_id: 1, redirect_uri: 'x')
+      described_class.record_callback!('s', 'code')
+
+      expect(described_class.consume!('s', 'n')[:callback_code]).to eq 'code'
+    end
+
+    it 'lets only one of two racing consumers through' do
+      described_class.store!(state: 's', nonce: 'n', user_id: 1, redirect_uri: 'x')
+      redis = described_class.send(:redis)
+      allow(redis).to receive(:getdel).and_wrap_original do |original, *args|
+        redis.del("#{described_class::KEY_PREFIX}s")
+        original.call(*args)
+      end
+
+      expect { described_class.consume!('s', 'n') }.to raise_error(described_class::InvalidStateError)
+    end
   end
 end

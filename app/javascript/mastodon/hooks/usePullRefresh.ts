@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { layoutFromWindow } from 'mastodon/is_mobile';
+import { useMobileLayout } from 'mastodon/hooks/useMobileLayout';
 import { isStandaloneDisplay } from 'mastodon/utils/display_mode';
 import { registerPullRefresh } from 'mastodon/utils/pull_to_refresh';
 
@@ -9,7 +9,7 @@ export const usePullRefresh = (
   enabled = true,
 ) => {
   const [standalone] = useState(isStandaloneDisplay);
-  const [mobile] = useState(() => layoutFromWindow() === 'mobile');
+  const mobile = useMobileLayout();
   const refreshRef = useRef(refresh);
   refreshRef.current = refresh;
   const active = enabled && standalone && mobile;

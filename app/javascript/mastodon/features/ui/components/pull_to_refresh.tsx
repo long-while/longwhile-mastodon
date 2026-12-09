@@ -6,6 +6,7 @@ import { useLocation } from 'react-router-dom';
 
 import RefreshIcon from '@/material-icons/400-24px/refresh.svg?react';
 import { Icon } from 'mastodon/components/icon';
+import { prefersReducedMotion } from 'mastodon/features/ui/util/tab_slide';
 import { isStandaloneDisplay } from 'mastodon/utils/display_mode';
 import { installEdgeBounce } from 'mastodon/utils/edge_bounce';
 import {
@@ -91,7 +92,7 @@ const paintInline = (inline: Inline, distance: number) => {
 const SETTLE_MS = 200;
 const SETTLE = `${SETTLE_MS}ms cubic-bezier(0.2, 0, 0, 1)`;
 
-const motionReduced = () => document.body.classList.contains('reduce-motion');
+const motionReduced = prefersReducedMotion;
 
 const settleInline = (inline: Inline, distance: number) => {
   const reduced = motionReduced();

@@ -41,11 +41,11 @@ RSpec.describe 'Profile' do
   end
 
   def account_fields_labels
-    page.all('.account_fields_name input')
+    page.all('.settings-fields-table tbody td:first-child input')
   end
 
   def account_fields_values
-    page.all('.account_fields_value input')
+    page.all('.settings-fields-table tbody td:last-child input')
   end
 
   def change_account_fields

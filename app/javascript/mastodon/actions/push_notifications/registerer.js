@@ -60,8 +60,12 @@ export function register () {
 
             // If the VAPID public key did not change and the endpoint corresponds
             // to the endpoint saved in the backend, the subscription is valid
-            if (usesServerKey(subscription, getApplicationServerKey()) && subscription.endpoint === serverEndpoint) {
+            const keyMatches = usesServerKey(subscription, getApplicationServerKey());
+
+            if (keyMatches && subscription.endpoint === serverEndpoint) {
               return subscription;
+            } else if (keyMatches) {
+              return sendSubscriptionToBackend(subscription);
             } else {
               // Something went wrong, try to subscribe again
               return unsubscribe({ registration, subscription }).then(subscribe).then(
@@ -98,6 +102,8 @@ export function register () {
           if (me) {
             pushNotificationsSetting.remove(me);
           }
+
+          if (classifyPushError(error) === 'server') return undefined;
 
           return getRegistration()
             .then(getPushSubscription)

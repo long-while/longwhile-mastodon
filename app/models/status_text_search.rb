@@ -16,7 +16,6 @@ class StatusTextSearch
   DM_VISIBILITIES = [Status.visibilities.fetch('direct'), Status.visibilities.fetch('limited')].freeze
   FOLLOWERS_VISIBILITIES = [Status.visibilities.fetch('unlisted'), Status.visibilities.fetch('private')].freeze
   PUBLIC_VISIBILITY = Status.visibilities.fetch('public')
-  PRIVATE_VISIBILITY = Status.visibilities.fetch('private')
 
   class QueryTimeout < StandardError; end
 
@@ -50,7 +49,7 @@ class StatusTextSearch
                     AND search_announcers.domain IS NULL
                     AND lower(search_announcers.username) = :announcement_username)
           OR (
-            statuses.visibility = :private_visibility
+            statuses.visibility IN (:followers_visibilities)
             AND EXISTS (SELECT 1 FROM announcements search_announcements
                         WHERE search_announcements.status_id = statuses.id AND search_announcements.published = TRUE)
           )
@@ -77,6 +76,18 @@ class StatusTextSearch
                         JOIN accounts search_domain_authors ON search_domain_authors.id = statuses.account_id
                         WHERE search_domain_blocks.account_id = :account_id
                           AND search_domain_blocks.domain = search_domain_authors.domain)
+      )
+    )
+  SQL
+
+  DM_ROOM_EXCLUSIONS_SQL = <<~'SQL'.squish
+    (
+      NOT EXISTS (SELECT 1 FROM dm_hidden_statuses search_hidden
+                  WHERE search_hidden.account_id = :account_id AND search_hidden.status_id = statuses.id)
+      AND (
+        statuses.spoiler_text = ''
+        OR (statuses.spoiler_text NOT LIKE :title_event_pattern ESCAPE '\'
+            AND statuses.spoiler_text NOT LIKE :member_event_pattern ESCAPE '\')
       )
     )
   SQL
@@ -150,7 +161,14 @@ class StatusTextSearch
     return [] if candidates.empty?
 
     permitted = Status.permitted_statuses_from_ids(candidates.map(&:id), account)
-    permitted.select { |status| ThreadHead::SocialStatusPolicy.new(account, status).show? && text_matches?(status) }
+    hidden_ids = DmHiddenStatus.where(account_id: account.id, status_id: permitted.map(&:id)).pluck(:status_id).to_set
+
+    permitted.select do |status|
+      !hidden_ids.include?(status.id) &&
+        !DmRoom.reserved_event_marker?(status.spoiler_text) &&
+        ThreadHead::SocialStatusPolicy.new(account, status).show? &&
+        text_matches?(status)
+    end
   end
 
   def candidates_in_time(batch_size, cursor, first:)
@@ -174,7 +192,7 @@ class StatusTextSearch
   end
 
   def sql_conditions
-    conditions = [BASE_SQL, VISIBLE_SQL, EXCLUSIONS_SQL]
+    conditions = [BASE_SQL, VISIBLE_SQL, EXCLUSIONS_SQL, DM_ROOM_EXCLUSIONS_SQL]
     conditions << TEXT_MATCH_SQL if query.present?
     conditions << FILTER_SQL.fetch(filter) if FILTER_SQL.key?(filter)
     conditions << SOURCE_SQL.fetch(source) if SOURCE_SQL.key?(source)
@@ -189,8 +207,9 @@ class StatusTextSearch
       dm_visibilities: DM_VISIBILITIES,
       followers_visibilities: FOLLOWERS_VISIBILITIES,
       public_visibility: PUBLIC_VISIBILITY,
-      private_visibility: PRIVATE_VISIBILITY,
       announcement_username: PublicFeed::ANNOUNCEMENT_USERNAME.downcase,
+      title_event_pattern: "#{Status.sanitize_sql_like(DmRoom::TITLE_EVENT_PREFIX)}%",
+      member_event_pattern: "#{Status.sanitize_sql_like(DmRoom::MEMBER_EVENT_PREFIX)}%",
     }
   end
 

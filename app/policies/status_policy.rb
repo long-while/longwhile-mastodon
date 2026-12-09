@@ -14,7 +14,7 @@ class StatusPolicy < ApplicationPolicy
       owned? || mention_exists?
     elsif record.announcement_account_post?
       !current_account.nil? && !author_blocking?
-    elsif private? && !current_account.nil? && !owned? && !following_author? && pinned_announcement?
+    elsif (private? || unlisted?) && !current_account.nil? && !owned? && !following_author? && pinned_announcement?
       !author_blocking?
     elsif private? || unlisted?
       owned? || following_author? || mention_exists?

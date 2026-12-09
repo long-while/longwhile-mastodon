@@ -434,6 +434,62 @@ describe('handleNotificationClick', () => {
     expect(event.notification.close).toHaveBeenCalled();
     expect(openWindow).toHaveBeenCalledWith('/messages/7');
   });
+
+  it('carries the receiving account so another account window is not sent there', async () => {
+    const openWindow = vi.fn(() => Promise.resolve());
+    self.clients = { matchAll: vi.fn(() => Promise.resolve([])), openWindow };
+    let pending;
+    const event = {
+      action: '',
+      notification: { close: vi.fn(), data: { url: '/messages/7', account_id: '9' } },
+      waitUntil: (promise) => {
+        pending = promise;
+      },
+    };
+
+    handleNotificationClick(event);
+    await pending;
+
+    expect(openWindow).toHaveBeenCalledWith('/messages/7?ma_for=9');
+  });
+});
+
+describe('notification account and unreadable pushes', () => {
+  it('puts the receiving account into the notification data', () => {
+    const push = pushData({ account_id: '9' });
+
+    expect(buildOptions(apiNotification(), push).data.account_id).toBe('9');
+    expect(buildFallbackOptions(push).data.account_id).toBe('9');
+  });
+
+  it('still shows a generic Korean notification when the payload cannot be read', async () => {
+    const showNotification = vi.fn(() => Promise.resolve());
+    self.registration = { showNotification, getNotifications: vi.fn(() => Promise.resolve([])) };
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    let pending;
+
+    handlePush({
+      data: { json: () => { throw new SyntaxError('bad json'); } },
+      waitUntil: (promise) => {
+        pending = promise;
+      },
+    });
+    await pending;
+
+    expect(showNotification).toHaveBeenCalledWith('새 알림이 도착했습니다', expect.objectContaining({ data: { url: '/notifications' } }));
+    vi.restoreAllMocks();
+  });
+
+  it('shows the generic notification when the push has no data', async () => {
+    const showNotification = vi.fn(() => Promise.resolve());
+    self.registration = { showNotification, getNotifications: vi.fn(() => Promise.resolve([])) };
+    let pending;
+
+    handlePush({ data: null, waitUntil: (promise) => { pending = promise; } });
+    await pending;
+
+    expect(showNotification).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('service worker locales', () => {

@@ -149,6 +149,7 @@ export interface ComposeSplitInput {
   replyPrefix: string;
   spoilerText: string;
   maxChars: number;
+  visibility?: string;
 }
 
 export const planComposeSplit = ({
@@ -156,10 +157,12 @@ export const planComposeSplit = ({
   replyPrefix,
   spoilerText,
   maxChars,
+  visibility,
 }: ComposeSplitInput): string[] | null | undefined => {
   const base = maxChars - graphemeLength(spoilerText);
 
   if (measureStatusText(replyPrefix + text) <= base) return undefined;
+  if (visibility === 'direct') return null;
 
   const prefixLength = measureStatusText(replyPrefix);
   const parts = splitLongText(text, {

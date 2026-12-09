@@ -1,4 +1,5 @@
 const TOAST = '.unsaved-changes-toast';
+export const DIRTY_ATTRIBUTE = 'data-unsaved-changes';
 const SHAKE_CLASS = 'unsaved-changes-toast--shake';
 
 export const serializeForm = (form: HTMLFormElement) => {
@@ -42,6 +43,10 @@ export const leavingLink = (event: MouseEvent, form: HTMLFormElement) => {
   return samePage ? null : link;
 };
 
+const publish = (dirty: boolean) => {
+  document.body.toggleAttribute(DIRTY_ATTRIBUTE, dirty);
+};
+
 const shake = (toast: HTMLElement) => {
   toast.classList.remove(SHAKE_CLASS);
   void toast.offsetWidth;
@@ -68,6 +73,7 @@ const watchForm = (
       hasServerErrors(form) || serializeForm(form) !== state.initial;
     if (!state.dirty) state.warned = false;
     toast.hidden = !state.dirty;
+    publish(state.dirty);
   };
 
   form.addEventListener('input', update, { signal });
@@ -79,6 +85,7 @@ const watchForm = (
       state.submitting = true;
       state.dirty = false;
       toast.hidden = true;
+      publish(false);
     },
     { signal },
   );
@@ -103,6 +110,7 @@ const guardLeaving = (
 
     if (state.warned) {
       state.dirty = false;
+      publish(false);
       return;
     }
 
@@ -137,9 +145,11 @@ export const setupUnsavedChanges = (form: HTMLFormElement) => {
   watchForm(form, toast, state, controller.signal);
   guardLeaving(form, toast, state, controller.signal);
   toast.hidden = !state.dirty;
+  publish(state.dirty);
 
   return () => {
     controller.abort();
+    publish(false);
   };
 };
 

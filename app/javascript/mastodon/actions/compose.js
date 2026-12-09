@@ -372,6 +372,7 @@ const composeSplitParts = (state) => {
     replyPrefix: mentions.isEmpty() ? '' : `${mentions.map(acct => `@${acct}`).join(' ')} `,
     spoilerText: compose.get('spoiler') ? compose.get('spoiler_text', '') : '',
     maxChars: state.getIn(['server', 'server', 'configuration', 'statuses', 'max_characters'], maxCharacters),
+    visibility: compose.get('privacy'),
   });
 
   return parts ?? undefined;

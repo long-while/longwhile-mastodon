@@ -8,6 +8,7 @@ import {
   maxPageHeight,
   pageScale,
   planPages,
+  stripInvalidXmlChars,
 } from '../rasterize';
 
 describe('selectCaptureIds', () => {
@@ -145,5 +146,13 @@ describe('page planning', () => {
     expect(scale).toBeLessThan(2);
     expect(600 * scale * (20000 * scale)).toBeLessThanOrEqual(MAX_CANVAS_AREA);
     expect(20000 * scale).toBeLessThanOrEqual(MAX_CANVAS_SIDE);
+  });
+});
+
+describe('stripInvalidXmlChars', () => {
+  it('drops characters XML cannot carry but keeps tabs, newlines, Korean and emoji', () => {
+    const text = `가\u0000나\u0008\t다\n라\uFFFF😀\uD800끝\uDC00`;
+
+    expect(stripInvalidXmlChars(text)).toBe('가나\t다\n라😀끝');
   });
 });

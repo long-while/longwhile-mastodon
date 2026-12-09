@@ -45,6 +45,13 @@ export const planPages = (
   return pages;
 };
 
+const INVALID_XML_CHARS =
+  // eslint-disable-next-line no-control-regex
+  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+
+export const stripInvalidXmlChars = (markup: string): string =>
+  markup.replace(INVALID_XML_CHARS, '');
+
 export const svgMarkup = (
   root: HTMLElement,
   width: number,
@@ -52,7 +59,9 @@ export const svgMarkup = (
   scale: number,
   fontCss?: string,
 ): string => {
-  const xhtml = new XMLSerializer().serializeToString(root);
+  const xhtml = stripInvalidXmlChars(
+    new XMLSerializer().serializeToString(root),
+  );
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(width * scale)}" height="${Math.round(height * scale)}" viewBox="0 0 ${width} ${height}">`,
     fontCss ? `<defs><style>${fontCss}</style></defs>` : '',

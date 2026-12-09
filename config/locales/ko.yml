@@ -2265,6 +2265,7 @@ ko:
       empty: 찾는 설정이 없어요. 다른 말로 찾아보세요.
       label: 설정 검색
       placeholder: 설정 검색
+    save_failed: 저장하지 못했습니다. 입력한 내용을 확인한 뒤 다시 시도해 주세요.
     statuses_cleanup: 오래된 게시물 자동 삭제
     strikes: 중재 기록
     two_factor_authentication: 2단계 인증

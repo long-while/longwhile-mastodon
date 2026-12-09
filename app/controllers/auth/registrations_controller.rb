@@ -98,7 +98,14 @@ class Auth::RegistrationsController < Devise::RegistrationsController
   end
 
   def check_enabled_registrations
-    redirect_to new_user_session_path, alert: I18n.t('devise.failure.closed_registrations', email: Setting.site_contact_email) unless allowed_registration?(request.remote_ip, @invite)
+    return if allowed_registration?(request.remote_ip, @invite)
+
+    alert = if Setting.site_contact_email.present?
+              I18n.t('devise.failure.closed_registrations', email: Setting.site_contact_email)
+            else
+              I18n.t('devise.failure.closed_registrations_without_contact')
+            end
+    redirect_to new_user_session_path, alert: alert
   end
 
   def invite_code

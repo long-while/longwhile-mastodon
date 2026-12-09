@@ -8,6 +8,7 @@ ko:
     failure:
       already_authenticated: 이미 로그인 된 상태입니다.
       closed_registrations: 네트워크 정책에 의해 가입 시도가 차단되었습니다. 오류라고 생각된다면 %{email}에 문의해주세요.
+      closed_registrations_without_contact: 네트워크 정책에 의해 가입 시도가 차단되었습니다.
       inactive: 계정이 아직 활성화 되지 않았습니다.
       invalid: 올바르지 않은 %{authentication_keys} 혹은 암호입니다.
       last_attempt: 계정이 잠기기까지 한 번의 시도가 남았습니다.

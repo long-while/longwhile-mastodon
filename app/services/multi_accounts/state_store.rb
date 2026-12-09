@@ -49,7 +49,10 @@ module MultiAccounts
           raise InvalidStateError, 'Invalid state or nonce'
         end
 
-        redis.del(state_key(state), code_key(state))
+        raise InvalidStateError, 'Invalid state or nonce' if redis.getdel(state_key(state)).nil?
+
+        code = redis.getdel(code_key(state))
+        data[:callback_code] = code if code.present?
         data
       rescue InvalidStateError
         raise

@@ -115,7 +115,7 @@ $lw-light-selector: 'body.theme-mastodon-bird-ui-light' !default;
   --color-post-button: var(--color-brand-longwhile);
   --color-accent: var(--color-link);
   --color-accent-dark: var(--color-brand-longwhile);
-  --color-accent-dark-50: (var(--color-accent-dark) 50%);
+  --color-accent-dark-50: color-mix(in srgb, var(--color-accent-dark) 50%, transparent);
   --color-hashtag: var(--color-accent);
   --color-mention: var(--color-accent);
   --color-ghost-button-text: var(--color-button-text);

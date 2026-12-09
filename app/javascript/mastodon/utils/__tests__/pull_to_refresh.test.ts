@@ -49,6 +49,17 @@ describe('canStartPull', () => {
     expect(canStartPull(target)).toBe(false);
   });
 
+  it('does not start while the drawer or a tab swipe moves the page', () => {
+    const target = mount('<div id="target"></div>');
+
+    ['lw-drawer-active', 'lw-tab-swiping'].forEach((name) => {
+      document.documentElement.classList.add(name);
+      expect(canStartPull(target)).toBe(false);
+      document.documentElement.classList.remove(name);
+    });
+    expect(canStartPull(target)).toBe(true);
+  });
+
   it('does not start inside the drawer, a modal or the chat room', () => {
     expect(
       canStartPull(

@@ -1,5 +1,5 @@
 import { pushNotificationsSetting } from 'mastodon/settings';
-import { urlBase64ToUint8Array } from 'mastodon/utils/web_push';
+import { isPushOptedOut, urlBase64ToUint8Array } from 'mastodon/utils/web_push';
 
 import {
   describePushState,
@@ -173,6 +173,7 @@ describe('enablePush', () => {
 
   it('subscribes, tells the server and clears the opt-out flag', async () => {
     localStorage.setItem('ma_push_opt_out', '1');
+    localStorage.setItem('ma_push_opt_out:7', '1');
     vi.stubGlobal('Notification', { permission: 'granted' });
     const created = {
       endpoint: ENDPOINT,
@@ -214,7 +215,7 @@ describe('enablePush', () => {
       },
       data: { policy: 'all', alerts: { mention: true } },
     });
-    expect(localStorage.getItem('ma_push_opt_out')).toBeNull();
+    expect(isPushOptedOut('7')).toBe(false);
     expect(current.serverEndpoint).toBe(ENDPOINT);
     expect(current.subscriptionId).toBe('12');
     expect(current.serverAlerts).toEqual({ mention: true });
@@ -223,7 +224,7 @@ describe('enablePush', () => {
 });
 
 describe('disablePush', () => {
-  it('deletes the server subscription, unsubscribes the browser and remembers the choice', async () => {
+  it('deletes only this session record, keeps the shared browser subscription and remembers the choice per account', async () => {
     const unsubscribe = vi.fn().mockResolvedValue(true);
     const registration = {
       pushManager: {
@@ -251,8 +252,10 @@ describe('disablePush', () => {
       '/api/web/push_subscriptions/current',
       expect.objectContaining({ method: 'DELETE' }),
     );
-    expect(unsubscribe).toHaveBeenCalled();
-    expect(localStorage.getItem('ma_push_opt_out')).toBe('1');
+    expect(unsubscribe).not.toHaveBeenCalled();
+    expect(localStorage.getItem('ma_push_opt_out:7')).toBe('1');
+    expect(isPushOptedOut('7')).toBe(true);
+    expect(isPushOptedOut('8')).toBe(false);
     expect(config.serverEndpoint).toBeNull();
     expect(state).toEqual({ checked: false, disabled: false, status: 'off' });
   });
@@ -285,6 +288,6 @@ describe('disablePush', () => {
       }),
     ).rejects.toThrow('422');
     expect(unsubscribe).not.toHaveBeenCalled();
-    expect(localStorage.getItem('ma_push_opt_out')).toBeNull();
+    expect(isPushOptedOut('7')).toBe(false);
   });
 });
