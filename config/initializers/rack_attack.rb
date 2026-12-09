@@ -104,6 +104,17 @@ class Rack::Attack
     req.authenticated_user_id if req.post? && req.path_matches?('/api/v1/statuses/preview')
   end
 
+  throttle('throttle_status_search/account', limit: 120, period: 5.minutes) do |req|
+    req.authenticated_user_id if req.get? && req.path_matches?('/api/v1/statuses/search')
+  end
+
+  throttle('throttle_status_search_short/account', limit: 15, period: 1.minute) do |req|
+    next unless req.get? && req.path_matches?('/api/v1/statuses/search')
+
+    query = req.params['q']
+    req.authenticated_user_id if query.is_a?(String) && query.strip.length.between?(1, 2)
+  end
+
   throttle('throttle_api_sign_up', limit: 5, period: 30.minutes) do |req|
     req.throttleable_remote_ip if req.post? && req.path == '/api/v1/accounts'
   end
@@ -169,6 +180,14 @@ class Rack::Attack
 
   throttle('throttle_password_change/account', limit: 10, period: 10.minutes) do |req|
     req.warden_user_id if (req.put? || req.patch?) && (req.path_matches?('/auth') || req.path_matches?('/auth/password'))
+  end
+
+  throttle('throttle_multi_account_session/ip', limit: 25, period: 5.minutes) do |req|
+    req.throttleable_remote_ip if req.post? && (req.path_matches?('/multi_accounts/session/restore') || req.path_matches?('/api/v1/multi_accounts/consume'))
+  end
+
+  throttle('throttle_multi_account_flow/ip', limit: 50, period: 5.minutes) do |req|
+    req.throttleable_remote_ip if req.get? && (req.path_matches?('/multi_accounts/entry') || req.path_matches?('/multi_accounts/callback'))
   end
 
   self.throttled_responder = lambda do |request|

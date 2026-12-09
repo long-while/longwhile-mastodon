@@ -2,13 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { defineMessages, useIntl } from 'react-intl';
 
-import { length } from 'stringz';
-
-import AttachmentIcon from '@/images/compose-form-photo.svg?react';
-import SendIcon from '@/images/send-fill.svg?react';
+import AttachmentIcon from '@/styles/bird-theme-svg/compose-form-photo.svg?react';
+import SendIcon from '@/styles/bird-theme-svg/send-fill.svg?react';
 import EditIcon from '@/styles/bird-theme-svg/pencil-fill.svg?react';
 import { Icon } from 'mastodon/components/icon';
 import { countableText } from 'mastodon/features/compose/util/counter';
+import { graphemeLength } from 'mastodon/features/compose/util/grapheme_length';
 import type { TypographicReplacement } from 'mastodon/utils/typographic_replacements';
 import {
   applyEditToTextarea,
@@ -163,7 +162,7 @@ export const Composer: React.FC<Props> = ({
   const sendOnEnter = useSendOnEnter();
 
   const remaining =
-    maxCharacters - reservedCharacters - length(countableText(value));
+    maxCharacters - reservedCharacters - graphemeLength(countableText(value));
   const tooLong   = remaining < 0;
 
   const hasReadyMedia = uploads.some((upload) => upload.state === 'done');

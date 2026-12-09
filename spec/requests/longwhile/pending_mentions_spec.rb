@@ -70,6 +70,79 @@ RSpec.describe 'Pending mentions contract', :inline_jobs do
     end
   end
 
+  describe 'queue dismissal' do
+    def group_for(body, status)
+      body[:notification_groups].find { |group| group[:status_id] == status.id.to_s }
+    end
+
+    it 'labels a mention group as not dismissed until I dismiss it' do
+      status = mention_from_bob
+
+      expect(group_for(notification_groups, status)).to include(queue_dismissed: false)
+
+      post "/api/v1/statuses/#{status.id}/queue_dismissal", headers: headers
+
+      expect(response).to have_http_status(200)
+      expect(response.parsed_body).to include(status_id: status.id.to_s, queue_dismissed: true)
+      expect(group_for(notification_groups, status)).to include(queue_dismissed: true)
+    end
+
+    it 'does not notify the author or favourite the mention' do
+      status = mention_from_bob
+
+      expect { post "/api/v1/statuses/#{status.id}/queue_dismissal", headers: headers }
+        .to_not(change { bob.notifications.count })
+      expect(status_json(notification_groups, status)).to include(favourited: false)
+    end
+
+    it 'is idempotent and can be undone' do
+      status = mention_from_bob
+
+      2.times { post "/api/v1/statuses/#{status.id}/queue_dismissal", headers: headers }
+      expect(MentionQueueDismissal.where(account: alice.account, status: status).count).to eq 1
+
+      delete "/api/v1/statuses/#{status.id}/queue_dismissal", headers: headers
+
+      expect(response).to have_http_status(200)
+      expect(response.parsed_body).to include(queue_dismissed: false)
+      expect(group_for(notification_groups, status)).to include(queue_dismissed: false)
+    end
+
+    it 'keeps dismissals per account' do
+      status = mention_from_bob
+      MentionQueueDismissal.create!(account: Fabricate(:account), status: status)
+
+      expect(group_for(notification_groups, status)).to include(queue_dismissed: false)
+    end
+
+    it 'refuses posts that do not mention me' do
+      status = PostStatusService.new.call(bob, text: 'no mention here')
+
+      post "/api/v1/statuses/#{status.id}/queue_dismissal", headers: headers
+
+      expect(response).to have_http_status(422)
+      expect(MentionQueueDismissal.count).to eq 0
+    end
+
+    it 'refuses posts I cannot see' do
+      stranger = Fabricate(:account)
+      status = PostStatusService.new.call(stranger, text: 'followers only, no mention')
+
+      post "/api/v1/statuses/#{status.id}/queue_dismissal", headers: headers
+
+      expect(response).to have_http_status(404)
+    end
+
+    it 'goes away with the status' do
+      status = mention_from_bob
+      post "/api/v1/statuses/#{status.id}/queue_dismissal", headers: headers
+
+      status.destroy!
+
+      expect(MentionQueueDismissal.count).to eq 0
+    end
+  end
+
   describe 'GET /api/v1/statuses/:id' do
     it 'carries replied for the signed-in reader' do
       status = mention_from_bob

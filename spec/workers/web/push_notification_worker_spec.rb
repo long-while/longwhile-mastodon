@@ -105,6 +105,64 @@ RSpec.describe Web::PushNotificationWorker do
       end
     end
 
+    context 'with a mention' do
+      let(:notification) { Fabricate(:notification, account: user.account, activity: Fabricate(:mention, account: user.account, status: Fabricate(:status, visibility: :direct)), type: :mention) }
+
+      it 'is sent with high urgency' do
+        allow(Webpush::Legacy::Encryption).to receive(:encrypt).and_return(legacy_payload)
+
+        subject.perform(legacy_subscription.id, notification.id)
+
+        expect(a_request(:post, endpoint).with(headers: { 'Urgency' => 'high' })).to have_been_made
+      end
+    end
+
+    context 'when the user prefers English' do
+      let(:user) { Fabricate(:user, locale: 'en') }
+
+      it 'still words the push in Korean' do
+        json = nil
+        allow(Webpush::Legacy::Encryption).to receive(:encrypt) do |message, *|
+          json = JSON.parse(message)
+          legacy_payload
+        end
+
+        subject.perform(legacy_subscription.id, notification.id)
+
+        expect(json).to include('preferred_locale' => 'ko', 'title' => a_string_including('님이'))
+      end
+    end
+
+    describe 'subscription clean-up' do
+      before { allow(Webpush::Legacy::Encryption).to receive(:encrypt).and_return(legacy_payload) }
+
+      [404, 410].each do |code|
+        it "removes the subscription on #{code}" do
+          stub_request(:post, endpoint).to_return(status: code, body: '')
+
+          subject.perform(legacy_subscription.id, notification.id)
+
+          expect { legacy_subscription.reload }.to raise_error(ActiveRecord::RecordNotFound)
+        end
+      end
+
+      [400, 401, 403, 413].each do |code|
+        it "keeps the subscription and does not retry on #{code}" do
+          stub_request(:post, endpoint).to_return(status: code, body: 'nope')
+
+          expect { subject.perform(legacy_subscription.id, notification.id) }.to_not raise_error
+          expect(legacy_subscription.reload).to be_present
+        end
+      end
+
+      it 'retries on rate limiting' do
+        stub_request(:post, endpoint).to_return(status: 429, body: '')
+
+        expect { subject.perform(legacy_subscription.id, notification.id) }.to raise_error(Mastodon::UnexpectedResponseError)
+        expect(legacy_subscription.reload).to be_present
+      end
+    end
+
     def legacy_web_push_endpoint_request
       a_request(
         :post,

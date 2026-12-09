@@ -58,7 +58,7 @@ module StatusesHelper
     components = [[media_summary(status), status_text_summary(status)].compact_blank.join(' · ')]
 
     if status.spoiler_text.blank?
-      components << status.text
+      components << FormattingHelper.extract_status_plain_text(status)
       components << poll_summary(status)
     end
 

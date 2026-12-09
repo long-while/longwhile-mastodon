@@ -3,9 +3,10 @@
 @use 'functions' as *;
 @use 'variables' as *;
 
-$no-columns-breakpoint: 890px;
-$sidebar-width: 300px;
-$content-width: 840px;
+$no-columns-breakpoint: 759px;
+
+$sidebar-width: 390px;
+$content-width: 600px;
 
 .admin-wrapper {
   display: flex;
@@ -53,7 +54,7 @@ $content-width: 840px;
     &__toggle {
       display: none;
       background: var(--background-color);
-      border-bottom: 1px solid lighten($ui-base-color, 4%);
+      border-bottom: 1px solid var(--color-border, #{lighten($ui-base-color, 4%)});
       align-items: center;
 
       &__logo {
@@ -95,12 +96,12 @@ $content-width: 840px;
       }
     }
 
-    .logo {
+    .logo.logo--sidebar {
       display: block;
-      margin-left: 20px;
-      margin-right: auto;
-      margin-top: 20px;
-      height: 180px;
+      margin: 20px auto 0 20px;
+      width: 200px;
+      max-width: calc(100% - 40px);
+      height: auto;
     }
 
     .logo--wordmark {
@@ -156,10 +157,10 @@ $content-width: 840px;
 
       .warning a {
         color: $gold-star;
-        font-weight: 700;
+        font-weight: 675;
       }
 
-      .simple-navigation-active-leaf a {
+      .simple-navigation-active-leaf > a {
         color: $highlight-text-color;
         border-bottom: 0;
       }
@@ -237,7 +238,7 @@ $content-width: 840px;
           border-radius: 4px;
           color: $darker-text-color;
           text-decoration: none;
-          font-weight: 500;
+          font-weight: 575;
           gap: 5px;
           white-space: nowrap;
 
@@ -248,11 +249,11 @@ $content-width: 840px;
           &:hover,
           &:focus,
           &:active {
-            background: lighten($ui-base-color, 4%);
+            background: var(--color-noti-hover, #{lighten($ui-base-color, 4%)});
           }
 
           &.selected {
-            font-weight: 700;
+            font-weight: 675;
             color: $primary-text-color;
             background: $ui-highlight-color;
           }
@@ -278,7 +279,7 @@ $content-width: 840px;
       h2 small {
         font-size: 12px;
         display: block;
-        font-weight: 500;
+        font-weight: 575;
         color: $darker-text-color;
         line-height: 18px;
       }
@@ -294,14 +295,14 @@ $content-width: 840px;
       color: $secondary-text-color;
       font-size: 24px;
       line-height: 36px;
-      font-weight: 700;
+      font-weight: 675;
     }
 
     :where(h2):not(.heading-medium),
     .heading-small {
       text-transform: uppercase;
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 675;
       color: $darker-text-color;
       padding-top: 24px;
       margin-bottom: 8px;
@@ -312,7 +313,7 @@ $content-width: 840px;
       color: $secondary-text-color;
       font-size: 20px;
       line-height: 28px;
-      font-weight: 400;
+      font-weight: 450;
       margin-bottom: 30px;
     }
 
@@ -320,14 +321,14 @@ $content-width: 840px;
       color: $secondary-text-color;
       font-size: 20px;
       line-height: 28px;
-      font-weight: 400;
+      font-weight: 450;
       margin-bottom: 30px;
     }
 
     h4 {
       text-transform: uppercase;
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 675;
       color: $darker-text-color;
       padding-bottom: 8px;
       margin-bottom: 8px;
@@ -338,12 +339,12 @@ $content-width: 840px;
       font-size: 16px;
       color: $secondary-text-color;
       line-height: 28px;
-      font-weight: 500;
+      font-weight: 575;
     }
 
     .fields-group h6 {
       color: $primary-text-color;
-      font-weight: 500;
+      font-weight: 575;
     }
 
     .directory__tag > a,
@@ -353,7 +354,7 @@ $content-width: 840px;
 
     .directory__tag h4 {
       font-size: 18px;
-      font-weight: 700;
+      font-weight: 675;
       color: $primary-text-color;
       text-transform: none;
       padding-bottom: 0;
@@ -386,11 +387,11 @@ $content-width: 840px;
 
       strong {
         color: $primary-text-color;
-        font-weight: 500;
+        font-weight: 575;
 
         @each $lang in $cjk-langs {
           &:lang(#{$lang}) {
-            font-weight: 700;
+            font-weight: 675;
           }
         }
       }
@@ -415,6 +416,10 @@ $content-width: 840px;
 
     .sidebar-wrapper {
       min-height: 0;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      overflow: visible;
     }
 
     .sidebar {
@@ -423,7 +428,62 @@ $content-width: 840px;
       height: auto;
 
       &__toggle {
-        display: flex;
+        display: grid;
+        grid-template-columns: 52px minmax(0, 1fr) 52px;
+        align-items: center;
+        min-height: calc(53px + env(safe-area-inset-top));
+        padding: 0 2px;
+        padding-top: env(safe-area-inset-top);
+      }
+
+      &__toggle__title {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        color: $primary-text-color;
+        font-size: 17px;
+        font-weight: 675;
+        line-height: 20px;
+        text-align: center;
+        overflow-wrap: anywhere;
+      }
+
+      &__toggle__back,
+      &__toggle__app {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 22px;
+        color: $primary-text-color;
+        text-decoration: none;
+
+        .icon {
+          width: 24px;
+          height: 24px;
+          margin: 0;
+        }
+
+        &:hover,
+        &:focus-visible {
+          background: var(--surface-variant-background-color, rgb(127 127 127 / 12%));
+        }
+      }
+
+      &__toggle__back .icon.tabler-icon {
+        stroke-width: 2;
+      }
+
+      &__toggle__app {
+        justify-self: end;
+        color: $darker-text-color;
+
+        .icon {
+          width: 22px;
+          height: 22px;
+        }
       }
 
       & > nav > ul {
@@ -498,22 +558,22 @@ body,
 
   .positive-hint {
     color: $valid-value-color;
-    font-weight: 500;
+    font-weight: 575;
   }
 
   .negative-hint {
-    color: $error-value-color;
-    font-weight: 500;
+    color: var(--color-brand-longwhile-danger, #{$error-value-color});
+    font-weight: 575;
   }
 
   .neutral-hint {
     color: $dark-text-color;
-    font-weight: 500;
+    font-weight: 575;
   }
 
   .warning-hint {
     color: $gold-star;
-    font-weight: 500;
+    font-weight: 575;
   }
 }
 
@@ -546,13 +606,13 @@ body,
     }
 
     strong {
-      font-weight: 500;
+      font-weight: 575;
       text-transform: uppercase;
       font-size: 12px;
 
       @each $lang in $cjk-langs {
         &:lang(#{$lang}) {
-          font-weight: 700;
+          font-weight: 675;
         }
       }
     }
@@ -568,12 +628,12 @@ body,
       text-decoration: none;
       text-transform: uppercase;
       font-size: 12px;
-      font-weight: 500;
+      font-weight: 575;
       border-bottom: 2px solid $ui-base-color;
 
       &:hover {
         color: $primary-text-color;
-        border-bottom: 2px solid lighten($ui-base-color, 5%);
+        border-bottom: 2px solid var(--color-border, #{lighten($ui-base-color, 5%)});
       }
 
       &.selected {
@@ -599,14 +659,14 @@ body,
   & > strong {
     display: block;
     margin: 0 0 10px -5px;
-    font-weight: 500;
+    font-weight: 575;
     font-size: 14px;
     line-height: 18px;
     color: $secondary-text-color;
 
     @each $lang in $cjk-langs {
       &:lang(#{$lang}) {
-        font-weight: 700;
+        font-weight: 675;
       }
     }
   }
@@ -747,7 +807,7 @@ body,
   .target {
     color: $secondary-text-color;
     text-decoration: none;
-    font-weight: 500;
+    font-weight: 575;
   }
 
   a {
@@ -812,13 +872,13 @@ a.inline-name-tag,
   }
 
   .username {
-    font-weight: 500;
+    font-weight: 575;
   }
 
   &.suspended {
     .username {
       text-decoration: line-through;
-      color: lighten($error-red, 12%);
+      color: var(--color-brand-longwhile-danger, #{lighten($error-red, 12%)});
     }
 
     .avatar {
@@ -858,7 +918,7 @@ a.name-tag,
   }
 
   &.negative {
-    border-left-color: lighten($error-red, 12%);
+    border-left-color: var(--color-brand-longwhile-danger, #{lighten($error-red, 12%)});
   }
 
   &.warning {
@@ -872,7 +932,7 @@ a.name-tag,
     line-height: 20px;
     border-radius: 4px 4px 4px 0;
     position: relative;
-    font-weight: 500;
+    font-weight: 575;
 
     a {
       color: $darker-text-color;
@@ -912,7 +972,7 @@ a.name-tag,
 
     &__stats {
       flex: 0 0 auto;
-      font-weight: 500;
+      font-weight: 575;
       color: $darker-text-color;
       text-transform: uppercase;
       text-align: end;
@@ -929,7 +989,7 @@ a.name-tag,
       }
 
       .red {
-        color: $error-value-color;
+        color: var(--color-brand-longwhile-danger, #{$error-value-color});
       }
     }
   }
@@ -962,7 +1022,7 @@ a.name-tag,
 
         &__icon {
           margin-inline-end: 4px;
-          font-weight: 500;
+          font-weight: 575;
         }
       }
 
@@ -1078,7 +1138,7 @@ a.name-tag,
     &__title {
       padding: 0 15px;
       display: block;
-      font-weight: 500;
+      font-weight: 575;
       font-size: 18px;
       line-height: 1.5;
       color: $secondary-text-color;
@@ -1162,7 +1222,7 @@ a.name-tag,
 
   &.expired {
     .expiration {
-      color: lighten($error-red, 12%);
+      color: var(--color-brand-longwhile-danger, #{lighten($error-red, 12%)});
     }
 
     .permissions-list__item__icon {
@@ -1209,7 +1269,7 @@ a.name-tag,
       min-width: 120px;
 
       &.retention__table__average {
-        font-weight: 700;
+        font-weight: 675;
       }
     }
 
@@ -1219,7 +1279,7 @@ a.name-tag,
     }
 
     &__label {
-      font-weight: 700;
+      font-weight: 675;
       color: $darker-text-color;
     }
 
@@ -1227,7 +1287,7 @@ a.name-tag,
       box-sizing: border-box;
       background: var(--background-color);
       padding: 10px;
-      font-weight: 500;
+      font-weight: 575;
       color: $primary-text-color;
       width: 52px;
       margin: 1px;
@@ -1265,14 +1325,14 @@ a.name-tag,
     &__total {
       display: block;
       margin-inline-end: 10px;
-      font-weight: 500;
+      font-weight: 575;
       font-size: 28px;
       color: $primary-text-color;
     }
 
     &__change {
       display: block;
-      font-weight: 500;
+      font-weight: 575;
       font-size: 18px;
       color: $darker-text-color;
       margin-bottom: -3px;
@@ -1282,7 +1342,7 @@ a.name-tag,
       }
 
       &.negative {
-        color: $error-value-color;
+        color: var(--color-brand-longwhile-danger, #{$error-value-color});
       }
     }
   }
@@ -1292,7 +1352,7 @@ a.name-tag,
     padding-bottom: 10px;
     text-transform: uppercase;
     color: $darker-text-color;
-    font-weight: 500;
+    font-weight: 575;
   }
 
   &__graph {
@@ -1329,9 +1389,9 @@ a.sparkline {
   background-color: var(--background-color);
   background-image: linear-gradient(
     90deg,
-    lighten($ui-base-color, 8%),
-    lighten($ui-base-color, 12%),
-    lighten($ui-base-color, 8%)
+    var(--color-border, #{lighten($ui-base-color, 8%)}),
+    var(--color-dark, #{lighten($ui-base-color, 12%)}),
+    var(--color-border, #{lighten($ui-base-color, 8%)})
   );
   background-size: 200px 100%;
   background-repeat: no-repeat;
@@ -1358,10 +1418,10 @@ a.sparkline {
   }
 
   &__item {
-    border-bottom: 1px solid lighten($ui-base-color, 4%);
+    border-bottom: 1px solid var(--color-border, #{lighten($ui-base-color, 4%)});
 
     &__key {
-      font-weight: 500;
+      font-weight: 575;
       padding: 11px 10px;
     }
 
@@ -1394,11 +1454,11 @@ a.sparkline {
     }
 
     &.negative {
-      color: $error-value-color;
-      font-weight: 700;
+      color: var(--color-brand-longwhile-danger, #{$error-value-color});
+      font-weight: 675;
 
       .dimension__item__value {
-        color: $error-value-color;
+        color: var(--color-brand-longwhile-danger, #{$error-value-color});
       }
     }
   }
@@ -1411,7 +1471,7 @@ a.sparkline {
 
   &__category {
     cursor: pointer;
-    border-bottom: 1px solid darken($ui-base-color, 8%);
+    border-bottom: 1px solid var(--color-border, #{darken($ui-base-color, 8%)});
 
     &__label {
       padding: 15px;
@@ -1449,7 +1509,7 @@ a.sparkline {
       }
 
       &__header {
-        font-weight: 600;
+        font-weight: 575;
         padding: 4px 0;
       }
     }
@@ -1503,7 +1563,7 @@ a.sparkline {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      background: darken($ui-base-color, 8%);
+      background: var(--color-dark, #{darken($ui-base-color, 8%)});
     }
   }
 
@@ -1521,7 +1581,7 @@ a.sparkline {
         margin: 0;
         width: 56px;
         height: 56px;
-        background-color: darken($ui-base-color, 8%);
+        background-color: var(--color-dark, #{darken($ui-base-color, 8%)});
         border-radius: 8px;
         border: 1px solid $ui-base-color;
       }
@@ -1536,7 +1596,7 @@ a.sparkline {
       bdi {
         display: block;
         color: $primary-text-color;
-        font-weight: 700;
+        font-weight: 675;
       }
     }
   }
@@ -1616,14 +1676,14 @@ a.sparkline {
       padding: 15px 0;
       text-align: center;
       color: $primary-text-color;
-      font-weight: 600;
+      font-weight: 575;
       font-size: 15px;
       line-height: 21px;
 
       small {
         display: block;
         color: $darker-text-color;
-        font-weight: 400;
+        font-weight: 450;
         font-size: 13px;
         line-height: 18px;
       }
@@ -1668,7 +1728,7 @@ a.sparkline {
 
       .username {
         color: $primary-text-color;
-        font-weight: 500;
+        font-weight: 575;
         margin-inline-end: 5px;
 
         a {
@@ -1704,7 +1764,7 @@ a.sparkline {
       font-size: 15px;
       line-height: 20px;
       word-wrap: break-word;
-      font-weight: 400;
+      font-weight: 450;
       color: $primary-text-color;
 
       p {
@@ -1806,7 +1866,7 @@ a.sparkline {
   font-size: 15px;
   line-height: 20px;
   word-wrap: break-word;
-  font-weight: 400;
+  font-weight: 450;
   color: $primary-text-color;
   box-sizing: border-box;
   min-height: 100%;
@@ -1831,7 +1891,7 @@ a.sparkline {
     }
 
     strong {
-      font-weight: 700;
+      font-weight: 675;
     }
   }
 
@@ -1903,7 +1963,7 @@ a.sparkline {
       flex: 0 0 auto;
       width: 4px;
       height: 21px;
-      background: lighten($ui-base-color, 8%);
+      background: var(--color-border, #{lighten($ui-base-color, 8%)});
       margin: 0 2px;
       border-radius: 2px;
 
@@ -1912,7 +1972,7 @@ a.sparkline {
       }
 
       &.negative {
-        background: $error-value-color;
+        background: var(--color-brand-longwhile-danger, #{$error-value-color});
       }
     }
   }
@@ -1934,7 +1994,7 @@ a.sparkline {
       position: absolute;
       content: counter(step);
       font-size: 0.625rem;
-      font-weight: 500;
+      font-weight: 575;
       inset-inline-start: 0;
       display: flex;
       justify-content: center;
@@ -1968,14 +2028,14 @@ a.sparkline {
 
   &__entry {
     h5 {
-      font-weight: 500;
+      font-weight: 575;
       color: $primary-text-color;
       line-height: 25px;
       margin-bottom: 16px;
     }
 
     .status {
-      border: 1px solid lighten($ui-base-color, 4%);
+      border: 1px solid var(--color-border, #{lighten($ui-base-color, 4%)});
       background: $ui-base-color;
       border-radius: 4px;
     }
@@ -1995,8 +2055,8 @@ $backdrop-blur-filter: blur(10px) saturate(180%) contrast(75%) brightness(70%);
   font-size: 15px;
   line-height: 20px;
   overflow-wrap: break-word;
-  font-weight: 400;
-  border: 1px solid lighten($ui-base-color, 4%);
+  font-weight: 450;
+  border: 1px solid var(--color-border, #{lighten($ui-base-color, 4%)});
   color: $primary-text-color;
   box-sizing: border-box;
   min-height: 100%;
@@ -2054,7 +2114,7 @@ $backdrop-blur-filter: blur(10px) saturate(180%) contrast(75%) brightness(70%);
         background: transparent;
         padding: 0;
         text-decoration: none;
-        font-weight: 500;
+        font-weight: 575;
       }
 
       &:hover,
@@ -2108,7 +2168,7 @@ $backdrop-blur-filter: blur(10px) saturate(180%) contrast(75%) brightness(70%);
       padding: 3px 12px;
       border-radius: 99px;
       font-size: 14px;
-      font-weight: 700;
+      font-weight: 675;
       line-height: 20px;
 
       &:hover,
@@ -2180,7 +2240,7 @@ $backdrop-blur-filter: blur(10px) saturate(180%) contrast(75%) brightness(70%);
         h5 {
           font-size: 14px;
           line-height: 20px;
-          font-weight: 600;
+          font-weight: 575;
           margin-bottom: 16px;
 
           a {
@@ -2197,7 +2257,7 @@ $backdrop-blur-filter: blur(10px) saturate(180%) contrast(75%) brightness(70%);
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-weight: 500;
+  font-weight: 575;
 
   &__indicator {
     display: inline-block;
@@ -2226,13 +2286,14 @@ $backdrop-blur-filter: blur(10px) saturate(180%) contrast(75%) brightness(70%);
   &__item {
     display: flex;
     flex-direction: column;
+
     align-items: flex-start;
     gap: 6px;
   }
 
   &__caption {
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 575;
     line-height: 20px;
     color: $primary-text-color;
   }
@@ -2248,7 +2309,7 @@ $backdrop-blur-filter: blur(10px) saturate(180%) contrast(75%) brightness(70%);
     max-width: 240px;
     font-size: 12px;
     line-height: 16px;
-    color: $error-red;
+    color: var(--color-brand-longwhile-danger, #{$error-red});
   }
 
   &__template {
@@ -2265,7 +2326,7 @@ $backdrop-blur-filter: blur(10px) saturate(180%) contrast(75%) brightness(70%);
     margin-bottom: 12px;
     padding: 10px 12px;
     border-radius: 8px;
-    background: rgba($warning-red, 0.12);
+    background: color-mix(in srgb, var(--color-brand-longwhile-danger, #{$warning-red}) 12%, transparent);
     color: $primary-text-color;
     font-size: 13px;
     line-height: 18px;
@@ -2274,7 +2335,7 @@ $backdrop-blur-filter: blur(10px) saturate(180%) contrast(75%) brightness(70%);
       flex: 0 0 auto;
       width: 18px;
       height: 18px;
-      color: $warning-red;
+      color: var(--color-brand-longwhile-danger, #{$warning-red});
     }
   }
 
@@ -2303,7 +2364,7 @@ $backdrop-blur-filter: blur(10px) saturate(180%) contrast(75%) brightness(70%);
     box-sizing: border-box;
     cursor: pointer;
     overflow: hidden;
-    background: darken($ui-base-color, 4%);
+    background: var(--color-dark, #{darken($ui-base-color, 4%)});
 
     &--avatar {
       width: 80px;
@@ -2357,7 +2418,7 @@ $backdrop-blur-filter: blur(10px) saturate(180%) contrast(75%) brightness(70%);
     }
 
     &--invalid {
-      outline: 2px solid $error-red;
+      outline: 2px solid var(--color-brand-longwhile-danger, #{$error-red});
       outline-offset: 2px;
     }
   }
@@ -2437,7 +2498,7 @@ $backdrop-blur-filter: blur(10px) saturate(180%) contrast(75%) brightness(70%);
 
     &:hover,
     &:focus {
-      background: $error-red;
+      background: var(--color-brand-longwhile-danger, #{$error-red});
       opacity: 1;
     }
 
@@ -2469,7 +2530,7 @@ $backdrop-blur-filter: blur(10px) saturate(180%) contrast(75%) brightness(70%);
   margin-top: 32px;
   margin-bottom: 30px;
   padding-top: 24px;
-  border-top: 1px solid lighten($ui-base-color, 8%);
+  border-top: 1px solid var(--color-border, #{lighten($ui-base-color, 8%)});
 
   &__title {
     margin-bottom: 4px;
@@ -2485,7 +2546,7 @@ $backdrop-blur-filter: blur(10px) saturate(180%) contrast(75%) brightness(70%);
   &__subtitle {
     margin: 20px 0 8px;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 575;
     line-height: 20px;
     color: $primary-text-color;
   }
@@ -2506,11 +2567,11 @@ $backdrop-blur-filter: blur(10px) saturate(180%) contrast(75%) brightness(70%);
   margin-top: 32px;
   margin-bottom: 30px;
   padding-top: 24px;
-  border-top: 1px solid lighten($ui-base-color, 8%);
+  border-top: 1px solid var(--color-border, #{lighten($ui-base-color, 8%)});
 
   &__errors {
     margin-bottom: 12px;
-    color: $error-value-color;
+    color: var(--color-brand-longwhile-danger, #{$error-value-color});
     font-size: 13px;
     line-height: 19px;
   }
@@ -2550,7 +2611,7 @@ $backdrop-blur-filter: blur(10px) saturate(180%) contrast(75%) brightness(70%);
     border: 1px solid transparent;
     border-radius: 6px;
     font-size: 16px;
-    font-weight: 700;
+    font-weight: 675;
     line-height: 1;
 
     &--dark {
@@ -2628,7 +2689,7 @@ $backdrop-blur-filter: blur(10px) saturate(180%) contrast(75%) brightness(70%);
   .text-color-palette__list .text-color-palette__row button.text-color-palette__remove {
     &:hover,
     &:focus-visible {
-      color: $error-value-color;
+      color: var(--color-brand-longwhile-danger, #{$error-value-color});
     }
   }
 
@@ -2764,7 +2825,7 @@ body .text-color-palette {
     background: transparent;
     color: var(--color-accent, var(--color-brand-longwhile, #{$highlight-text-color}));
     font: inherit;
-    font-weight: 700;
+    font-weight: 675;
     text-decoration: underline;
     text-underline-offset: 3px;
     cursor: pointer;
@@ -2834,6 +2895,7 @@ body .text-color-palette {
     width: auto;
     height: 44px;
     margin: 0 auto;
+
     transform: translateX(-16px);
   }
 }
@@ -2842,7 +2904,7 @@ body .text-color-palette {
   margin-bottom: 20px;
   padding: 12px 14px;
   border-radius: 8px;
-  background: rgba($ui-highlight-color, 0.08);
+  background: color-mix(in srgb, var(--color-brand-longwhile, #{$ui-highlight-color}) 8%, transparent);
   color: $primary-text-color;
   font-size: 13px;
   line-height: 19px;
@@ -2851,7 +2913,7 @@ body .text-color-palette {
     display: flex;
     gap: 6px;
     align-items: center;
-    font-weight: 600;
+    font-weight: 575;
     cursor: pointer;
     list-style: none;
 
@@ -2881,7 +2943,7 @@ body .text-color-palette {
 
     dt {
       margin-top: 10px;
-      font-weight: 600;
+      font-weight: 575;
     }
 
     dd p {

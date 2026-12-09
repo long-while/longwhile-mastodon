@@ -21,6 +21,7 @@ import { stripLeadingMentions } from 'mastodon/utils/strip_leading_mentions';
 import { selectMessageAccount } from '../selectors';
 import { isOnlyMemberMentions } from '../util/only_mentions';
 import { profilePathOf } from '../util/profile_path';
+import { useTapReveal } from '../util/use_tap_reveal';
 
 import { MessageMenu } from './message_menu';
 
@@ -108,6 +109,7 @@ export const MessageBubble: React.FC<Props> = ({
   const profilePath = profilePathOf(account);
 
   const [expanded, setExpanded] = useState(false);
+  const tapReveal = useTapReveal();
   const handleToggle = useCallback(() => {
     setExpanded((value) => !value);
   }, []);
@@ -194,9 +196,13 @@ export const MessageBubble: React.FC<Props> = ({
   const showUnread = !readOnly && unreadBy > 0;
 
   return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
     <div
       id={`dm-message-${status.get('id') as string}`}
+      ref={tapReveal.rootRef}
+      onClick={tapReveal.handleClick}
       className={classNames('dm-message', {
+        'dm-message--active': tapReveal.active,
         'dm-message--mine': isMine,
         'dm-message--theirs': !isMine,
         'dm-message--first': isFirstInGroup,

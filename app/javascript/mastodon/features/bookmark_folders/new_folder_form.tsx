@@ -6,7 +6,7 @@ import { isFulfilled } from '@reduxjs/toolkit';
 
 import { createBookmarkFolder } from 'mastodon/actions/bookmark_folders';
 import type { ApiBookmarkFolderJSON } from 'mastodon/api_types/bookmark_folders';
-import { Button } from 'mastodon/components/button';
+import { ModalButton } from 'mastodon/components/modal_shell';
 import { useAppDispatch } from 'mastodon/store';
 
 export const FOLDER_NAME_MAX = 30;
@@ -80,11 +80,9 @@ export const NewFolderForm: React.FC<{
         placeholder={intl.formatMessage(messages.placeholder)}
       />
 
-      <Button
-        text={intl.formatMessage(messages.create)}
-        type='submit'
-        disabled={busy || !name.trim()}
-      />
+      <ModalButton type='submit' disabled={busy || !name.trim()}>
+        {intl.formatMessage(messages.create)}
+      </ModalButton>
     </form>
   );
 };

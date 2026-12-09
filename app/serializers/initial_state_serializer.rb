@@ -127,6 +127,7 @@ class InitialStateSerializer < ActiveModel::Serializer
       landing_page: Setting.landing_page,
       trends_enabled: Setting.trends,
       version: instance_presenter.version,
+      client_build: ClientBuild.current,
       terms_of_service_enabled: TermsOfService.current.present?,
       advanced_layout: object_account_user&.setting_advanced_layout,
       scheduled_status_minimum_offset: ScheduledStatus::MINIMUM_OFFSET.to_i,

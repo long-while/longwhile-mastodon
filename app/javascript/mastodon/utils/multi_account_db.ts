@@ -22,15 +22,19 @@ export const openMultiAccountDB = async (): Promise<IDBPDatabase> => {
   }
 
   try {
-    dbInstance = await openDB(DB_NAME, DB_VERSION, {
+    const opened: IDBPDatabase = await openDB(DB_NAME, DB_VERSION, {
       upgrade(db) {
         if (!db.objectStoreNames.contains(STORE_NAME)) {
           db.createObjectStore(STORE_NAME);
         }
       },
+      terminated() {
+        if (dbInstance === opened) dbInstance = null;
+      },
     });
+    dbInstance = opened;
 
-    return dbInstance;
+    return opened;
   } catch (error) {
     console.error('Failed to open IndexedDB:', error);
 
@@ -46,6 +50,43 @@ export const openMultiAccountDB = async (): Promise<IDBPDatabase> => {
     }
 
     throw new Error('계정 정보를 저장할 수 없습니다.');
+  }
+};
+
+const CONNECTION_ERRORS = ['InvalidStateError', 'UnknownError'];
+
+const isConnectionError = (error: unknown) =>
+  typeof error === 'object' &&
+  error !== null &&
+  'name' in error &&
+  typeof error.name === 'string' &&
+  CONNECTION_ERRORS.includes(error.name);
+
+const forgetConnection = (stale: IDBPDatabase) => {
+  if (dbInstance === stale) dbInstance = null;
+
+  try {
+    stale.close();
+  } catch {
+  }
+};
+
+const withReopen = async <T>(
+  operation: (db: IDBPDatabase) => Promise<T>,
+): Promise<T> => {
+  const db = await openMultiAccountDB();
+
+  try {
+    return await operation(db);
+  } catch (error) {
+    if (!isConnectionError(error)) throw error;
+
+    console.warn(
+      '[multi-account] IndexedDB connection lost, reopening once:',
+      error,
+    );
+    forgetConnection(db);
+    return operation(await openMultiAccountDB());
   }
 };
 
@@ -86,12 +127,11 @@ export const saveEncryptedToken = async (
   entry: MultiAccountEntry,
 ): Promise<void> => {
   try {
-    const db = await openMultiAccountDB();
     const record: StoredAccountRecord = {
       token: payload,
       entry,
     };
-    await db.put(STORE_NAME, record, accountId);
+    await withReopen((db) => db.put(STORE_NAME, record, accountId));
   } catch (error) {
     console.error(`Failed to save encrypted token for account ${accountId}:`, error);
 
@@ -111,8 +151,9 @@ export const loadEncryptedToken = async (
   accountId: string,
 ): Promise<EncryptedPayload | null> => {
   try {
-    const db = await openMultiAccountDB();
-    const stored = await db.get(STORE_NAME, accountId);
+    const stored: unknown = await withReopen((db) =>
+      db.get(STORE_NAME, accountId),
+    );
 
     if (!stored) {
       return null;
@@ -137,8 +178,7 @@ export const loadEncryptedToken = async (
  */
 export const deleteEncryptedToken = async (accountId: string): Promise<void> => {
   try {
-    const db = await openMultiAccountDB();
-    await db.delete(STORE_NAME, accountId);
+    await withReopen((db) => db.delete(STORE_NAME, accountId));
   } catch (error) {
     console.error(`Failed to delete encrypted token for account ${accountId}:`, error);
     // Don't throw on delete errors - log and continue
@@ -191,8 +231,8 @@ const fetchAccountMetadata = async (
 
 export const loadAllEntries = async (): Promise<Record<string, MultiAccountEntry>> => {
   try {
+    const keys = await withReopen((db) => db.getAllKeys(STORE_NAME));
     const db = await openMultiAccountDB();
-    const keys = await db.getAllKeys(STORE_NAME);
     const entries: Record<string, MultiAccountEntry> = {};
     const legacyRecords: Array<{
       id: string;
@@ -287,8 +327,7 @@ export const loadAllEntries = async (): Promise<Record<string, MultiAccountEntry
  */
 export const clearAllAccounts = async (): Promise<void> => {
   try {
-    const db = await openMultiAccountDB();
-    await db.clear(STORE_NAME);
+    await withReopen((db) => db.clear(STORE_NAME));
   } catch (error) {
     console.error('Failed to clear all accounts:', error);
     // Don't throw on clear errors

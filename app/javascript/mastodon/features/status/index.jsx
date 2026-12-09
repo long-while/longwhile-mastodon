@@ -544,6 +544,10 @@ class Status extends ImmutablePureComponent {
       return false;
     }
 
+    if (location.state?.mastodonDrawerKey !== prevRouterProps?.location?.state?.mastodonDrawerKey) {
+      return false;
+    }
+
     // Scroll positioning for the focused status is handled deterministically
     // by `_scrollIfReady` after the thread context has finished loading.
     // Returning false here prevents react-router-scroll-4 from restoring a

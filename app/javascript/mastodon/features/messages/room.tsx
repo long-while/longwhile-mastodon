@@ -850,7 +850,7 @@ const Room: React.FC = () => {
 
   return (
     <div
-      className='dm-room'
+      className={keyboardInset ? 'dm-room dm-room--keyboard-open' : 'dm-room'}
       role='region'
       aria-label={intl.formatMessage(messages.title)}
       style={keyboardInset ? { paddingBottom: keyboardInset } : undefined}

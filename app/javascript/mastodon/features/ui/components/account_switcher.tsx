@@ -1,20 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type {
-  FC,
-  MouseEvent as ReactMouseEvent,
-  KeyboardEvent as ReactKeyboardEvent,
-  ReactNode,
-} from 'react';
-import { createPortal } from 'react-dom';
+import type { FC, ReactNode } from 'react';
 
-import { defineMessages, useIntl } from 'react-intl';
+import { useIntl } from 'react-intl';
 import type { MessageDescriptor } from 'react-intl';
 
 import { useSelector } from 'react-redux';
 
-import CheckIcon from '@/material-icons/400-24px/check.svg?react';
-import CloseIcon from '@/material-icons/400-24px/close.svg?react';
-import DeleteIcon from '@/material-icons/400-24px/delete.svg?react';
 import MoreHorizIcon from '@/material-icons/400-24px/more_horiz.svg?react';
 import { showAlert } from 'mastodon/actions/alerts';
 import {
@@ -26,14 +17,27 @@ import {
 import api, { suspendSessionRecovery } from 'mastodon/api';
 import type * as MultiAccountsApi from 'mastodon/api/multi_accounts';
 import { MULTI_ACCOUNT_REQUEST_TIMEOUT } from 'mastodon/api/multi_accounts_constants';
-import { CircularProgress } from 'mastodon/components/circular_progress';
 import { Icon } from 'mastodon/components/icon';
 import type * as CallbackHandler from 'mastodon/features/multi_account/callback_handler';
 import {
   closeBlankOAuthPopup,
-  isIosHomeScreenApp,
+  isStandaloneDisplay,
   openBlankOAuthPopup,
 } from 'mastodon/features/multi_account/oauth_popup';
+import {
+  clearPendingAdd,
+  savePendingAdd,
+} from 'mastodon/features/multi_account/pending_add';
+import {
+  REDIRECT_MINT_FAILED,
+  REDIRECT_STORAGE_UNAVAILABLE,
+  navigateTo,
+  startRedirectAdd,
+} from 'mastodon/features/multi_account/redirect_flow';
+import {
+  dropUnreadCount,
+  useUnreadCounts,
+} from 'mastodon/features/multi_account/unread_badges';
 import type { Account } from 'mastodon/models/account';
 import { useAppDispatch } from 'mastodon/store/typed_functions';
 import type { MultiAccountEntry } from 'mastodon/types/multi_account';
@@ -51,7 +55,9 @@ import {
   setDismissedLinkNoticeCount,
 } from 'mastodon/utils/multi_account_storage';
 
+import { AccountSheet } from './account_sheet';
 import { AccountLinkNotice } from './account_switcher_link_notice';
+import { messages } from './account_switcher_messages';
 
 const ADD_ACCOUNT_WATCHDOG_TIMEOUT = 100000;
 
@@ -77,123 +83,19 @@ const pageTokenWasRevoked = async (): Promise<boolean> => {
   }
 };
 
-const messages = defineMessages({
-  switchAccount: {
-    id: 'account_switcher.switch_account',
-    defaultMessage: 'Switch account',
-  },
-  addAccount: {
-    id: 'account_switcher.add_account',
-    defaultMessage: 'Add another account',
-  },
-  addingAccount: {
-    id: 'account_switcher.adding_account',
-    defaultMessage: 'Adding account...',
-  },
-  addError: {
-    id: 'account_switcher.add_error',
-    defaultMessage: 'Failed to add account.',
-  },
-  switchError: {
-    id: 'account_switcher.switch_error',
-    defaultMessage: 'Failed to switch account.',
-  },
-  popupBlocked: {
-    id: 'account_switcher.popup_blocked',
-    defaultMessage: 'Popup was blocked. Please allow popups for this site.',
-  },
-  popupLoading: {
-    id: 'account_switcher.popup_loading',
-    defaultMessage: 'Loading the login screen…',
-  },
-  homeScreenAppUnsupported: {
-    id: 'account_switcher.home_screen_app_unsupported',
-    defaultMessage:
-      'Accounts cannot be added from the Home Screen app. Please open this site in Safari to add an account.',
-  },
-  oauthPopupClosed: {
-    id: 'account_switcher.oauth_popup_closed',
-    defaultMessage: 'OAuth popup was closed before authorization completed.',
-  },
-  manageAccounts: {
-    id: 'account_switcher.manage_accounts',
-    defaultMessage: 'Manage accounts',
-  },
-  manageTitle: {
-    id: 'account_switcher.manage_title',
-    defaultMessage: 'Account management',
-  },
-  manageAddExisting: {
-    id: 'account_switcher.manage_add_existing',
-    defaultMessage: 'Add an existing account',
-  },
-  manageEmpty: {
-    id: 'account_switcher.manage_empty',
-    defaultMessage: 'No additional accounts saved yet.',
-  },
-  manageSwitch: {
-    id: 'account_switcher.manage_switch',
-    defaultMessage: 'Switch',
-  },
-  manageDelete: {
-    id: 'account_switcher.manage_delete',
-    defaultMessage: 'Log out & remove',
-  },
-  manageDeleteConfirmTitle: {
-    id: 'account_switcher.manage_delete_confirm_title',
-    defaultMessage: 'Remove {displayName}?',
-  },
-  manageDeleteConfirmDescription: {
-    id: 'account_switcher.manage_delete_confirm_description',
-    defaultMessage:
-      'Deleting this account will remove saved login data and sign it out on this device.',
-  },
-  manageDeleteCancel: {
-    id: 'account_switcher.manage_delete_cancel',
-    defaultMessage: 'Cancel',
-  },
-  manageDeleteConfirm: {
-    id: 'account_switcher.manage_delete_confirm',
-    defaultMessage: 'Remove account',
-  },
-  manageRemoveSuccess: {
-    id: 'account_switcher.manage_remove_success',
-    defaultMessage: 'The account was removed from this device.',
-  },
-  manageRemoveFailure: {
-    id: 'account_switcher.manage_remove_failure',
-    defaultMessage: 'Failed to remove the account. Please try again.',
-  },
-  manageSignOutFailure: {
-    id: 'account_switcher.manage_sign_out_failure',
-    defaultMessage:
-      'Account was removed locally, but signing out on the server failed.',
-  },
-  manageLogoutAll: {
-    id: 'account_switcher.manage_logout_all',
-    defaultMessage: 'Log out of all accounts',
-  },
-  manageLogoutAllError: {
-    id: 'account_switcher.manage_logout_all_error',
-    defaultMessage: 'Failed to log out of all accounts. Please try again.',
-  },
-  manageCancelAdd: {
-    id: 'account_switcher.cancel_add',
-    defaultMessage: 'Cancel',
-  },
-  addTimeout: {
-    id: 'account_switcher.add_timeout',
-    defaultMessage:
-      'Adding an account took too long and was cancelled. Please try again.',
-  },
-});
-
 interface AccountSwitcherTriggerArgs {
   openManage: () => void;
+  otherAccounts: MultiAccountEntry[];
+  unreadCounts: Record<string, number>;
+  isBusy: boolean;
+  switchTo: (accountId: string) => void;
 }
 
 interface AccountSwitcherProps {
   renderTrigger?: (options: AccountSwitcherTriggerArgs) => ReactNode;
+  bare?: boolean;
+  badgesActive?: boolean;
+  closeSheet?: boolean;
 }
 const firstNonEmpty = (...values: (string | null | undefined)[]): string =>
   values.find((value) => !!value && value.length > 0) ?? '';
@@ -203,10 +105,15 @@ const OAUTH_POPUP_CLOSED =
 
 const knownErrorMessages: Record<string, MessageDescriptor> = {
   [OAUTH_POPUP_CLOSED]: messages.oauthPopupClosed,
+  [REDIRECT_MINT_FAILED]: messages.redirectMintFailed,
+  [REDIRECT_STORAGE_UNAVAILABLE]: messages.redirectStorageUnavailable,
 };
 
 export const AccountSwitcher: FC<AccountSwitcherProps> = ({
   renderTrigger,
+  bare = false,
+  badgesActive = false,
+  closeSheet = false,
 }) => {
   const intl = useIntl();
   const dispatch = useAppDispatch();
@@ -234,6 +141,8 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
   const [deletingAccountId, setDeletingAccountId] = useState<string | null>(
     null,
   );
+  const [switchingId, setSwitchingId] = useState<string | null>(null);
+  const switchingRef = useRef(false);
 
   // Get multi-account state from Redux
   const multiAccountState = useSelector((state: any) => {
@@ -402,6 +311,21 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
       .slice(0, 10);
   }, [mergedAccounts, sessionAccountId]);
 
+  const otherAccounts = useMemo(
+    () => managedAccounts.filter((entry) => entry.id !== sessionAccountId),
+    [managedAccounts, sessionAccountId],
+  );
+
+  const otherAccountIds = useMemo(
+    () => otherAccounts.map((entry) => entry.id),
+    [otherAccounts],
+  );
+
+  const unreadCounts = useUnreadCounts(
+    otherAccountIds,
+    badgesActive || isManageOpen,
+  );
+
   const ensureAccountRegistered = useCallback(
     async (accountId: string) => {
       const accountExists =
@@ -447,6 +371,18 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
 
   const handleSwitchAccount = useCallback(
     async (accountId: string) => {
+      if (switchingRef.current) {
+        return;
+      }
+
+      switchingRef.current = true;
+      setSwitchingId(accountId);
+
+      const releaseLock = () => {
+        switchingRef.current = false;
+        setSwitchingId(null);
+      };
+
       try {
         const registered = await ensureAccountRegistered(accountId);
         if (!registered) {
@@ -455,6 +391,7 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
 
         await dispatch(switchAccount(accountId) as unknown as any);
       } catch (error) {
+        releaseLock();
         console.error(error);
 
         if (error instanceof MultiAccountSwitchError && error.isDeadToken) {
@@ -613,17 +550,34 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        handleCloseManage();
+      if (event.key !== 'Escape') {
+        return;
       }
+
+      event.preventDefault();
+
+      if (pendingDeletion) {
+        if (!deletingAccountId) {
+          setPendingDeletion(null);
+        }
+        return;
+      }
+
+      handleCloseManage();
     };
 
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isManageOpen, handleCloseManage]);
+  }, [isManageOpen, handleCloseManage, pendingDeletion, deletingAccountId]);
+
+  useEffect(() => {
+    if (closeSheet) {
+      setIsManageOpen(false);
+      setPendingDeletion(null);
+    }
+  }, [closeSheet]);
 
   useEffect(() => {
     if (!isManageOpen) {
@@ -658,6 +612,7 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
 
       try {
         await dispatch(removeAccount(entry.id) as unknown as any);
+        dropUnreadCount(entry.id);
         setPersistedAccounts((prev) =>
           prev.filter((stored) => stored.id && stored.id !== entry.id),
         );
@@ -714,6 +669,102 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
     setIsProcessing(false);
   }, []);
 
+  const mintAndStoreCurrentToken = useCallback(
+    async (currentAccountId: string | null): Promise<boolean> => {
+      if (!currentAccountId) {
+        return false;
+      }
+
+      try {
+        const { mintSwitchToken } = await loadMultiAccountsModule();
+        const minted = await mintSwitchToken(currentAccountId);
+
+        if (!minted) {
+          return false;
+        }
+
+        const refreshedEntry: MultiAccountEntry = {
+          id: minted.account.id,
+          acct: firstNonEmpty(
+            minted.account.acct,
+            currentAccount?.acct,
+            currentAccount?.username,
+            currentAccountId,
+          ),
+          displayName: firstNonEmpty(
+            minted.account.display_name,
+            minted.account.username,
+            currentAccount?.display_name,
+            currentAccount?.username,
+          ),
+          avatar: firstNonEmpty(
+            minted.account.avatar,
+            minted.account.avatar_static,
+            currentAccount?.avatar,
+            currentAccount?.avatar_static,
+          ),
+          encryptedTokenRef: '',
+          lastUsedAt: new Date().toISOString(),
+        };
+
+        await dispatch(
+          registerAccount(refreshedEntry, minted.token) as unknown as any,
+        );
+        mintAttemptedIdsRef.current.add(currentAccountId);
+        return true;
+      } catch (refreshError) {
+        console.error(
+          '[MultiAccount] Pre-OAuth: token refresh FAILED',
+          refreshError,
+        );
+        return false;
+      }
+    },
+    [currentAccount, dispatch],
+  );
+
+  const handleRedirectAdd = useCallback(() => {
+    isProcessingRef.current = true;
+    setIsProcessing(true);
+
+    const releaseSessionRecovery = suspendSessionRecovery();
+
+    const run = async () => {
+      try {
+        await startRedirectAdd({
+          currentAccountId: sessionAccountId,
+          mintCurrentAccountToken: () =>
+            mintAndStoreCurrentToken(sessionAccountId),
+          fetchEntry: async () => {
+            const { fetchAuthorizeEntry } = await loadMultiAccountsModule();
+            return fetchAuthorizeEntry({ forceLogin: true, mode: 'redirect' });
+          },
+          navigate: navigateTo,
+        });
+      } catch (error) {
+        console.error(
+          '[MultiAccount] Could not start the same-window add:',
+          error,
+        );
+        releaseSessionRecovery();
+        finishAddProcessing();
+
+        const knownMessage =
+          error instanceof Error
+            ? knownErrorMessages[error.message]
+            : undefined;
+        dispatch(showAlert({ message: knownMessage ?? messages.addError }));
+      }
+    };
+
+    void run();
+  }, [
+    dispatch,
+    finishAddProcessing,
+    mintAndStoreCurrentToken,
+    sessionAccountId,
+  ]);
+
   const handleCancelAddAccount = useCallback(() => {
     addFlowRef.current += 1;
     closeBlankOAuthPopup(addPopupRef.current);
@@ -728,8 +779,8 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
       return;
     }
 
-    if (isIosHomeScreenApp()) {
-      dispatch(showAlert({ message: messages.homeScreenAppUnsupported }));
+    if (isStandaloneDisplay()) {
+      handleRedirectAdd();
       return;
     }
 
@@ -796,55 +847,9 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
       let mintPromise: Promise<void> = Promise.resolve();
 
       try {
-        const mintCurrentAccountToken = async () => {
-          if (currentAccountId) {
-            try {
-              const { mintSwitchToken } = await loadMultiAccountsModule();
-              const minted = await mintSwitchToken(currentAccountId);
-
-              if (minted) {
-                const refreshedEntry: MultiAccountEntry = {
-                  id: minted.account.id,
-                  acct: firstNonEmpty(
-                    minted.account.acct,
-                    currentAccount?.acct,
-                    currentAccount?.username,
-                    currentAccountId,
-                  ),
-                  displayName: firstNonEmpty(
-                    minted.account.display_name,
-                    minted.account.username,
-                    currentAccount?.display_name,
-                    currentAccount?.username,
-                  ),
-                  avatar: firstNonEmpty(
-                    minted.account.avatar,
-                    minted.account.avatar_static,
-                    currentAccount?.avatar,
-                    currentAccount?.avatar_static,
-                  ),
-                  encryptedTokenRef: '',
-                  lastUsedAt: new Date().toISOString(),
-                };
-
-                await dispatch(
-                  registerAccount(
-                    refreshedEntry,
-                    minted.token,
-                  ) as unknown as any,
-                );
-                mintAttemptedIdsRef.current.add(currentAccountId);
-              }
-            } catch (refreshError) {
-              console.error(
-                '[MultiAccount] Pre-OAuth: token refresh FAILED',
-                refreshError,
-              );
-            }
-          }
-        };
-
-        mintPromise = mintCurrentAccountToken();
+        mintPromise = mintAndStoreCurrentToken(currentAccountId).then(
+          () => undefined,
+        );
 
         const [
           ,
@@ -865,6 +870,13 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
         pending.nonce = authorizeEntry.nonce;
         const { authorize_url: authorizeUrl, state, nonce } = authorizeEntry;
 
+        savePendingAdd({
+          state,
+          nonce,
+          mode: 'popup',
+          originAccountId: currentAccountId,
+        });
+
         if (isStale() || popup.closed) {
           throw new Error(OAUTH_POPUP_CLOSED);
         }
@@ -874,10 +886,12 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
 
         const callback = await openOAuthPopup(authorizeUrl, state, popup);
 
+        clearPendingAdd(state);
+
         const { token, account } = await consumeAuthorizationCode({
           state: callback.state,
           nonce,
-          authorization_code: callback.code,
+          authorization_code: callback.code || undefined,
         });
 
         resetLinkedAccountIdsCache();
@@ -898,6 +912,10 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
         console.error('Account registration failed:', error);
 
         await mintPromise;
+
+        if (pending.state) {
+          clearPendingAdd(pending.state);
+        }
 
         closeBlankOAuthPopup(popup);
 
@@ -950,7 +968,14 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
     };
 
     void add();
-  }, [currentAccount, dispatch, finishAddProcessing, intl, sessionAccountId]);
+  }, [
+    dispatch,
+    finishAddProcessing,
+    handleRedirectAdd,
+    intl,
+    mintAndStoreCurrentToken,
+    sessionAccountId,
+  ]);
 
   const handleLogOutAllAccounts = useCallback(() => {
     const logOutAll = async () => {
@@ -977,6 +1002,27 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
     void logOutAll();
   }, [dispatch, intl, isLoggingOutAll]);
 
+  const handleSelectEntry = useCallback(
+    (entry: MultiAccountEntry) => {
+      void handleSwitchAccount(entry.id);
+    },
+    [handleSwitchAccount],
+  );
+
+  const handleConfirmRemove = useCallback(
+    (entry: MultiAccountEntry) => {
+      void handleConfirmDelete(entry);
+    },
+    [handleConfirmDelete],
+  );
+
+  const switchTo = useCallback(
+    (accountId: string) => {
+      void handleSwitchAccount(accountId);
+    },
+    [handleSwitchAccount],
+  );
+
   if (!currentAccount) {
     return null;
   }
@@ -986,238 +1032,57 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
       return null;
     }
 
-    const handleOverlayClick = () => {
-      handleCloseManage();
-    };
-
-    const stopPropagation = (event: ReactMouseEvent) => {
-      event.stopPropagation();
-    };
-
-    const hasManagedAccounts = managedAccounts.length > 0;
     const showLinkNotice =
       linkStatus.droppedCount > 0 &&
       (linkStatus.linksFailed ||
         linkStatus.droppedCount > dismissedNoticeCount);
 
-    return createPortal(
-      <div
-        className='account-switcher__manage-overlay'
-        role='dialog'
-        aria-modal='true'
-        aria-labelledby='account-switcher-manage-title'
-        onClick={handleOverlayClick}
-      >
-        <div
-          className='account-switcher__manage-modal'
-          onClick={stopPropagation}
-        >
-          <div className='account-switcher__manage-header'>
-            <button
-              type='button'
-              className='account-switcher__manage-close'
-              onClick={handleCloseManage}
-              aria-label={intl.formatMessage(messages.manageDeleteCancel)}
-            >
-              <Icon id='close' icon={CloseIcon} />
-            </button>
-            <h2
-              id='account-switcher-manage-title'
-              className='account-switcher__manage-title'
-            >
-              {intl.formatMessage(messages.manageTitle)}
-            </h2>
-          </div>
-
-          {showLinkNotice && (
+    return (
+      <AccountSheet
+        accounts={managedAccounts}
+        currentAccountId={currentAccount.id}
+        fallbackAvatar={displayAvatar}
+        unreadCounts={unreadCounts}
+        isAdding={isProcessing}
+        isLoggingOutAll={isLoggingOutAll}
+        switchingId={switchingId}
+        removingId={deletingAccountId}
+        pendingRemoval={pendingDeletion}
+        notice={
+          showLinkNotice ? (
             <AccountLinkNotice
               droppedCount={linkStatus.droppedCount}
               linksFailed={linkStatus.linksFailed}
               onDismiss={handleDismissLinkNotice}
             />
-          )}
-
-          <div className='account-switcher__manage-list'>
-            {managedAccounts.length === 0 ? (
-              <div className='account-switcher__manage-empty'>
-                {intl.formatMessage(messages.manageEmpty)}
-              </div>
-            ) : (
-              managedAccounts.map((entry) => {
-                const isCurrentLoggedIn = entry.id === currentAccount.id;
-                const isDeleting = deletingAccountId === entry.id;
-                const canSwitch = !(
-                  isCurrentLoggedIn ||
-                  isDeleting ||
-                  isProcessing
-                );
-
-                const handleItemClick = () => {
-                  if (!canSwitch) return;
-                  void handleSwitchAccount(entry.id);
-                };
-
-                const handleItemKeyDown = (
-                  event: ReactKeyboardEvent<HTMLDivElement>,
-                ) => {
-                  if (!canSwitch) return;
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    void handleSwitchAccount(entry.id);
-                  }
-                };
-
-                return (
-                  <div
-                    key={entry.id}
-                    className={`account-switcher__manage-item${
-                      isCurrentLoggedIn
-                        ? ' account-switcher__manage-item--active'
-                        : ''
-                    }`}
-                    role='button'
-                    tabIndex={0}
-                    onClick={handleItemClick}
-                    onKeyDown={handleItemKeyDown}
-                    aria-disabled={!canSwitch}
-                  >
-                    <img
-                      src={entry.avatar || displayAvatar}
-                      alt=''
-                      className='account-switcher__manage-avatar'
-                      draggable={false}
-                    />
-                    <div className='account-switcher__manage-info'>
-                      <span className='account-switcher__manage-name'>
-                        {entry.displayName || entry.acct || entry.id}
-                      </span>
-                      <span className='account-switcher__manage-handle'>
-                        @{entry.acct || entry.id}
-                      </span>
-                    </div>
-                    <div className='account-switcher__manage-actions'>
-                      {isCurrentLoggedIn && (
-                        <span
-                          className='account-switcher__manage-status'
-                          aria-hidden
-                        >
-                          <Icon
-                            id='check'
-                            icon={CheckIcon}
-                            className='account-switcher__manage-check'
-                          />
-                        </span>
-                      )}
-                      <button
-                        type='button'
-                        className='account-switcher__manage-action account-switcher__manage-action--danger'
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          handleRequestDelete(entry);
-                        }}
-                        disabled={isDeleting}
-                        aria-label={intl.formatMessage(messages.manageDelete)}
-                      >
-                        <Icon id='delete' icon={DeleteIcon} />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-
-            {hasManagedAccounts && (
-              <div
-                className='account-switcher__manage-divider'
-                aria-hidden='true'
-              />
-            )}
-
-            <div className='account-switcher__manage-footer'>
-              {isProcessing ? (
-                <button
-                  type='button'
-                  className='account-switcher__manage-footer-button account-switcher__manage-footer-button--ghost account-switcher__manage-footer-button--link'
-                  onClick={handleCancelAddAccount}
-                >
-                  <CircularProgress size={16} strokeWidth={3} />
-                  {intl.formatMessage(messages.manageCancelAdd)}
-                </button>
-              ) : (
-                <button
-                  type='button'
-                  className='account-switcher__manage-footer-button account-switcher__manage-footer-button--ghost account-switcher__manage-footer-button--link'
-                  onClick={handleAddAccount}
-                  disabled={isLoggingOutAll}
-                >
-                  {intl.formatMessage(messages.manageAddExisting)}
-                </button>
-              )}
-              <button
-                type='button'
-                className='account-switcher__manage-footer-button account-switcher__manage-footer-button--ghost account-switcher__manage-footer-button--danger'
-                onClick={handleLogOutAllAccounts}
-                disabled={isProcessing || isLoggingOutAll}
-              >
-                {isLoggingOutAll ? (
-                  <CircularProgress size={16} strokeWidth={3} />
-                ) : (
-                  intl.formatMessage(messages.manageLogoutAll)
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {pendingDeletion && (
-          <div
-            className='account-switcher__confirm-overlay'
-            role='dialog'
-            aria-modal='true'
-            aria-labelledby='account-switcher-confirm-title'
-            onClick={stopPropagation}
-          >
-            <div className='account-switcher__confirm-modal'>
-              <h3 id='account-switcher-confirm-title'>
-                {intl.formatMessage(messages.manageDeleteConfirmTitle, {
-                  displayName:
-                    pendingDeletion.displayName ||
-                    pendingDeletion.acct ||
-                    pendingDeletion.id,
-                })}
-              </h3>
-              <p>
-                {intl.formatMessage(messages.manageDeleteConfirmDescription)}
-              </p>
-              <div className='account-switcher__confirm-actions'>
-                <button
-                  type='button'
-                  onClick={handleCancelDelete}
-                  className='account-switcher__confirm-button'
-                  disabled={deletingAccountId === pendingDeletion.id}
-                >
-                  {intl.formatMessage(messages.manageDeleteCancel)}
-                </button>
-                <button
-                  type='button'
-                  onClick={() => void handleConfirmDelete(pendingDeletion)}
-                  className='account-switcher__confirm-button account-switcher__confirm-button--danger'
-                  disabled={deletingAccountId === pendingDeletion.id}
-                >
-                  {deletingAccountId === pendingDeletion.id ? (
-                    <CircularProgress size={14} strokeWidth={3} />
-                  ) : (
-                    intl.formatMessage(messages.manageDeleteConfirm)
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>,
-      document.body,
+          ) : null
+        }
+        onClose={handleCloseManage}
+        onSelect={handleSelectEntry}
+        onRequestRemove={handleRequestDelete}
+        onCancelRemove={handleCancelDelete}
+        onConfirmRemove={handleConfirmRemove}
+        onAdd={handleAddAccount}
+        onCancelAdd={handleCancelAddAccount}
+        onLogOutAll={handleLogOutAllAccounts}
+      />
     );
   };
+
+  if (bare && renderTrigger) {
+    return (
+      <>
+        {renderTrigger({
+          openManage: handleOpenManageFromTrigger,
+          otherAccounts,
+          unreadCounts,
+          isBusy: switchingId !== null || isProcessing,
+          switchTo,
+        })}
+        {renderManageModal()}
+      </>
+    );
+  }
 
   return (
     <>
@@ -1226,6 +1091,10 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
           {renderTrigger ? (
             renderTrigger({
               openManage: handleOpenManageFromTrigger,
+              otherAccounts,
+              unreadCounts,
+              isBusy: switchingId !== null || isProcessing,
+              switchTo,
             })
           ) : (
             <button

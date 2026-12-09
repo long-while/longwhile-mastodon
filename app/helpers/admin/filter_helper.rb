@@ -25,8 +25,11 @@ module Admin::FilterHelper
     link_to text, new_url, class: filter_link_class(new_class), 'aria-current': (is_selected ? 'true' : nil)
   end
 
+  TABLER_ACTION_ICONS = { 'edit' => 'pencil', 'close' => 'x' }.freeze
+
   def table_link_to(icon, text, path, **options)
-    link_to safe_join([material_symbol(icon), text]), path, options.merge(class: 'table-action-link')
+    tabler = TABLER_ACTION_ICONS[icon.to_s]
+    link_to safe_join([tabler ? tabler_icon(tabler) : material_symbol(icon), text]), path, options.merge(class: 'table-action-link')
   end
 
   def selected?(more_params)

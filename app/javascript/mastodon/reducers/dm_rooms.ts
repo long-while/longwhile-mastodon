@@ -2,19 +2,26 @@ import { createReducer } from '@reduxjs/toolkit';
 
 import type {
   ApiDmReadStateJSON,
+  ApiDmRoomCategoryJSON,
   ApiDmRoomJSON,
 } from 'mastodon/api_types/dm_rooms';
 import { compareIds } from 'mastodon/features/messages/util/compare_ids';
 
 import {
   createDmRoom,
+  createDmRoomCategory,
+  deleteDmRoomCategory,
   fetchDmRoom,
+  fetchDmRoomCategories,
   fetchDmRooms,
   leaveDmRoom,
   markDmRoomRead,
   setActiveDmRoom,
   addDmRoomMembers,
   removeDmRoomMember,
+  renameDmRoomCategory,
+  setDmRoomCategory,
+  setDmRoomsCategory,
   setDmRoomNickname,
   setDmRoomTitle,
   setDmStreamConnected,
@@ -33,6 +40,10 @@ export interface DmRoomsState {
   streamConnected: boolean;
 
   hasError: boolean;
+
+  categories: ApiDmRoomCategoryJSON[];
+  categoriesLoaded: boolean;
+  categoriesFailed: boolean;
 }
 
 const initialState: DmRoomsState = {
@@ -43,6 +54,9 @@ const initialState: DmRoomsState = {
   loaded: false,
   hasError: false,
   activeRoomId: undefined,
+  categories: [],
+  categoriesLoaded: false,
+  categoriesFailed: false,
 
   streamConnected: true,
 };
@@ -157,6 +171,40 @@ export const dmRoomsReducer = createReducer(initialState, (builder) => {
     })
     .addCase(setDmRoomNickname.fulfilled, (state, { payload }) => {
       store(state, payload);
+    })
+    .addCase(setDmRoomCategory.fulfilled, (state, { payload }) => {
+      store(state, payload);
+    })
+    .addCase(setDmRoomsCategory.fulfilled, (state, { payload }) => {
+      payload.room_ids.forEach((roomId) => {
+        const room = state.rooms[roomId];
+        if (room) room.category_id = payload.category_id;
+      });
+    })
+    .addCase(fetchDmRoomCategories.fulfilled, (state, { payload }) => {
+      state.categories = payload;
+      state.categoriesLoaded = true;
+      state.categoriesFailed = false;
+    })
+    .addCase(fetchDmRoomCategories.rejected, (state) => {
+      state.categoriesFailed = true;
+    })
+    .addCase(createDmRoomCategory.fulfilled, (state, { payload }) => {
+      state.categories.push(payload);
+    })
+    .addCase(renameDmRoomCategory.fulfilled, (state, { payload }) => {
+      state.categories = state.categories.map((category) =>
+        category.id === payload.id ? payload : category,
+      );
+    })
+    .addCase(deleteDmRoomCategory.fulfilled, (state, { payload }) => {
+      state.categories = state.categories.filter(
+        (category) => category.id !== payload.id,
+      );
+
+      Object.values(state.rooms).forEach((room) => {
+        if (room.category_id === payload.id) room.category_id = null;
+      });
     })
     .addCase(updateDmReadState, (state, { payload }) => {
       const room = state.rooms[payload.roomId];

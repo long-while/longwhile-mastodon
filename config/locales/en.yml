@@ -352,6 +352,8 @@ en:
       edit:
         title: Edit announcement
       empty: No announcements found.
+      from_status_html: This announcement was pinned from %{link}. Its text follows the post; edit the post to change it.
+      from_status_link: a post by %{name}
       live: Live
       new:
         create: Create announcement
@@ -1630,16 +1632,25 @@ en:
       your_appeal_approved: Your appeal has been approved
       your_appeal_pending: You have submitted an appeal
       your_appeal_rejected: Your appeal has been rejected
+  dm_room_categories:
+    errors:
+      blank_name: Enter a name for the category.
+      duplicate_name: You already have a category with that name.
+      limit: You can have up to %{limit} categories.
+      name_too_long: A category name cannot be longer than %{max} characters.
+      unknown_category: That category does not exist.
   dm_rooms:
     errors:
       blocked_member: You cannot invite people to a conversation with someone you have blocked. Unblock them or start a new conversation.
       last_members: A conversation needs at least two people.
       nickname_too_long: A nickname cannot be longer than %{max} characters.
       no_recipients: Select at least one person to message.
+      no_rooms: Select at least one conversation to move.
       reserved_spoiler_text: This content warning is reserved for conversation notices.
       room_exists: A conversation with those people already exists. Open that one instead.
       title_too_long: A conversation title cannot be longer than %{max} characters.
       too_many_recipients: You can include at most %{max} other people in a conversation.
+      too_many_rooms: You can move at most %{max} conversations at once.
       unknown_recipients: One or more of the selected accounts could not be found.
       unknown_status: That message is not part of this conversation.
     member_added: "%{name} added %{targets}."
@@ -1708,6 +1719,11 @@ en:
       title: This page is not correct
     '503': The page could not be served due to a temporary server failure.
     go_home: Go home
+    maintenance:
+      content: The server is being updated. This page will reload by itself in a moment.
+      retry: Try again
+      title: Under maintenance
+    loading: Loading…
     noscript_html: To use the Mastodon web application, please enable JavaScript. Alternatively, try one of the <a href="%{apps_path}">native apps</a> for Mastodon for your platform.
   existing_username_validator:
     not_found: could not find a local user with that username
@@ -1774,6 +1790,12 @@ en:
       index:
         hint: This filter applies to select individual posts regardless of other criteria. You can add more posts to this filter from the web interface.
         title: Filtered posts
+  follow_cleanup:
+    errors:
+      invalid_account_ids: The account list is malformed.
+      invalid_filter: The list must be one of mutual, followers only or following only.
+      invalid_operation: The action must be one of unfollow, remove follower or sever.
+      too_many_accounts: You can clean up at most %{limit} accounts at once.
   generic:
     all: All
     all_items_on_page_selected_html:
@@ -1977,6 +1999,7 @@ en:
     copy_account_note_text: 'This user moved from %{acct}, here were your previous notes about them:'
   multi_accounts:
     actions: Actions
+    cancel_add: Stop adding an account and go back to the original one
     description: Account switching connections saved from other devices with "Add another account". Revoke any you do not recognize. A revoked device has to use "Add another account" again before it can switch.
     empty: There are no saved account switching connections.
     ip: Last IP
@@ -2004,6 +2027,8 @@ en:
         one: "%{name} and one other signed up"
         other: "%{name} and %{count} others signed up"
       title_html: "%{name} signed up"
+    announcement:
+      title: Announcement
     collection_update:
       title_html: "%{name} updated a collection you are in"
     generic:
@@ -2016,11 +2041,21 @@ en:
       summary_html: An admin from %{from} has suspended %{target}, which means you can no longer receive updates from them or interact with them. %{link} to retrieve a list of the lost relationships.
       title: Lost connections with %{name}
   notification_mailer:
+    added_to_collection:
+      subject: "%{name} added you to a collection"
     admin:
       report:
         subject: "%{name} submitted a report"
       sign_up:
         subject: "%{name} signed up"
+    announcement:
+      subject: Announcement
+    annual_report:
+      subject: Your annual report is ready
+    collection_update:
+      subject: "%{name} updated a collection you are in"
+    direct:
+      subject: Message from %{name}
     favourite:
       body: 'Your post was favorited by %{name}:'
       subject: "%{name} favorited your post"
@@ -2063,8 +2098,34 @@ en:
     administration_emails: Admin email notifications
     email_events: Send me email about
     moderation_emails: Moderation email notifications
-    policy_title: Notifications from people you do not know
-    web_column_hint: Which kinds of notifications appear in your list is set from the gear icon on the notifications screen.
+    policy_hint: This edition is a closed server where strangers cannot sign up, so keeping all of these ON is recommended.
+    policy_labels:
+      for_new_accounts: New accounts
+      for_not_followers: Accounts that do not follow you
+      for_not_following: Accounts you do not follow
+    policy_title: Notifications from these accounts
+    push_alerts:
+      announcement: Announcements
+      follow: New followers
+      follow_request: New follow requests
+      mention: Mentions and direct messages
+    push_alerts_title: Push notifications by type
+    push_enable_desktop: Enable desktop push notifications
+    push_enable_webapp: Enable web app push notifications
+    push_status:
+      checking: Checking push notifications on this device.
+      denied: Notifications for this site are blocked in your browser. Allow them in your browser (or device) settings and try again.
+      failed: Could not change push notifications. Please try again later.
+      ios_tab: On iPhone and iPad, push notifications only work in the web app added to your home screen.
+      no_key: The server has no push notification key configured. Please tell the moderators.
+      no_worker: The web interface has never been opened on this device. Open the home screen once and try again.
+      'on': Push notifications are sent to this device.
+      unsupported: This browser does not support push notifications.
+      working: Updating…
+    push_suppress_label: Do not show push notifications while I am viewing the app
+    push_title: Push notifications
+    sound_label: Play notification sounds while the web interface is open
+    sound_title: Notification sounds
   number:
     human:
       decimal_units:
@@ -2090,6 +2151,9 @@ en:
     older: Older
     prev: Prev
     truncate_html: "&hellip;"
+  pending_mentions:
+    errors:
+      not_mentioned: Only posts that mention you can be removed from the queue.
   polls:
     errors:
       already_voted: You have already voted on this poll
@@ -2220,13 +2284,28 @@ en:
   settings:
     account: Account
     account_settings: Account settings
-    back: Back to Mastodon
+    back: Back to the app
     delete: Account deletion
     development: Apps you made
     export: Download your data
+    follow_cleanup: Clean up follows
+    login_devices: Devices and sign-in history
+    menu:
+      back: Back
+      logout_confirm: Are you sure you want to log out?
+      pick: Pick a setting from the list on the left.
+      title: Settings
+    mobile_bar:
+      app: App
+    multi_accounts: Account switching
     notifications: Notifications
+    overview: Preferences
     preferences: Display
     profile: Profile
+    search:
+      empty: No settings match. Try another word.
+      label: Search settings
+      placeholder: Search settings
     statuses_cleanup: Delete old posts
     strikes: Moderation strikes
     two_factor_authentication: Two-factor Auth
@@ -2276,6 +2355,13 @@ en:
       nobody: Just me
       public: Anyone
     quote_post_author: Quoted a post by %{acct}
+    text_search:
+      errors:
+        invalid_filter: The filter must be one of all, mentions, direct or mine.
+        invalid_source: The source must be one of all, bookmarks or favourites.
+        timeout: The search took too long. Try a longer search term.
+        too_long: Search terms can be at most %{count} characters long.
+        too_short: Enter at least %{count} characters to search.
     title: '%{name}: "%{quote}"'
     visibilities:
       direct: Private mention

@@ -1,21 +1,24 @@
 @use 'sass:color';
 @use 'functions' as *;
+@use '../mastodon-bird-ui/palette' as lw;
 
 // Commonly used web colors
 $black: #000000; // Black
 $white: #ffffff; // White
-$red-600: #b7253d !default; // Deep Carmine
-$red-500: #d32d49 !default; // Cerise
+$red-600: lw.$lw-d-danger-hover !default; // Deep Carmine
+$red-500: lw.$lw-d-danger !default; // Cerise
 
-$long-while-600: #0981d1;
-$long-while-500: #1d9bf0;
-$long-while-400: #1d9bf0; // focus visible
-$long-while-300: #1d9bf0;
+$long-while-600: color.mix(lw.$lw-d-brand, $black, 85%) !default;
+$long-while-500: lw.$lw-d-brand !default;
+$long-while-400: lw.$lw-d-brand !default; // focus visible
+$long-while-300: lw.$lw-d-brand !default;
 
 $account-switcher-add-text-color: $long-while-500 !default;
 
-$grey-600: hsl(215, 10%, 63%); // Trout
-$grey-100: hsl(209, 41%, 90%); // Topaz
+$settings-accent-color: $long-while-500 !default;
+
+$grey-600: hsl(215, 10%, 63%) !default; // Trout
+$grey-100: hsl(209, 41%, 90%) !default; // Topaz
 
 $success-green: #52a0e4 !default; // Padua
 $error-red: $red-500 !default; // Cerise
@@ -26,12 +29,12 @@ $error-color: $error-red !default;
 
 $red-bookmark: $warning-red;
 
-$classic-base-color: #212126;
-$classic-primary-color: #b4bfd0;
-$classic-secondary-color: #f4f0f0;
+$classic-base-color: color.adjust(lw.$lw-d-bg, $lightness: 8%, $space: hsl) !default;
+$classic-primary-color: lw.$lw-d-text-light !default;
+$classic-secondary-color: lw.$lw-d-text !default;
 $classic-highlight-color: $long-while-500;
 
-$ui-base-lighter-color: hsl(213, 12%, 71%) !default;
+$ui-base-lighter-color: lw.$lw-d-dim !default;
 
 // Variables for defaults in UI
 $base-shadow-color: $black !default;
@@ -104,8 +107,11 @@ $no-gap-breakpoint: 1175px;
 $mobile-breakpoint: 759px;
 $no-columns-breakpoint: 600px;
 
-$font-sans-serif: 'mastodon-font-sans-serif', 'kopubworld-dotum' !default;
-$font-display: 'mastodon-font-sans-serif', 'kopubworld-dotum' !default;
+$font-sans-serif: 'Pretendard Variable', 'Pretendard', -apple-system,
+  BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic',
+  '맑은 고딕', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Apple Color Emoji',
+  'Segoe UI Emoji', 'Noto Color Emoji', system-ui !default;
+$font-display: $font-sans-serif !default;
 $font-monospace: 'mastodon-font-monospace' !default;
 
 $emojis-requiring-inversion: 'back' 'copyright' 'curly_loop' 'currency_exchange'

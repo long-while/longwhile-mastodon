@@ -154,6 +154,18 @@ RSpec.describe 'API Web Push Subscriptions' do
       end
     end
 
+    context 'without initial data from a desktop browser' do
+      it 'enables every alert, including announcements' do
+        post api_web_push_subscriptions_path,
+             params: create_payload,
+             headers: { 'User-Agent' => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15' }
+
+        expect(response).to have_http_status(200)
+        expect(created_push_subscription.data['alerts']).to eq(Notification::TYPES.to_h { |type| [type.to_s, true] })
+        expect(created_push_subscription.data['alerts']).to include('announcement' => true)
+      end
+    end
+
     context 'with initial data' do
       it 'saves alert settings' do
         post api_web_push_subscriptions_path, params: create_payload.merge(alerts_payload)

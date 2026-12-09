@@ -94,7 +94,8 @@ RSpec.describe 'Filters' do
   def navigate_to_filters
     visit settings_path
 
-    click_on I18n.t('filters.index.title')
+    within('.settings-overview') { click_on I18n.t('settings.preferences') }
+    within('.settings-menu--inline') { click_on I18n.t('filters.index.title') }
     expect(page).to have_text I18n.t('filters.index.title')
   end
 

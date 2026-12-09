@@ -1,47 +1,96 @@
 import { IntlMessageFormat } from 'intl-messageformat';
 
-import { unescape } from 'lodash';
 // see config/vite/plugins/sw-locales
 // it needs to be updated when new locale keys are used in this file
-// eslint-disable-next-line import/no-unresolved
 import locales from "virtual:mastodon-sw-locales";
 
+import { stripLeadingMentions } from '../features/messages/util/strip_leading_mentions';
+
+import { bumpBadge } from './app_badge';
+import { htmlToPlainText } from './html_to_plain_text';
+import { openUrl } from './open_url';
 import {
   collectPresence,
   MAX_CONSECUTIVE,
   shouldSuppressPush,
 } from './push_suppression';
 
+export { htmlToPlainText };
+
 const MAX_NOTIFICATIONS = 5;
 const GROUP_TAG = 'tag';
+const FALLBACK_LOCALES = ['ko', 'en'];
+const DEFAULT_ICON = '/app-icons/192.png';
+const BADGE = '/badge.png';
+
+const lookupMessage = (messageId, locale) => {
+  for (const candidate of [locale, ...FALLBACK_LOCALES]) {
+    const message = locales[candidate]?.[messageId];
+    if (message) return { message, locale: candidate };
+  }
+
+  return null;
+};
+
+export const formatMessage = (messageId, locale, values = {}) => {
+  const found = lookupMessage(messageId, locale);
+  if (!found) return null;
+
+  try {
+    return new IntlMessageFormat(found.message, found.locale).format(values);
+  } catch {
+    return null;
+  }
+};
+
+const sortNewestFirst = (n1, n2) => (n2.timestamp ?? 0) - (n1.timestamp ?? 0);
+
+const groupTitle = (locale, count) =>
+  formatMessage('notifications.group', locale, { count }) ?? `${count}개의 알림`;
+
+const collapseIntoGroup = (notifications, options) => {
+  const count = notifications.length + 1;
+  const group = {
+    title: groupTitle(options.data.preferred_locale, count),
+    body: [...notifications].sort(sortNewestFirst).map(notification => notification.title).join('\n'),
+    badge: BADGE,
+    icon: DEFAULT_ICON,
+    tag: GROUP_TAG,
+    data: {
+      url: '/notifications',
+      count,
+      preferred_locale: options.data.preferred_locale,
+    },
+  };
+
+  notifications.forEach(notification => notification.close());
+
+  return self.registration.showNotification(group.title, group);
+};
+
+const appendToGroup = (existing, options) => {
+  const group = cloneNotification(existing);
+  const count = group.data.count + 1;
+
+  group.title = groupTitle(options.data.preferred_locale, count);
+  group.body  = `${options.title}\n${group.body}`;
+  group.data  = { ...group.data, count };
+
+  return self.registration.showNotification(group.title, group);
+};
 
 const notify = options =>
   self.registration.getNotifications().then(notifications => {
-    if (notifications.length >= MAX_NOTIFICATIONS) { // Reached the maximum number of notifications, proceed with grouping
-      const group = {
-        title: formatMessage('notifications.group', options.data.preferred_locale, { count: notifications.length + 1 }),
-        body: notifications.sort((n1, n2) => n1.timestamp < n2.timestamp).map(notification => notification.title).join('\n'),
-        badge: '/badge.png',
-        icon: '/android-chrome-192x192.png',
-        tag: GROUP_TAG,
-        data: {
-          url: (new URL('/notifications', self.location)).href,
-          count: notifications.length + 1,
-          preferred_locale: options.data.preferred_locale,
-        },
-      };
+    if (options.tag && notifications.some(notification => notification.tag === options.tag)) {
+      return self.registration.showNotification(options.title, options);
+    }
 
-      notifications.forEach(notification => notification.close());
+    if (notifications.length >= MAX_NOTIFICATIONS) {
+      return collapseIntoGroup(notifications, options);
+    }
 
-      return self.registration.showNotification(group.title, group);
-    } else if (notifications.length === 1 && notifications[0].tag === GROUP_TAG) { // Already grouped, proceed with appending the notification to the group
-      const group = cloneNotification(notifications[0]);
-
-      group.title = formatMessage('notifications.group', options.data.preferred_locale, { count: group.data.count + 1 });
-      group.body  = `${options.title}\n${group.body}`;
-      group.data  = { ...group.data, count: group.data.count + 1 };
-
-      return self.registration.showNotification(group.title, group);
+    if (notifications.length === 1 && notifications[0].tag === GROUP_TAG) {
+      return appendToGroup(notifications[0], options);
     }
 
     return self.registration.showNotification(options.title, options);
@@ -79,11 +128,141 @@ const cloneNotification = notification => {
   return clone;
 };
 
-const formatMessage = (messageId, locale, values = {}) =>
-  (new IntlMessageFormat(locales[locale][messageId], locale)).format(values);
+const displayName = account => {
+  if (!account) return '';
+  return account.display_name?.length > 0 ? account.display_name : account.username;
+};
 
-const htmlToPlainText = html =>
-  unescape(html.replace(/<br\s*\/?>/g, '\n').replace(/<\/p><p>/g, '\n\n').replace(/<[^>]*>/g, ''));
+const isDirect = notification => notification.status?.visibility === 'direct';
+
+const TITLE_KEYS = {
+  mention: n => (isDirect(n) ? 'notification.direct_message' : 'notification.mention'),
+  favourite: n => (isDirect(n) ? 'notification.favourite_pm' : 'notification.favourite'),
+  follow: 'notification.follow',
+  follow_request: 'notification.follow_request',
+  reblog: 'notification.reblog',
+  poll: 'notification.poll',
+  status: 'notification.status',
+  update: 'notification.update',
+  quote: 'notification.quote',
+  quoted_update: 'notification.quoted_update',
+  moderation_warning: 'notification.moderation_warning',
+  severed_relationships: 'notification.relationships_severance_event',
+  annual_report: 'notification.annual_report.message',
+  announcement: 'notification.announcement',
+  'admin.sign_up': 'notification.admin.sign_up',
+  'admin.report': 'notification.admin.report',
+};
+
+const titleValues = notification => ({
+  name: notification.type === 'severed_relationships'
+    ? notification.event?.target_name ?? ''
+    : displayName(notification.account),
+  target: notification.report?.target_account?.acct ?? '',
+  year: notification.annual_report?.year ?? '',
+});
+
+export const titleFor = (notification, locale) => {
+  const key = TITLE_KEYS[notification.type];
+  if (!key) return null;
+
+  const messageId = typeof key === 'function' ? key(notification) : key;
+  return formatMessage(messageId, locale, titleValues(notification));
+};
+
+const ACCOUNT_ONLY = new Set(['follow', 'follow_request', 'admin.sign_up']);
+
+const bodyFor = (notification, push) => {
+  if (notification.type === 'announcement') {
+    return htmlToPlainText(notification.status?.content ?? notification.announcement?.content);
+  }
+
+  if (!notification.status) {
+    return ACCOUNT_ONLY.has(notification.type) ? undefined : push.body;
+  }
+
+  const text = htmlToPlainText(notification.status.content);
+  return isDirect(notification) ? stripLeadingMentions(text) : text;
+};
+
+export const urlFor = (notification, push) => {
+  if (push.dm_room_id) return `/messages/${push.dm_room_id}`;
+  if (isDirect(notification)) return '/messages';
+  if (notification.status) return `/@${notification.status.account.acct}/${notification.status.id}`;
+  if (notification.type === 'announcement') return '/home';
+  if (ACCOUNT_ONLY.has(notification.type) && notification.account) return `/@${notification.account.acct}`;
+
+  return '/notifications';
+};
+
+const dmTag = (type, push) => (type === 'mention' && push.dm_room_id ? `dm-${push.dm_room_id}` : null);
+
+const statusImage = status => status?.media_attachments?.[0]?.preview_url || undefined;
+
+const applyStatusActions = (options, notification, locale) => {
+  const { status } = notification;
+
+  if (status && (status.spoiler_text || status.sensitive)) {
+    options.data.hiddenBody  = options.body;
+    options.data.hiddenImage = statusImage(status);
+
+    if (status.spoiler_text) {
+      options.body = status.spoiler_text;
+    }
+
+    options.image   = undefined;
+    options.actions = [actionExpand(locale)];
+  } else if (options.data.interactive) {
+    options.actions = [actionReblog(locale), actionFavourite(locale)];
+  }
+};
+
+export const buildOptions = (notification, push) => {
+  const { access_token, preferred_locale } = push;
+  const tag = dmTag(notification.type, push);
+  const options = {
+    title: titleFor(notification, preferred_locale) ?? push.title,
+    body: bodyFor(notification, push),
+    icon: notification.type === 'announcement' ? DEFAULT_ICON : notification.account?.avatar_static,
+    timestamp: notification.created_at && new Date(notification.created_at),
+    tag: tag ?? notification.id,
+    renotify: tag ? true : undefined,
+    badge: BADGE,
+    image: statusImage(notification.status),
+    data: {
+      access_token,
+      preferred_locale,
+      id: notification.status ? notification.status.id : notification.account?.id,
+      url: urlFor(notification, push),
+      interactive: ['mention', 'status'].includes(notification.type) && !isDirect(notification),
+    },
+  };
+
+  applyStatusActions(options, notification, preferred_locale);
+  return options;
+};
+
+const fallbackUrl = push => {
+  if (push.dm_room_id) return `/messages/${push.dm_room_id}`;
+  if (push.notification_type === 'announcement') return '/home';
+
+  return '/notifications';
+};
+
+export const buildFallbackOptions = (push) => {
+  const tag = dmTag(push.notification_type, push);
+
+  return {
+    title: push.title,
+    body: push.body,
+    icon: push.notification_type === 'announcement' ? DEFAULT_ICON : push.icon,
+    tag: tag ?? push.notification_id,
+    renotify: tag ? true : undefined,
+    timestamp: new Date(),
+    badge: BADGE,
+    data: { access_token: push.access_token, preferred_locale: push.preferred_locale, url: fallbackUrl(push) },
+  };
+};
 
 const SUPPRESSION_CACHE = 'mastodon-push-suppression';
 const SUPPRESSION_KEY = '/__push_suppressed_count';
@@ -133,89 +312,39 @@ export const handlePush = (event) => {
   );
 };
 
-const showPushNotification = (push) => {
-  const { access_token, notification_id, preferred_locale, title, body, icon } = push;
-
-  // Placeholder until more information can be loaded
-  return (
-    fetchFromApi(`/api/v1/notifications/${notification_id}`, 'get', access_token).then(notification => {
-      const options = {};
-
-      options.title     = formatMessage(`notification.${notification.type}`, preferred_locale, { name: notification.account.display_name.length > 0 ? notification.account.display_name : notification.account.username });
-      options.body      = notification.status && htmlToPlainText(notification.status.content);
-      options.icon      = notification.account.avatar_static;
-      options.timestamp = notification.created_at && new Date(notification.created_at);
-      options.tag       = notification.id;
-      options.badge     = '/badge.png';
-      options.image     = notification.status && notification.status.media_attachments.length > 0 && notification.status.media_attachments[0].preview_url || undefined;
-      options.data      = { access_token, preferred_locale, id: notification.status ? notification.status.id : notification.account.id };
-
-      if (notification.status) {
-        options.data.url = `/@${notification.status.account.acct}/${notification.status.id}`;
-      } else {
-        options.data.url = `/@${notification.account.acct}`;
-      }
-
-      if (notification.status && (notification.status.spoiler_text || notification.status.sensitive)) {
-        options.data.hiddenBody  = htmlToPlainText(notification.status.content);
-        options.data.hiddenImage = notification.status.media_attachments.length > 0 && notification.status.media_attachments[0].preview_url;
-
-        if (notification.status.spoiler_text) {
-          options.body    = notification.status.spoiler_text;
-        }
-
-        options.image   = undefined;
-        options.actions = [actionExpand(preferred_locale)];
-      } else if (['mention', 'status'].includes(notification.type)) {
-        options.actions = [actionReblog(preferred_locale), actionFavourite(preferred_locale)];
-      }
-
-      return notify(options);
-    }).catch(() => {
-      return notify({
-        title,
-        body,
-        icon,
-        tag: notification_id,
-        timestamp: new Date(),
-        badge: '/badge.png',
-        data: { access_token, preferred_locale, url: '/notifications' },
-      });
-    })
-  );
-};
+const showPushNotification = (push) =>
+  fetchFromApi(`/api/v1/notifications/${push.notification_id}`, 'get', push.access_token)
+    .then(notification => notify(buildOptions(notification, push)))
+    .catch(() => notify(buildFallbackOptions(push)))
+    .then(() => (self.navigator ? bumpBadge(caches, self.navigator) : undefined));
 
 const actionExpand = preferred_locale => ({
   action: 'expand',
   icon: '/web-push-icon_expand.png',
-  title: formatMessage('status.show_more', preferred_locale),
+  title: formatMessage('content_warning.show_more', preferred_locale) ?? '더 보기',
 });
 
 const actionReblog = preferred_locale => ({
   action: 'reblog',
   icon: '/web-push-icon_reblog.png',
-  title: formatMessage('status.reblog', preferred_locale),
+  title: formatMessage('status.reblog', preferred_locale) ?? '재게시',
 });
 
 const actionFavourite = preferred_locale => ({
   action: 'favourite',
   icon: '/web-push-icon_favourite.png',
-  title: formatMessage('status.favourite', preferred_locale),
+  title: formatMessage('status.favourite', preferred_locale) ?? '마음에 들어요',
 });
-
-const findBestClient = clients => {
-  const focusedClient = clients.find(client => client.focused);
-  const visibleClient = clients.find(client => client.visibilityState === 'visible');
-
-  return focusedClient || visibleClient || clients[0];
-};
 
 const expandNotification = notification => {
   const newNotification = cloneNotification(notification);
+  const { data } = notification;
 
-  newNotification.body    = newNotification.data.hiddenBody;
-  newNotification.image   = newNotification.data.hiddenImage;
-  newNotification.actions = [actionReblog(notification.data.preferred_locale), actionFavourite(notification.data.preferred_locale)];
+  newNotification.body    = data.hiddenBody;
+  newNotification.image   = data.hiddenImage;
+  newNotification.actions = data.interactive
+    ? [actionReblog(data.preferred_locale), actionFavourite(data.preferred_locale)]
+    : [];
 
   return self.registration.showNotification(newNotification.title, newNotification);
 };
@@ -228,36 +357,26 @@ const removeActionFromNotification = (notification, action) => {
   return self.registration.showNotification(newNotification.title, newNotification);
 };
 
-const openUrl = url =>
-  self.clients.matchAll({ type: 'window' }).then(clientList => {
-    if (clientList.length !== 0 && 'navigate' in clientList[0]) { // Chrome 42-48 does not support navigate
-      const client = findBestClient(clientList);
+const runAction = (event) => {
+  const { action, notification } = event;
+  const { data } = notification;
 
-      return client.navigate(url).then(client => client.focus());
-    }
+  if (action === 'expand') return expandNotification(notification);
 
-    return self.clients.openWindow(url);
-  });
+  if (action === 'reblog' || action === 'favourite') {
+    return fetchFromApi(`/api/v1/statuses/${data.id}/${action}`, 'post', data.access_token)
+      .then(() => removeActionFromNotification(notification, action));
+  }
+
+  return Promise.reject(new Error(`Unknown action: ${action}`));
+};
 
 export const handleNotificationClick = (event) => {
-  const reactToNotificationClick = new Promise((resolve, reject) => {
-    if (event.action) {
-      if (event.action === 'expand') {
-        resolve(expandNotification(event.notification));
-      } else if (event.action === 'reblog') {
-        const { data } = event.notification;
-        resolve(fetchFromApi(`/api/v1/statuses/${data.id}/reblog`, 'post', data.access_token).then(() => removeActionFromNotification(event.notification, 'reblog')));
-      } else if (event.action === 'favourite') {
-        const { data } = event.notification;
-        resolve(fetchFromApi(`/api/v1/statuses/${data.id}/favourite`, 'post', data.access_token).then(() => removeActionFromNotification(event.notification, 'favourite')));
-      } else {
-        reject(`Unknown action: ${event.action}`);
-      }
-    } else {
-      event.notification.close();
-      resolve(openUrl(event.notification.data.url));
-    }
-  });
+  if (event.action) {
+    event.waitUntil(runAction(event));
+    return;
+  }
 
-  event.waitUntil(reactToNotificationClick);
+  event.notification.close();
+  event.waitUntil(openUrl(self.clients, event.notification.data.url));
 };

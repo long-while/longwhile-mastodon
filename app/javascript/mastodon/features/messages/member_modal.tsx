@@ -4,7 +4,6 @@ import { defineMessages, FormattedMessage, useIntl } from 'react-intl';
 
 import { useHistory } from 'react-router-dom';
 
-import CloseIcon from '@/material-icons/400-24px/close.svg?react';
 import MoreHorizIcon from '@/material-icons/400-24px/more_horiz.svg?react';
 import PersonAddIcon from '@/material-icons/400-24px/person_add.svg?react';
 import {
@@ -16,7 +15,7 @@ import { openModal } from 'mastodon/actions/modal';
 import { Avatar } from 'mastodon/components/avatar';
 import { Dropdown } from 'mastodon/components/dropdown_menu';
 import { Icon } from 'mastodon/components/icon';
-import { IconButton } from 'mastodon/components/icon_button';
+import { ModalShell } from 'mastodon/components/modal_shell';
 import { me } from 'mastodon/initial_state';
 import type { MenuItem } from 'mastodon/models/dropdown_menu';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
@@ -24,7 +23,6 @@ import { useAppDispatch, useAppSelector } from 'mastodon/store';
 import { selectDmRoom, selectMessageAccount } from './selectors';
 
 const messages = defineMessages({
-  close: { id: 'lightbox.close', defaultMessage: 'Close' },
   more: { id: 'status.more', defaultMessage: 'More' },
   message: {
     id: 'messages.members.message',
@@ -257,62 +255,56 @@ const DmMemberModal: React.FC<{
   );
 
   return (
-    <div className='modal-root__modal dialog-modal dm-members'>
-      <div className='dialog-modal__header'>
-        <span className='dialog-modal__header__title'>
-          <FormattedMessage
-            id='messages.members.title'
-            defaultMessage='Members'
-          />
+    <ModalShell
+      className='dm-members'
+      bodyClassName='dm-members__content'
+      flush
+      onClose={onClose}
+      title={
+        <FormattedMessage
+          id='messages.members.title'
+          defaultMessage='Members'
+        />
+      }
+      subtitle={
+        <FormattedMessage
+          id='messages.members.count'
+          defaultMessage='{count, plural, other {# members}}'
+          values={{ count: memberIds.length }}
+        />
+      }
+    >
+      <button
+        type='button'
+        className='dm-members__add'
+        disabled={busy}
+        onClick={handleAdd}
+      >
+        <span className='dm-members__add__icon'>
+          <Icon id='user-plus' icon={PersonAddIcon} />
         </span>
 
-        <IconButton
-          className='dialog-modal__header__close'
-          title={intl.formatMessage(messages.close)}
-          icon='times'
-          iconComponent={CloseIcon}
-          onClick={onClose}
+        <FormattedMessage
+          id='messages.members.add'
+          defaultMessage='Add people'
         />
-      </div>
+      </button>
 
-      <div className='dialog-modal__content dm-members__content'>
-        <p className='dm-members__count'>
-          <FormattedMessage
-            id='messages.members.count'
-            defaultMessage='{count, plural, other {# members}}'
-            values={{ count: memberIds.length }}
+      <div className='dm-members__list'>
+        {memberIds.map((accountId) => (
+          <MemberRow
+            key={accountId}
+            roomId={roomId}
+            accountId={accountId}
+            nickname={nicknames[accountId]}
+            canRemove={isCreator && accountId !== me}
+            busy={busy}
+            onEditNickname={handleEditNickname}
+            onRemove={handleRemove}
           />
-        </p>
-
-        <button
-          type='button'
-          className='dm-members__add'
-          disabled={busy}
-          onClick={handleAdd}
-        >
-          <span className='dm-members__add__icon'>
-            <Icon id='user-plus' icon={PersonAddIcon} />
-          </span>
-
-          <FormattedMessage id='messages.members.add' defaultMessage='Add people' />
-        </button>
-
-        <div className='dm-members__list'>
-          {memberIds.map((accountId) => (
-            <MemberRow
-              key={accountId}
-              roomId={roomId}
-              accountId={accountId}
-              nickname={nicknames[accountId]}
-              canRemove={isCreator && accountId !== me}
-              busy={busy}
-              onEditNickname={handleEditNickname}
-              onRemove={handleRemove}
-            />
-          ))}
-        </div>
+        ))}
       </div>
-    </div>
+    </ModalShell>
   );
 };
 

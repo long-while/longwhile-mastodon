@@ -4,7 +4,9 @@ import {
 } from 'mastodon/actions/multi_account';
 import api from 'mastodon/api';
 import { MULTI_ACCOUNT_REQUEST_TIMEOUT } from 'mastodon/api/multi_accounts_constants';
+import { clearComposeDrafts } from 'mastodon/features/compose/util/compose_draft';
 import { clearDrafts } from 'mastodon/features/messages/util/drafts';
+import { clearPendingAdd } from 'mastodon/features/multi_account/pending_add';
 import { resetCryptoKey } from 'mastodon/utils/multi_account_crypto';
 import { clearAllAccounts } from 'mastodon/utils/multi_account_db';
 import { clearActiveAccountIdInStorage } from 'mastodon/utils/multi_account_storage';
@@ -78,8 +80,11 @@ export async function logOut({
   const redirectTo = await requestSignOut(forgetSavedAccounts);
 
   clearDrafts();
+  clearComposeDrafts();
 
   clearActiveAccountIdInStorage();
+
+  clearPendingAdd();
 
   if (forgetSavedAccounts) {
     await forgetSavedAccountsOnThisDevice(tokens);

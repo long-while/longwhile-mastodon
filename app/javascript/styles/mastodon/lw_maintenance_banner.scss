@@ -1,0 +1,88 @@
+@use 'sass:color';
+@use 'variables' as *;
+
+body .lw-maintenance-banner {
+  position: fixed;
+  z-index: 9999;
+  bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+  inset-inline-start: calc(1rem + env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(
+    100vw - 2rem - env(safe-area-inset-left, 0px) -
+      env(safe-area-inset-right, 0px)
+  );
+  min-height: 44px;
+  padding: 0 8px 0 15px;
+  margin: 0;
+  color: $white;
+  background: rgba($black, 0.85);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(color.adjust($classic-base-color, $lightness: 4%), 0.85);
+  border-radius: 8px;
+  box-shadow:
+    0 10px 15px -3px rgba($base-shadow-color, 0.25),
+    0 4px 6px -4px rgba($base-shadow-color, 0.25);
+  cursor: default;
+  font-size: 15px;
+  line-height: 21px;
+
+  &__text {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  &__retry {
+    flex: 0 0 auto;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: $long-while-300;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 575;
+    line-height: 21px;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover,
+    &:active {
+      background: rgba($ui-base-color, 0.85);
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: progress;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $long-while-300;
+      outline-offset: -2px;
+    }
+  }
+
+  @media screen and (max-width: $mobile-breakpoint) {
+    inset-inline: calc(16px + env(safe-area-inset-left, 0px))
+      calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(54px + env(safe-area-inset-bottom, 0px) + 12px);
+    width: auto;
+    max-width: none;
+  }
+}
+
+@media screen and (max-width: $mobile-breakpoint) {
+  body.app-body.lw-bar-moved .lw-maintenance-banner {
+    transform: translate3d(0, var(--lw-bar-offset, 0), 0);
+  }
+
+  body.app-body.lw-bar-settling.no-reduce-motion .lw-maintenance-banner {
+    transition: transform 200ms ease-out;
+  }
+}

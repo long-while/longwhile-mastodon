@@ -667,8 +667,8 @@ RSpec.describe PublicFeed do
         expect(subject).to include(announcement.id)
       end
 
-      it 'hides follower-only statuses of the announcement account from non-followers' do
-        expect(subject).to_not include(followers_only.id)
+      it 'shows follower-only statuses of the announcement account to non-followers' do
+        expect(subject).to include(followers_only.id)
       end
 
       it 'shows follower-only statuses of the announcement account to its followers' do
@@ -677,10 +677,22 @@ RSpec.describe PublicFeed do
         expect(subject).to include(followers_only.id)
       end
 
-      it 'hides reblogs of its follower-only statuses from non-followers' do
+      it 'shows reblogs of its follower-only statuses' do
         reblog = Fabricate(:status, account: booster, reblog: followers_only, visibility: :private)
 
-        expect(subject).to_not include(reblog.id)
+        expect(subject).to include(reblog.id)
+      end
+
+      it 'never shows direct messages of the announcement account' do
+        direct = Fabricate(:status, account: announcer, visibility: :direct)
+
+        expect(subject).to_not include(direct.id)
+      end
+
+      it 'keeps follower-only statuses of other accounts hidden from non-followers' do
+        stranger_status = Fabricate(:status, visibility: :private)
+
+        expect(subject).to_not include(stranger_status.id)
       end
 
       it 'shows reblogs of announcements' do

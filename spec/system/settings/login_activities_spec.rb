@@ -11,9 +11,10 @@ RSpec.describe 'Login activities page' do
 
     describe 'Viewing the login activities page' do
       it 'shows the login activity history' do
-        visit edit_user_registration_path
+        visit settings_path
 
-        click_on I18n.t('sessions.view_authentication_history')
+        within('.settings-overview') { click_on I18n.t('settings.account') }
+        within('.settings-menu') { click_on I18n.t('settings.login_devices') }
 
         expect(page)
           .to have_text(browser_description)

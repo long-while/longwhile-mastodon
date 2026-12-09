@@ -12,8 +12,10 @@ class StatusPolicy < ApplicationPolicy
 
     if requires_mention?
       owned? || mention_exists?
-    elsif announcement?
+    elsif record.announcement_account_post?
       !current_account.nil? && !author_blocking?
+    elsif private? && !current_account.nil? && !owned? && !following_author? && pinned_announcement?
+      !author_blocking?
     elsif private? || unlisted?
       owned? || following_author? || mention_exists?
     else
@@ -43,7 +45,18 @@ class StatusPolicy < ApplicationPolicy
     owned?
   end
 
+  def announce?
+    owned? &&
+      Announcement.announcer?(current_user) &&
+      !record.reblog? &&
+      StatusRelationshipsPresenter::PINNABLE_VISIBILITIES.include?(record.visibility)
+  end
+
   private
+
+  def pinned_announcement?
+    Announcement.published.exists?(status_id: record.id)
+  end
 
   def requires_mention?
     record.direct_visibility? || record.limited_visibility?
@@ -73,10 +86,6 @@ class StatusPolicy < ApplicationPolicy
 
   def unlisted?
     record.unlisted_visibility?
-  end
-
-  def announcement?
-    unlisted? && author.announcement_account?
   end
 
   def mention_exists?

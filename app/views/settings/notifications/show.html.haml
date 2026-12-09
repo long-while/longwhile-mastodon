@@ -7,18 +7,48 @@
 = simple_form_for current_user, url: settings_notifications_path, html: { id: :edit_notification, data: { unsaved_guard: true } } do |f|
   = render 'shared/error_messages', object: current_user
 
-  %h4= t 'notifications.policy_title'
+  = simple_fields_for :notification_settings, @form do |nf|
+    %h4= t 'notifications.sound_title'
 
-  = simple_fields_for :notification_policy, @policy do |pf|
     .fields-group
-      - Settings::NotificationsController::POLICY_FIELDS.each do |field|
-        = pf.input field,
-                   collection: %w(accept filter drop),
-                   hint: false,
-                   include_blank: false,
-                   label: t("simple_form.labels.notification_policy.#{field}"),
-                   label_method: ->(policy) { t("simple_form.labels.notification_policy.policies.#{policy}") },
-                   wrapper: :with_label
+      = nf.input :sound, as: :boolean, wrapper: :with_label, wrapper_html: { class: 'lw-switch' }, label: t('notifications.sound_label')
+
+    %h4= t 'notifications.policy_title'
+
+    %p.lead.lw-switch-lead= t 'notifications.policy_hint'
+
+    .fields-group
+      - Form::NotificationSettings::POLICY_FIELDS.each do |field|
+        = nf.input field, as: :boolean, wrapper: :with_label, wrapper_html: { class: 'lw-switch' }, label: t("notifications.policy_labels.#{field}")
+
+    %h4= t 'notifications.push_title'
+
+    .fields-group.lw-push-settings{ data: push_toggle_data }
+      .input.with_label.boolean.lw-switch.lw-push-toggle
+        .label_input
+          %label{ for: 'lw-push-toggle-input' }
+            %span.lw-push-toggle__label--desktop= t('notifications.push_enable_desktop')
+            %span.lw-push-toggle__label--webapp{ hidden: true }= t('notifications.push_enable_webapp')
+          .label_input__wrapper
+            %label.checkbox
+              %input#lw-push-toggle-input{ type: 'checkbox', disabled: true, 'aria-describedby': 'lw-push-toggle-status' }
+        %span.hint#lw-push-toggle-status{ role: 'status', 'aria-live': 'polite' }= t('notifications.push_status.checking')
+
+      .lw-push-alerts{ role: 'group', 'aria-label': t('notifications.push_alerts_title') }
+        - push_alert_types.each do |type|
+          - input_id = "lw-push-alert-#{type.tr('._', '--')}"
+          .input.with_label.boolean.lw-switch
+            .label_input
+              %label{ for: input_id }= t("notifications.push_alerts.#{type.tr('.', '_')}")
+              .label_input__wrapper
+                %label.checkbox
+                  %input{ id: input_id, type: 'checkbox', disabled: true, data: { alert_type: type } }
+
+      = nf.input :suppress_push_while_active,
+                 as: :boolean,
+                 wrapper: :with_label,
+                 wrapper_html: { class: 'lw-switch' },
+                 label: t('notifications.push_suppress_label')
 
   = f.simple_fields_for :settings, current_user.settings do |ff|
     - if current_user.can?(:manage_reports, :manage_appeals, :manage_users) || (SoftwareUpdate.check_enabled? && current_user.can?(:view_devops))
@@ -38,5 +68,3 @@
                      label_method: ->(setting) { I18n.t("simple_form.labels.notification_emails.software_updates.#{setting}") },
                      label: I18n.t('simple_form.labels.notification_emails.software_updates.label'),
                      wrapper: :with_label
-
-%p.muted-hint= t('notifications.web_column_hint')

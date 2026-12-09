@@ -15,9 +15,16 @@
                as: :boolean,
                wrapper: :with_label
 
-.fields-group
-  = form.input :text,
-               wrapper: :with_block_label
+- if form.object.from_status? && form.object.status.present?
+  .fields-group
+    %p.hint
+      = t('admin.announcements.from_status_html',
+          link: link_to(t('admin.announcements.from_status_link', name: form.object.status.account.pretty_acct),
+                        ActivityPub::TagManager.instance.url_for(form.object.status)))
+- else
+  .fields-group
+    = form.input :text,
+                 wrapper: :with_block_label
 
 - unless form.object.published?
   .fields-group

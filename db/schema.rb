@@ -10,9 +10,10 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_24_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_100400) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+  enable_extension "pg_trgm"
 
   create_table "account_aliases", force: :cascade do |t|
     t.bigint "account_id", null: false
@@ -271,13 +272,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_24_000000) do
     t.datetime "created_at", precision: nil, null: false
     t.datetime "ends_at", precision: nil
     t.datetime "notification_sent_at"
+    t.datetime "notified_at"
     t.boolean "published", default: false, null: false
     t.datetime "published_at", precision: nil
     t.datetime "scheduled_at", precision: nil
     t.datetime "starts_at", precision: nil
+    t.bigint "status_id"
     t.bigint "status_ids", array: true
     t.text "text", default: "", null: false
     t.datetime "updated_at", precision: nil, null: false
+    t.index ["status_id"], name: "index_announcements_on_status_id", unique: true, where: "(status_id IS NOT NULL)"
   end
 
   create_table "annual_report_statuses_per_account_counts", force: :cascade do |t|
@@ -542,13 +546,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_24_000000) do
     t.index ["status_id"], name: "index_dm_hidden_statuses_on_status_id"
   end
 
+  create_table "dm_room_categories", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.datetime "created_at", null: false
+    t.string "name", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "position"], name: "index_dm_room_categories_on_account_id_and_position"
+  end
+
   create_table "dm_room_members", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.datetime "created_at", null: false
+    t.bigint "dm_room_category_id"
     t.bigint "dm_room_id", null: false
     t.datetime "hidden_at"
     t.datetime "updated_at", null: false
     t.index ["account_id", "dm_room_id"], name: "index_dm_room_members_on_account_id_and_dm_room_id", unique: true
+    t.index ["dm_room_category_id"], name: "index_dm_room_members_on_dm_room_category_id", where: "(dm_room_category_id IS NOT NULL)"
     t.index ["dm_room_id"], name: "index_dm_room_members_on_dm_room_id"
   end
 
@@ -903,6 +918,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_24_000000) do
     t.index ["scheduled_status_id"], name: "index_media_attachments_on_scheduled_status_id", where: "(scheduled_status_id IS NOT NULL)"
     t.index ["shortcode"], name: "index_media_attachments_on_shortcode", unique: true, opclass: :text_pattern_ops, where: "(shortcode IS NOT NULL)"
     t.index ["status_id"], name: "index_media_attachments_on_status_id"
+  end
+
+  create_table "mention_queue_dismissals", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.datetime "created_at", null: false
+    t.bigint "status_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "status_id"], name: "index_mention_queue_dismissals_on_account_id_and_status_id", unique: true
+    t.index ["status_id"], name: "index_mention_queue_dismissals_on_status_id"
   end
 
   create_table "mentions", force: :cascade do |t|
@@ -1394,6 +1418,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_24_000000) do
     t.index ["in_reply_to_account_id"], name: "index_statuses_on_in_reply_to_account_id", where: "(in_reply_to_account_id IS NOT NULL)"
     t.index ["in_reply_to_id"], name: "index_statuses_on_in_reply_to_id", where: "(in_reply_to_id IS NOT NULL)"
     t.index ["reblog_of_id", "account_id"], name: "index_statuses_on_reblog_of_id_and_account_id"
+    t.index ["spoiler_text"], name: "index_statuses_on_spoiler_text_trgm", opclass: :gin_trgm_ops, where: "((deleted_at IS NULL) AND (spoiler_text <> ''::text))", using: :gin
+    t.index ["text"], name: "index_statuses_on_text_trgm", opclass: :gin_trgm_ops, where: "(deleted_at IS NULL)", using: :gin
     t.index ["uri"], name: "index_statuses_on_uri", unique: true, opclass: :text_pattern_ops, where: "(uri IS NOT NULL)"
   end
 
@@ -1627,6 +1653,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_24_000000) do
   add_foreign_key "announcement_reactions", "accounts", on_delete: :cascade
   add_foreign_key "announcement_reactions", "announcements", on_delete: :cascade
   add_foreign_key "announcement_reactions", "custom_emojis", on_delete: :cascade
+  add_foreign_key "announcements", "statuses", on_delete: :cascade
   add_foreign_key "appeals", "account_warnings", on_delete: :cascade
   add_foreign_key "appeals", "accounts", column: "approved_by_account_id", on_delete: :nullify
   add_foreign_key "appeals", "accounts", column: "rejected_by_account_id", on_delete: :nullify
@@ -1661,7 +1688,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_24_000000) do
   add_foreign_key "deleted_user_records", "accounts", on_delete: :cascade
   add_foreign_key "dm_hidden_statuses", "accounts", on_delete: :cascade
   add_foreign_key "dm_hidden_statuses", "statuses", on_delete: :cascade
+  add_foreign_key "dm_room_categories", "accounts", on_delete: :cascade
   add_foreign_key "dm_room_members", "accounts", on_delete: :cascade
+  add_foreign_key "dm_room_members", "dm_room_categories", on_delete: :nullify
   add_foreign_key "dm_room_members", "dm_rooms", on_delete: :cascade
   add_foreign_key "dm_room_nicknames", "accounts", column: "target_account_id", on_delete: :cascade
   add_foreign_key "dm_room_nicknames", "accounts", on_delete: :cascade
@@ -1706,6 +1735,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_24_000000) do
   add_foreign_key "media_attachments", "accounts", name: "fk_96dd81e81b", on_delete: :nullify
   add_foreign_key "media_attachments", "scheduled_statuses", on_delete: :nullify
   add_foreign_key "media_attachments", "statuses", on_delete: :nullify
+  add_foreign_key "mention_queue_dismissals", "accounts", on_delete: :cascade
+  add_foreign_key "mention_queue_dismissals", "statuses", on_delete: :cascade
   add_foreign_key "mentions", "accounts", name: "fk_970d43f9d1", on_delete: :cascade
   add_foreign_key "mentions", "statuses", on_delete: :cascade
   add_foreign_key "multi_account_links", "users", column: "peer_user_id", on_delete: :cascade

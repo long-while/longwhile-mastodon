@@ -279,7 +279,7 @@
   &__toolbar,
   &__row,
   .nothing-here {
-    border-color: lighten($ui-base-color, 8%);
+    border-color: var(--color-border, #{lighten($ui-base-color, 8%)});
   }
 }
 
@@ -340,14 +340,14 @@
 .simple_form {
   .warning {
     box-shadow: none;
-    background: rgba($error-red, 0.5);
+    background: color-mix(in srgb, var(--color-brand-longwhile-danger, #{$error-red}) 50%, transparent);
     text-shadow: none;
   }
 
   .recommended {
     border-color: $ui-highlight-color;
     color: $ui-highlight-color;
-    background-color: rgba($ui-highlight-color, 0.1);
+    background-color: color-mix(in srgb, var(--color-brand-longwhile, #{$ui-highlight-color}) 10%, transparent);
   }
 
   input[type='text'],
@@ -432,11 +432,7 @@
 }
 
 img.logo--wordmark {
-  content: var(--lw-wordmark-light, url("../images/logos/wordmark_light.png"));
-}
-
-img.logo--icon {
-  content: url("../images/logos/logo_light.png");
+  content: var(--lw-wordmark-light, url("../images/logos/logo_light.png"));
 }
 
 
@@ -480,20 +476,6 @@ img.logo--icon {
   }
 }
 
-.search__popout__menu__item {
-  &:hover,
-  &:active,
-  &:focus,
-  &.active {
-    color: $white;
-
-    mark,
-    .icon-button {
-      color: $white;
-    }
-  }
-}
-
 .inline-follow-suggestions {
   background-color: rgba($ui-highlight-color, 0.1);
   border-bottom-color: rgba($ui-highlight-color, 0.3);
@@ -511,7 +493,7 @@ a.sparkline {
   &:hover,
   &:focus,
   &:active {
-    background: darken($ui-base-color, 10%);
+    background: var(--color-noti-hover, #{darken($ui-base-color, 10%)});
   }
 }
 
@@ -521,7 +503,7 @@ a.sparkline {
       &:hover,
       &:focus,
       &:active {
-        background: darken($ui-base-color, 10%);
+        background: var(--color-noti-hover, #{darken($ui-base-color, 10%)});
       }
     }
   }
@@ -533,7 +515,7 @@ a.sparkline {
       &:hover,
       &:focus,
       &:active {
-        background: darken($ui-base-color, 10%);
+        background: var(--color-noti-hover, #{darken($ui-base-color, 10%)});
       }
     }
   }
@@ -543,12 +525,12 @@ a.sparkline {
   &:hover,
   &:focus,
   &:active {
-    background: darken($ui-base-color, 10%);
+    background: var(--color-noti-hover, #{darken($ui-base-color, 10%)});
   }
 }
 
 .setting-text {
-  background: darken($ui-base-color, 10%);
+  background: var(--color-bg, #{darken($ui-base-color, 10%)});
 }
 
 .report-dialog-modal__textarea {

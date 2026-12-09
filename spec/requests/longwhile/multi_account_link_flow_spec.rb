@@ -31,7 +31,7 @@ RSpec.describe 'Multi-account link groups' do
   end
 
   def add_account(user)
-    get '/multi_accounts/entry'
+    get '/multi_accounts/entry', headers: { 'Sec-Fetch-Site' => 'same-origin' }
     entry = response.parsed_body
 
     get entry[:authorize_url]
@@ -44,6 +44,25 @@ RSpec.describe 'Multi-account link groups' do
     code = Rack::Utils.parse_query(URI(response.location).query)['code']
 
     post '/api/v1/multi_accounts/consume', params: { payload: { state: entry[:state], nonce: entry[:nonce], authorization_code: code } }
+    expect(response).to have_http_status(200)
+    response.parsed_body[:token]
+  end
+
+  def add_account_in_same_window(user)
+    get '/multi_accounts/entry', params: { mode: 'redirect' }, headers: { 'Sec-Fetch-Site' => 'same-origin' }
+    entry = response.parsed_body
+
+    get entry[:authorize_url]
+    post user_session_path, params: { user: { email: user.email, password: password } }
+    get response.location
+
+    post '/oauth/authorize', params: { client_id: application.uid, redirect_uri: application.redirect_uri, response_type: 'code', scope: 'read write follow push', state: entry[:state] }
+    code = Rack::Utils.parse_query(URI(response.location).query)['code']
+
+    get '/multi_accounts/callback', params: { state: entry[:state], code: code }
+    expect(response).to redirect_to('/home')
+
+    post '/api/v1/multi_accounts/consume', params: { payload: { state: entry[:state], nonce: entry[:nonce] } }
     expect(response).to have_http_status(200)
     response.parsed_body[:token]
   end
@@ -70,6 +89,24 @@ RSpec.describe 'Multi-account link groups' do
     switch_with(main_token)
     expect(response).to have_http_status(200)
     expect(signed_in_user).to eq main_user
+  end
+
+  it 'links the accounts when the installed app adds one in the same window' do
+    sign_in main_user
+    main_token = mint_switch_token
+
+    second_token = add_account_in_same_window(second_user)
+
+    expect(signed_in_user).to eq second_user
+    expect(MultiAccountLink.linked?(main_user.id, second_user.id)).to be true
+
+    switch_with(main_token)
+    expect(response).to have_http_status(200)
+    expect(signed_in_user).to eq main_user
+
+    switch_with(second_token)
+    expect(response).to have_http_status(200)
+    expect(signed_in_user).to eq second_user
   end
 
   it 'refuses the saved tokens once somebody else signs in on the same browser' do

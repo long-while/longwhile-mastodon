@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class MultiAccounts::CallbacksController < ApplicationController
+  APP_RETURN_PATH = '/home'
+
   layout false
 
   skip_before_action :verify_authenticity_token
@@ -15,9 +17,6 @@ class MultiAccounts::CallbacksController < ApplicationController
 
   def show
     @state = params.require(:state)
-    @code = params.require(:code)
-
-    # Verify state exists in Redis
     data = MultiAccounts::StateStore.fetch(@state)
 
     if data.blank?
@@ -25,19 +24,14 @@ class MultiAccounts::CallbacksController < ApplicationController
       return
     end
 
-    # Keep the OAuth account session (don't restore original user)
-    # The client will handle switching between accounts using tokens
-    # When the page reloads, it will be in the context of the newly logged-in account
+    return handle_missing_code(data) if params[:code].blank?
 
-    # Store code and state for the view to send via postMessage
-    @redirect_uri = data[:redirect_uri]
-    @redirect_origin =
-      begin
-        uri = Addressable::URI.parse(@redirect_uri)
-        uri.port && uri.port != uri.default_port ? "#{uri.scheme}://#{uri.host}:#{uri.port}" : "#{uri.scheme}://#{uri.host}"
-      rescue Addressable::URI::InvalidURIError, TypeError
-        nil
-      end
+    @code = params[:code]
+    @broadcast = record_callback!
+
+    return redirect_back_to_app if data[:mode] == 'redirect'
+
+    assign_redirect_origin(data[:redirect_uri])
   rescue ActionController::ParameterMissing => e
     render_error("필수 파라미터 누락: #{e.param}")
   rescue StandardError => e
@@ -47,6 +41,42 @@ class MultiAccounts::CallbacksController < ApplicationController
   end
 
   private
+
+  def bound_to_this_browser?
+    bound_state = session[MultiAccounts::StateStore::SESSION_BINDING_KEY]
+    bound_state.present? && ActiveSupport::SecurityUtils.secure_compare(bound_state.to_s, @state.to_s)
+  end
+
+  def record_callback!
+    return false unless bound_to_this_browser?
+    return false unless MultiAccounts::CallbackGrant.issued_to?(@code, warden.user(:user))
+    return false unless MultiAccounts::StateStore.record_callback!(@state, @code) == true
+
+    session.delete(MultiAccounts::StateStore::SESSION_BINDING_KEY)
+    true
+  end
+
+  def redirect_back_to_app
+    return redirect_to(APP_RETURN_PATH) if @broadcast
+
+    render_error('계정 추가를 시작한 앱에서 다시 시도해주세요.')
+  end
+
+  def handle_missing_code(data)
+    return redirect_to(multi_accounts_return_path) if data[:mode] == 'redirect' && bound_to_this_browser?
+
+    render_error('필수 파라미터 누락: code')
+  end
+
+  def assign_redirect_origin(redirect_uri)
+    @redirect_origin =
+      begin
+        uri = Addressable::URI.parse(redirect_uri)
+        uri.port && uri.port != uri.default_port ? "#{uri.scheme}://#{uri.host}:#{uri.port}" : "#{uri.scheme}://#{uri.host}"
+      rescue Addressable::URI::InvalidURIError, TypeError
+        nil
+      end
+  end
 
   def set_script_nonce_directive
     # Enable nonce for script-src to allow inline scripts

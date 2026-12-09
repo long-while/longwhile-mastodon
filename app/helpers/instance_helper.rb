@@ -25,8 +25,16 @@ module InstanceHelper
     instance_presenter.app_icon&.file&.url(size)
   end
 
-  def use_mask_icon?
-    instance_presenter.app_icon.blank?
+  def default_app_icon_path(size)
+    bundled_app_icon_path(size: size, v: BundledIcons.app_icon_version)
+  end
+
+  def app_icon_url_for(size)
+    URI.join(root_url, app_icon_path(size) || default_app_icon_path(size)).to_s
+  end
+
+  def default_favicon_path
+    frontend_asset_path(BundledIcons::FAVICON_ASSET)
   end
 
   private

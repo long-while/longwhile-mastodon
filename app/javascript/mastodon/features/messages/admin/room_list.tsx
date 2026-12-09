@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { defineMessages, FormattedMessage, useIntl } from 'react-intl';
 
+import classNames from 'classnames';
 import { useRouteMatch } from 'react-router-dom';
 
-import SearchIcon from '@/images/search.svg?react';
+import SearchIcon from '@/styles/bird-theme-svg/search.svg?react';
 import { fetchAdminDmRooms } from 'mastodon/actions/admin_dm_rooms';
+import { BackButton } from 'mastodon/components/column_header';
 import { Icon } from 'mastodon/components/icon';
 import ScrollableList from 'mastodon/components/scrollable_list';
 import { me } from 'mastodon/initial_state';
@@ -43,6 +45,10 @@ export const AdminRoomList: React.FC = () => {
   const activeRoomId = match?.params.roomId;
 
   const [query, setQuery] = useState('');
+
+  const isMobileLayout = useAppSelector(
+    (state) => state.meta.get('layout') === 'mobile',
+  );
 
   const order = useAppSelector((state) => selectAdminDmRooms(state).order);
   const rooms = useAppSelector((state) => selectAdminDmRooms(state).rooms);
@@ -86,7 +92,13 @@ export const AdminRoomList: React.FC = () => {
 
   return (
     <div className='dm-room-list'>
-      <div className='dm-room-list__header'>
+      <div
+        className={classNames('dm-room-list__header', {
+          'dm-room-list__header--subpage': isMobileLayout,
+        })}
+      >
+        {isMobileLayout && <BackButton onlyIcon />}
+
         <h1 className='dm-room-list__title'>
           {intl.formatMessage(messages.title)}
         </h1>

@@ -1,24 +1,12 @@
 # frozen_string_literal: true
 
 module BrandingHelper
-  def logo_as_symbol(version = :icon)
-    case version
-    when :icon
-      _logo_as_symbol_icon
-    when :wordmark
-      _logo_as_symbol_wordmark
-    end
+  def logo_as_symbol(_version = :wordmark)
+    wordmark_logo_tag
   end
 
-  def _logo_as_symbol_wordmark
-    content_tag(:img, nil, src: frontend_asset_path('images/logos/wordmark_dark.png'), class: 'logo logo--wordmark')  end
-
-  def _logo_as_symbol_icon
-    content_tag(:img, nil, src: frontend_asset_path('images/logos/logo_dark.png'), class: 'logo logo--icon')
-  end
-
-  def render_logo
-    content_tag(:img, nil, src: frontend_asset_path('images/logos/logo_dark.png'), alt: 'Mastodon', class: 'logo logo--icon')
+  def render_logo(modifier = nil)
+    wordmark_logo_tag(alt: site_title, modifier: modifier)
   end
 
   def render_symbol(version = :icon)
@@ -30,5 +18,12 @@ module BrandingHelper
            end
 
     render(file: Rails.root.join('app', 'javascript', 'images', path)).html_safe # rubocop:disable Rails/OutputSafety
+  end
+
+  private
+
+  def wordmark_logo_tag(alt: nil, modifier: nil)
+    classes = ['logo', 'logo--wordmark', modifier && "logo--#{modifier}"].compact
+    content_tag(:img, nil, src: frontend_asset_path('images/logos/logo_dark.png'), alt: alt, class: classes)
   end
 end

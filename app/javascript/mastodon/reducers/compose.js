@@ -1,6 +1,5 @@
 import { Map as ImmutableMap, List as ImmutableList, OrderedSet as ImmutableOrderedSet, fromJS } from 'immutable';
 
-import { length } from 'stringz';
 
 import { changeUploadCompose } from 'mastodon/actions/compose_typed';
 import { timelineDelete } from 'mastodon/actions/timelines_typed';
@@ -52,10 +51,12 @@ import {
   COMPOSE_SCHEDULE_CLEAR,
   COMPOSE_SET_SCHEDULED_STATUS,
   COMPOSE_SCHEDULE_DETACH,
+  COMPOSE_SPLIT_RESUME,
 } from '../actions/compose';
 import { REDRAFT } from '../actions/statuses';
 import { STORE_HYDRATE } from '../actions/store';
 import { countableText } from '../features/compose/util/counter';
+import { graphemeLength } from '../features/compose/util/grapheme_length';
 import { me } from '../initial_state';
 import { unescapeHTML } from '../utils/html';
 import { uuid } from '../uuid';
@@ -506,6 +507,19 @@ export const composeReducer = (state = initialState, action) => {
   case COMPOSE_RESET:
   case COMPOSE_SUBMIT_SUCCESS:
     return clearAll(state);
+  case COMPOSE_SPLIT_RESUME:
+    return state.withMutations(map => {
+      map.set('text', action.text);
+      map.set('in_reply_to', action.inReplyTo);
+      map.update('reply_mentions', list => list.clear());
+      map.update('reply_candidates', list => list.clear());
+      map.set('spoiler', action.spoiler);
+      map.set('spoiler_text', action.spoilerText);
+      map.set('privacy', action.privacy);
+      map.set('language', action.language);
+      map.set('focusDate', new Date());
+      map.set('caretPosition', null);
+    });
   case COMPOSE_SUBMIT_FAIL:
     return state.set('is_submitting', false);
   case COMPOSE_UPLOAD_REQUEST:
@@ -621,7 +635,7 @@ export const composeReducer = (state = initialState, action) => {
   case COMPOSE_SET_STATUS:
     return state.withMutations(map => {
       map.set('id', action.status.get('id'));
-      map.set('edit_original_length', length([action.spoiler_text, countableText(action.text)].join('')));
+      map.set('edit_original_length', graphemeLength([action.spoiler_text, countableText(action.text)].join('')));
       // Published posts cannot be scheduled, so any pending schedule is dropped.
       map.set('scheduled_at', null);
       map.set('scheduled_status_id', null);

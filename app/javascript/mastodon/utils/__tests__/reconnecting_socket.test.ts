@@ -1,4 +1,5 @@
 import {
+  CONNECT_TIMEOUT_MS,
   MAX_RETRY_MS,
   ReconnectingSocket,
   SOCKET_CLOSED,
@@ -131,7 +132,9 @@ describe('ReconnectingSocket', () => {
 
     for (let i = 0; i < 40; i++) {
       latest().drop();
-      vi.advanceTimersByTime(MAX_RETRY_MS);
+      const delay = retryDelay(i, () => 1);
+      expect(delay).toBeLessThanOrEqual(MAX_RETRY_MS);
+      vi.advanceTimersByTime(delay);
     }
 
     expect(sockets).toHaveLength(41);
@@ -203,7 +206,7 @@ describe('ReconnectingSocket', () => {
     socket.wake(false);
     expect(sockets).toHaveLength(2);
 
-    vi.advanceTimersByTime(MAX_RETRY_MS * 2);
+    vi.advanceTimersByTime(CONNECT_TIMEOUT_MS - 1);
     expect(sockets).toHaveLength(2);
   });
 
@@ -231,11 +234,57 @@ describe('ReconnectingSocket', () => {
 
     first.onclose?.({ code: 1006 } as CloseEvent);
     expect(callbacks.onDown).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(MAX_RETRY_MS * 2);
+    vi.advanceTimersByTime(CONNECT_TIMEOUT_MS - 1);
     expect(sockets).toHaveLength(2);
 
     nth(sockets, 1).open();
     expect(callbacks.onOpen).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives up on a socket stuck connecting and tries again', () => {
+    const { sockets, callbacks } = setup();
+
+    vi.advanceTimersByTime(CONNECT_TIMEOUT_MS - 1);
+    expect(sockets).toHaveLength(1);
+    expect(callbacks.onDown).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1);
+    expect(nth(sockets, 0).closeCalls).toEqual([1000]);
+    expect(callbacks.onDown).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(retryDelay(0, () => 1));
+    expect(sockets).toHaveLength(2);
+
+    nth(sockets, 1).open();
+    expect(callbacks.onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores a late open from a socket it already gave up on', () => {
+    const { sockets, callbacks } = setup();
+
+    vi.advanceTimersByTime(CONNECT_TIMEOUT_MS);
+    nth(sockets, 0).open();
+
+    expect(callbacks.onOpen).not.toHaveBeenCalled();
+  });
+
+  it('leaves a socket alone once it has opened', () => {
+    const { sockets, callbacks, latest } = setup();
+
+    latest().open();
+    vi.advanceTimersByTime(CONNECT_TIMEOUT_MS * 3);
+
+    expect(sockets).toHaveLength(1);
+    expect(callbacks.onDown).not.toHaveBeenCalled();
+  });
+
+  it('does not reconnect a stuck socket after the caller closed it', () => {
+    const { socket, sockets } = setup();
+
+    socket.close();
+    vi.advanceTimersByTime(CONNECT_TIMEOUT_MS + MAX_RETRY_MS);
+
+    expect(sockets).toHaveLength(1);
   });
 
   it('keeps retrying when the socket cannot even be created', () => {
@@ -300,10 +349,10 @@ describe('installWakeHandlers', () => {
     expect(target.wake).not.toHaveBeenCalled();
   });
 
-  it('wakes when the network comes back', () => {
+  it('distrusts the socket when the network comes back', () => {
     window.dispatchEvent(new Event('online'));
 
-    expect(target.wake).toHaveBeenCalledExactlyOnceWith(false);
+    expect(target.wake).toHaveBeenCalledExactlyOnceWith(true);
   });
 
   it('distrusts the socket of a page restored from the back-forward cache', () => {

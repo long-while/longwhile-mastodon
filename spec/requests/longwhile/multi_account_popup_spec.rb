@@ -29,7 +29,7 @@ RSpec.describe 'Multi-account popup' do
     it 'returns an authorize URL for the multi-account client that forces a fresh login' do
       sign_in user
 
-      get '/multi_accounts/entry'
+      get '/multi_accounts/entry', headers: { 'Sec-Fetch-Site' => 'same-origin' }
 
       expect(response).to have_http_status(200)
       body  = response.parsed_body
@@ -45,7 +45,7 @@ RSpec.describe 'Multi-account popup' do
       Rails.configuration.x.multi_account[:client_id] = nil
       sign_in user
 
-      get '/multi_accounts/entry'
+      get '/multi_accounts/entry', headers: { 'Sec-Fetch-Site' => 'same-origin' }
 
       expect(response).to have_http_status(503)
       expect(response.parsed_body[:error]).to be_present

@@ -22,6 +22,17 @@ import { useAppDispatch, useAppSelector } from 'mastodon/store';
 
 import { RelativeTimestamp } from './relative_timestamp';
 
+const POLL_PERCENT_COLUMN = 64;
+
+export const isLeadingPollOption = (
+  options: readonly Pick<Model.PollOption, 'title' | 'votes_count'>[],
+  option: Pick<Model.PollOption, 'title' | 'votes_count'>,
+) =>
+  option.votes_count > 0 &&
+  options
+    .filter((other) => other.title !== option.title)
+    .every((other) => option.votes_count >= other.votes_count);
+
 const messages = defineMessages({
   closed: {
     id: 'poll.closed',
@@ -168,34 +179,47 @@ export const Poll: React.FC<PollProps> = ({ pollId, disabled, status }) => {
         ))}
       </ul>
 
-      <div className='poll__footer'>
+      <div
+        className={classNames('poll__footer', {
+          'poll__footer--voting': !showResults,
+        })}
+      >
+        <span className='poll__footer__meta'>
+          {!showResults && (
+            <>
+              <button className='poll__link' onClick={handleReveal}>
+                <FormattedMessage
+                  id='poll.reveal'
+                  defaultMessage='See results'
+                />
+              </button>{' '}
+              ·{' '}
+            </>
+          )}
+
+          {showResults && !disabled && (
+            <>
+              <button className='poll__link' onClick={handleRefresh}>
+                <FormattedMessage id='poll.refresh' defaultMessage='Refresh' />
+              </button>{' '}
+              ·{' '}
+            </>
+          )}
+
+          {votesCount}
+
+          {poll.expires_at && <> · {timeRemaining}</>}
+        </span>
+
         {!showResults && (
           <button
-            className='button button-secondary'
+            className='button poll__vote-button'
             disabled={voteDisabled}
             onClick={handleVote}
           >
             <FormattedMessage id='poll.vote' defaultMessage='Vote' />
           </button>
         )}
-        {!showResults && (
-          <>
-            <button className='poll__link' onClick={handleReveal}>
-              <FormattedMessage id='poll.reveal' defaultMessage='See results' />
-            </button>{' '}
-            ·{' '}
-          </>
-        )}
-        {showResults && !disabled && (
-          <>
-            <button className='poll__link' onClick={handleRefresh}>
-              <FormattedMessage id='poll.refresh' defaultMessage='Refresh' />
-            </button>{' '}
-            ·{' '}
-          </>
-        )}
-        {votesCount}
-        {poll.expires_at && <> · {timeRemaining}</>}
       </div>
     </div>
   );
@@ -226,10 +250,7 @@ const PollOption: React.FC<PollOptionProps> = (props) => {
       : (option.votes_count / pollVotesCount) * 100;
   }, [option, poll]);
   const isLeading = useMemo(
-    () =>
-      poll.options
-        .filter((other) => other.title !== option.title)
-        .every((other) => option.votes_count >= other.votes_count),
+    () => isLeadingPollOption(poll.options, option),
     [poll, option],
   );
   const titleHtml = useMemo(() => {
@@ -258,18 +279,22 @@ const PollOption: React.FC<PollOptionProps> = (props) => {
     [index, onChange],
   );
 
-  const widthSpring = useSpring({
-    from: {
-      width: '0%',
-    },
-    to: {
-      width: `${percent}%`,
-    },
+  const { share } = useSpring({
+    from: { share: 0 },
+    to: { share: percent },
     immediate: reduceMotion,
   });
+  const chartWidth = share.to(
+    (value) => `calc((100% - ${POLL_PERCENT_COLUMN}px) * ${value / 100})`,
+  );
 
   return (
-    <li>
+    <li
+      className={classNames({
+        poll__result: showResults,
+        'poll__result--leading': showResults && isLeading,
+      })}
+    >
       <label
         className={classNames('poll__option', { selectable: !showResults })}
       >
@@ -329,7 +354,7 @@ const PollOption: React.FC<PollOptionProps> = (props) => {
       {showResults && (
         <animated.span
           className={classNames('poll__chart', { leading: isLeading })}
-          style={widthSpring}
+          style={{ width: chartWidth }}
         />
       )}
     </li>

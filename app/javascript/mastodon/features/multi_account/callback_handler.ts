@@ -118,12 +118,51 @@ const handleMessage = (event: MessageEvent) => {
   }
 };
 
+export const OAUTH_BROADCAST_CHANNEL = 'multi-account-oauth';
+
+let broadcastChannel: BroadcastChannel | null = null;
+
+const handleBroadcast = (event: MessageEvent) => {
+  const data = event.data as CallbackMessage | null;
+
+  if (!data || typeof data !== 'object') return;
+  if (data.type !== 'multi-account-callback' || !data.state) return;
+
+  const pending = pendingRequests.get(data.state);
+
+  if (!pending) return;
+
+  broadcastChannel?.postMessage({
+    type: 'multi-account-callback-ack',
+    state: data.state,
+  });
+  pending.resolve({ state: data.state, code: '' });
+  releasePending(data.state, pending);
+};
+
+const openBroadcastChannel = () => {
+  if (broadcastChannel || typeof BroadcastChannel !== 'function') return;
+
+  try {
+    broadcastChannel = new BroadcastChannel(OAUTH_BROADCAST_CHANNEL);
+    broadcastChannel.onmessage = handleBroadcast;
+  } catch {
+    broadcastChannel = null;
+  }
+};
+
+const closeBroadcastChannel = () => {
+  broadcastChannel?.close();
+  broadcastChannel = null;
+};
+
 /**
  * Initialize the callback handler
  */
 export const initializeCallbackHandler = () => {
   if (typeof window !== 'undefined') {
     window.addEventListener('message', handleMessage);
+    openBroadcastChannel();
   }
 };
 
@@ -133,6 +172,7 @@ export const initializeCallbackHandler = () => {
 export const cleanupCallbackHandler = () => {
   if (typeof window !== 'undefined') {
     window.removeEventListener('message', handleMessage);
+    closeBroadcastChannel();
 
     // Clear all pending requests and their intervals
     for (const [state, pending] of pendingRequests.entries()) {

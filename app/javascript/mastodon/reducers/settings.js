@@ -43,6 +43,10 @@ const initialState = ImmutableMap({
       poll: false,
       status: false,
       update: false,
+      quote: false,
+      quoted_update: false,
+      moderation_warning: false,
+      announcement: false,
       'admin.sign_up': false,
       'admin.report': false,
     }),
@@ -91,6 +95,10 @@ const initialState = ImmutableMap({
 
   firehose: ImmutableMap({
     onlyMedia: false,
+  }),
+
+  pendingMentions: ImmutableMap({
+    dismissAction: null,
   }),
 
   community: ImmutableMap({

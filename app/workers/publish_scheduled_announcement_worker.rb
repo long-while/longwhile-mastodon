@@ -9,7 +9,10 @@ class PublishScheduledAnnouncementWorker
 
     refresh_status_ids!
 
-    @announcement.publish! unless @announcement.published?
+    unless @announcement.published?
+      @announcement.publish!
+      @announcement.notify_later!
+    end
 
     payload = InlineRenderer.render(@announcement, nil, :announcement)
     payload = { event: :announcement, payload: payload }.to_json
@@ -22,6 +25,8 @@ class PublishScheduledAnnouncementWorker
   private
 
   def refresh_status_ids!
+    return if @announcement.from_status?
+
     @announcement.status_ids = Status.from_text(@announcement.text).map(&:id)
     @announcement.save
   end

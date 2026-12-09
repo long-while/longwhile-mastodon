@@ -92,7 +92,7 @@ function getNotificationVisibility(notification: ApiNotificationGroupJSON | ApiN
 
 export const fetchNotifications = createDataLoadingThunk(
   'notificationGroups/fetch',
-  async (_params, { getState }) => {
+  async (_params: { filterType?: string } | undefined, { getState }) => {
     const state = getState();
     const groupedTypes = selectNotificationGroupedTypes(state);
     const excludeTypes = getExcludedTypes(state);
@@ -253,15 +253,23 @@ export const updateScrollPosition = createAppAsyncThunk(
   },
 );
 
+export const switchNotificationsFilter = createAction<{
+  from: string;
+  to: string;
+}>('notificationGroups/switchFilter');
+
 export const setNotificationsFilter = createAppAsyncThunk(
   'notifications/filter/set',
-  ({ filterType }: { filterType: string }, { dispatch }) => {
+  ({ filterType }: { filterType: string }, { dispatch, getState }) => {
+    const from = selectSettingsNotificationsQuickFilterActive(getState());
+
+    dispatch(switchNotificationsFilter({ from, to: filterType }));
     dispatch({
       type: NOTIFICATIONS_FILTER_SET,
       path: ['notifications', 'quickFilter', 'active'],
       value: filterType,
     });
-    void dispatch(fetchNotifications());
+    void dispatch(fetchNotifications({ filterType }));
     dispatch(saveSettings());
   },
 );

@@ -3,6 +3,7 @@ import {
   useEffect,
   useRef,
   useCallback,
+  useMemo,
   cloneElement,
   Children,
 } from 'react';
@@ -23,10 +24,14 @@ import {
   openDropdownMenu,
   closeDropdownMenu,
 } from 'mastodon/actions/dropdown_menu';
-import { openModal, closeModal } from 'mastodon/actions/modal';
+import { closeModal } from 'mastodon/actions/modal';
 import { CircularProgress } from 'mastodon/components/circular_progress';
-import { isUserTouching } from 'mastodon/is_mobile';
 import {
+  MenuItemLabel,
+  menuHasIcons,
+} from 'mastodon/components/menu_item_label';
+import {
+  hiddenSeparatorIndexes,
   isMenuItem,
   isActionItem,
   isExternalLinkItem,
@@ -133,8 +138,40 @@ export const DropdownMenu = <Item = MenuItem,>({
       }
     };
 
+    let touchStart: { x: number; y: number } | null = null;
+
+    const handleTouchStart = (e: TouchEvent) => {
+      const touch = e.touches[0];
+      const outside =
+        e.target instanceof Node && !nodeRef.current?.contains(e.target);
+      touchStart =
+        outside && touch && e.touches.length === 1
+          ? { x: touch.clientX, y: touch.clientY }
+          : null;
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      const touch = e.touches[0];
+      if (!touchStart || !touch) return;
+      const moved = Math.hypot(
+        touch.clientX - touchStart.x,
+        touch.clientY - touchStart.y,
+      );
+      if (moved < SCROLL_CLOSE_SLOP) return;
+      touchStart = null;
+      onClose();
+    };
+
     document.addEventListener('click', handleDocumentClick, { capture: true });
     document.addEventListener('keydown', handleKeyDown, { capture: true });
+    document.addEventListener('touchstart', handleTouchStart, {
+      capture: true,
+      passive: true,
+    });
+    document.addEventListener('touchmove', handleTouchMove, {
+      capture: true,
+      passive: true,
+    });
 
     if (focusedItemRef.current && openedViaKeyboard) {
       focusedItemRef.current.focus({ preventScroll: true });
@@ -145,6 +182,12 @@ export const DropdownMenu = <Item = MenuItem,>({
         capture: true,
       });
       document.removeEventListener('keydown', handleKeyDown, { capture: true });
+      document.removeEventListener('touchstart', handleTouchStart, {
+        capture: true,
+      });
+      document.removeEventListener('touchmove', handleTouchMove, {
+        capture: true,
+      });
     };
   }, [onClose, openedViaKeyboard]);
 
@@ -186,6 +229,12 @@ export const DropdownMenu = <Item = MenuItem,>({
     [handleItemClick],
   );
 
+  const withIconSlot = menuHasIcons(items as MenuItem[] | undefined);
+  const hiddenSeparators = useMemo(
+    () => hiddenSeparatorIndexes(items ?? []),
+    [items],
+  );
+
   const nativeRenderItem = (option: Item, i: number) => {
     if (!isMenuItem(option)) {
       return null;
@@ -207,7 +256,7 @@ export const DropdownMenu = <Item = MenuItem,>({
           onKeyUp={handleItemKeyUp}
           data-index={i}
         >
-          {text}
+          <MenuItemLabel item={option} withIconSlot={withIconSlot} />
         </button>
       );
     } else if (isExternalLinkItem(option)) {
@@ -222,7 +271,7 @@ export const DropdownMenu = <Item = MenuItem,>({
           onKeyUp={handleItemKeyUp}
           data-index={i}
         >
-          {text}
+          <MenuItemLabel item={option} withIconSlot={withIconSlot} />
         </a>
       );
     } else {
@@ -234,7 +283,7 @@ export const DropdownMenu = <Item = MenuItem,>({
           onKeyUp={handleItemKeyUp}
           data-index={i}
         >
-          {text}
+          <MenuItemLabel item={option} withIconSlot={withIconSlot} />
         </Link>
       );
     }
@@ -275,10 +324,12 @@ export const DropdownMenu = <Item = MenuItem,>({
           })}
         >
           {items.map((option, i) =>
-            renderItemMethod(option, i, {
-              onClick: handleItemClick,
-              onKeyUp: handleItemKeyUp,
-            }),
+            hiddenSeparators.has(i)
+              ? null
+              : renderItemMethod(option, i, {
+                  onClick: handleItemClick,
+                  onKeyUp: handleItemKeyUp,
+                }),
           )}
         </ul>
       )}
@@ -306,7 +357,17 @@ interface DropdownProps<Item = MenuItem> {
 }
 
 const offset = [5, 5] as OffsetValue;
-const popperConfig = { strategy: 'fixed' } as UsePopperOptions;
+const popperConfig = {
+  strategy: 'fixed',
+  modifiers: [
+    {
+      name: 'preventOverflow',
+      options: { altAxis: true, tether: false, padding: 10 },
+    },
+  ],
+} as UsePopperOptions;
+
+const SCROLL_CLOSE_SLOP = 10;
 
 export const Dropdown = <Item = MenuItem,>({
   children,
@@ -318,7 +379,6 @@ export const Dropdown = <Item = MenuItem,>({
   disabled,
   scrollable,
   status,
-  forceDropdown = false,
   overlayClassName,
   renderItem,
   renderHeader,
@@ -355,28 +415,6 @@ export const Dropdown = <Item = MenuItem,>({
     dispatch(closeDropdownMenu({ id: currentId }));
   }, [dispatch, currentId]);
 
-  const handleItemClick = useCallback(
-    (e: React.MouseEvent | React.KeyboardEvent) => {
-      const i = Number(e.currentTarget.getAttribute('data-index'));
-      const item = items?.[i];
-
-      handleClose();
-
-      if (!item) {
-        return;
-      }
-
-      if (typeof onItemClick === 'function') {
-        e.preventDefault();
-        onItemClick(item, i);
-      } else if (isActionItem(item)) {
-        e.preventDefault();
-        item.action();
-      }
-    },
-    [handleClose, onItemClick, items],
-  );
-
   const handleClick = useCallback(
     (e: React.MouseEvent | React.KeyboardEvent) => {
       const { type } = e;
@@ -390,25 +428,13 @@ export const Dropdown = <Item = MenuItem,>({
           dispatch(fetchRelationships([prefetchAccountId]));
         }
 
-        if (isUserTouching() && !forceDropdown) {
-          dispatch(
-            openModal({
-              modalType: 'ACTIONS',
-              modalProps: {
-                actions: items,
-                onClick: handleItemClick,
-              },
-            }),
-          );
-        } else {
-          dispatch(
-            openDropdownMenu({
-              id: currentId,
-              keyboard: type !== 'click',
-              scrollKey,
-            }),
-          );
-        }
+        dispatch(
+          openDropdownMenu({
+            id: currentId,
+            keyboard: type !== 'click',
+            scrollKey,
+          }),
+        );
       }
     },
     [
@@ -417,10 +443,7 @@ export const Dropdown = <Item = MenuItem,>({
       prefetchAccountId,
       scrollKey,
       onOpen,
-      handleItemClick,
       open,
-      items,
-      forceDropdown,
       handleClose,
     ],
   );

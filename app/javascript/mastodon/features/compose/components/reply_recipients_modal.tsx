@@ -7,7 +7,6 @@ import classNames from 'classnames';
 import type { List as ImmutableList, Map as ImmutableMap } from 'immutable';
 
 import CheckIcon from '@/material-icons/400-24px/check.svg?react';
-import CloseIcon from '@/material-icons/400-24px/close.svg?react';
 import LockIcon from '@/styles/bird-theme-svg/lock-fill.svg?react';
 import { setComposeReplyMentions } from 'mastodon/actions/compose';
 import { importFetchedAccounts } from 'mastodon/actions/importer';
@@ -15,12 +14,15 @@ import { apiRequest } from 'mastodon/api';
 import type { ApiAccountJSON } from 'mastodon/api_types/accounts';
 import { Avatar } from 'mastodon/components/avatar';
 import { Icon } from 'mastodon/components/icon';
-import { IconButton } from 'mastodon/components/icon_button';
+import {
+  ModalButton,
+  ModalFooter,
+  ModalShell,
+} from 'mastodon/components/modal_shell';
 import { selectMessageAccount } from 'mastodon/features/messages/selectors';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
 
 const messages = defineMessages({
-  close: { id: 'lightbox.close', defaultMessage: 'Close' },
   toggle: {
     id: 'compose_form.recipients.toggle',
     defaultMessage: 'Mention {name} in this reply',
@@ -121,7 +123,6 @@ const RecipientRow: React.FC<{
 const ReplyRecipientsModal: React.FC<{ onClose: () => void }> = ({
   onClose,
 }) => {
-  const intl = useIntl();
   const dispatch = useAppDispatch();
 
   const candidates = useAppSelector(selectReplyCandidates);
@@ -177,50 +178,41 @@ const ReplyRecipientsModal: React.FC<{ onClose: () => void }> = ({
   }, [dispatch, onClose, selected]);
 
   return (
-    <div className='modal-root__modal dialog-modal dm-recipient compose-recipients'>
-      <div className='dialog-modal__header dm-recipient__header compose-recipients__header'>
-        <IconButton
-          className='dialog-modal__header__close'
-          title={intl.formatMessage(messages.close)}
-          icon='times'
-          iconComponent={CloseIcon}
-          onClick={onClose}
+    <ModalShell
+      className='dm-recipient compose-recipients'
+      bodyClassName='dm-recipient__content'
+      flush
+      onClose={onClose}
+      title={
+        <FormattedMessage
+          id='compose_form.recipients.title'
+          defaultMessage='Replying to'
         />
-
-        <span className='dialog-modal__header__title'>
-          <FormattedMessage
-            id='compose_form.recipients.title'
-            defaultMessage='Replying to'
-          />
-        </span>
-
-        <button
-          type='button'
-          className='button compose-recipients__done'
-          onClick={handleDone}
-        >
-          <FormattedMessage
-            id='compose_form.recipients.done'
-            defaultMessage='Done'
-          />
-        </button>
-      </div>
-
-      <div className='dialog-modal__content dm-recipient__content'>
-        <div className='dm-recipient__results'>
-          <div className='dm-recipient__list'>
-            {candidateList.map((candidate) => (
-              <RecipientRow
-                key={candidate.acct}
-                candidate={candidate}
-                checked={selected.includes(candidate.acct)}
-                onToggle={handleToggle}
-              />
-            ))}
-          </div>
+      }
+      footer={
+        <ModalFooter>
+          <ModalButton onClick={handleDone}>
+            <FormattedMessage
+              id='compose_form.recipients.done'
+              defaultMessage='Done'
+            />
+          </ModalButton>
+        </ModalFooter>
+      }
+    >
+      <div className='dm-recipient__results'>
+        <div className='dm-recipient__list'>
+          {candidateList.map((candidate) => (
+            <RecipientRow
+              key={candidate.acct}
+              candidate={candidate}
+              checked={selected.includes(candidate.acct)}
+              onToggle={handleToggle}
+            />
+          ))}
         </div>
       </div>
-    </div>
+    </ModalShell>
   );
 };
 

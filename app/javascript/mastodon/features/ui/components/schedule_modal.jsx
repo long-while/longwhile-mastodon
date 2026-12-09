@@ -14,6 +14,7 @@ import { clearComposeSchedule, setComposeSchedule } from 'mastodon/actions/compo
 import { updateScheduledStatus } from 'mastodon/actions/scheduled_statuses';
 import { DropdownSelector } from 'mastodon/components/dropdown_selector';
 import { Icon } from 'mastodon/components/icon';
+import { ModalButton, ModalFooter, ModalShell } from 'mastodon/components/modal_shell';
 import { scheduledStatusMinimumOffset } from 'mastodon/initial_state';
 import { serverClockSkew, serverNow } from 'mastodon/utils/server_clock';
 import {
@@ -421,10 +422,28 @@ export const ScheduleModal = ({ onClose, scheduledStatusId: recordId }) => {
   const countdown = countdownParts(selected);
 
   return (
-    <div className='modal-root__modal schedule-modal' role='dialog' aria-modal='true' aria-labelledby='schedule-modal-title'>
-      <h1 className='schedule-modal__title' id='schedule-modal-title'>
-        <FormattedMessage id='schedule_modal.title' defaultMessage='Pick a date and time' />
-      </h1>
+    <ModalShell
+      className='schedule-modal'
+      onClose={handleCancel}
+      title={<FormattedMessage id='schedule_modal.title' defaultMessage='Pick a date and time' />}
+      footer={
+        <ModalFooter
+          aside={canClear && (
+            <ModalButton variant='danger-text' onClick={handleClear}>
+              <FormattedMessage id='schedule_modal.remove' defaultMessage='Clear' />
+            </ModalButton>
+          )}
+        >
+          <ModalButton onClick={handleConfirm} disabled={!!error}>
+            {isRecordMode ? (
+              <FormattedMessage id='schedule_modal.update' defaultMessage='Update' />
+            ) : (
+              <FormattedMessage id='schedule_modal.confirm' defaultMessage='Schedule' />
+            )}
+          </ModalButton>
+        </ModalFooter>
+      }
+    >
 
       <div className='schedule-modal__columns'>
         <div className='schedule-modal__calendar'>
@@ -588,31 +607,7 @@ export const ScheduleModal = ({ onClose, scheduledStatusId: recordId }) => {
         </div>
       </div>
 
-      <div className='schedule-modal__actions'>
-        {canClear && (
-          <button type='button' className='schedule-modal__text-button schedule-modal__text-button--clear' onClick={handleClear}>
-            <FormattedMessage id='schedule_modal.remove' defaultMessage='Clear' />
-          </button>
-        )}
-
-        <button type='button' className='schedule-modal__text-button' onClick={handleCancel}>
-          <FormattedMessage id='schedule_modal.cancel' defaultMessage='Cancel' />
-        </button>
-
-        <button
-          type='button'
-          className='schedule-modal__confirm'
-          onClick={handleConfirm}
-          disabled={!!error}
-        >
-          {isRecordMode ? (
-            <FormattedMessage id='schedule_modal.update' defaultMessage='Update' />
-          ) : (
-            <FormattedMessage id='schedule_modal.confirm' defaultMessage='Schedule' />
-          )}
-        </button>
-      </div>
-    </div>
+    </ModalShell>
   );
 };
 

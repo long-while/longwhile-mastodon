@@ -8,12 +8,18 @@ import { setupBrowserNotifications } from 'mastodon/actions/notifications';
 import api, { setActiveAccountToken } from 'mastodon/api';
 import { MULTI_ACCOUNT_REQUEST_TIMEOUT } from 'mastodon/api/multi_accounts_constants';
 import type { ApiAccountJSON } from 'mastodon/api_types/accounts';
+import { browserHistory } from 'mastodon/components/router';
 import Mastodon from 'mastodon/containers/mastodon';
+import { installComposeDraft } from 'mastodon/features/compose/util/compose_draft';
+import { readPendingAdd } from 'mastodon/features/multi_account/pending_add';
+import { installAppUpdates } from 'mastodon/features/pwa/boot';
+import { captureInstallPrompt } from 'mastodon/features/pwa/install_prompt';
 import { getAccessToken, me } from 'mastodon/initial_state';
 import * as perf from 'mastodon/performance';
 import ready from 'mastodon/ready';
 import { store } from 'mastodon/store';
-import { installPushPresenceResponder } from 'mastodon/utils/push_presence';
+import { installAppBadge } from 'mastodon/utils/app_badge';
+import { installAppZoomLock } from 'mastodon/utils/app_zoom_lock';
 import { decryptToken } from 'mastodon/utils/multi_account_crypto';
 import {
   deleteEncryptedToken,
@@ -25,6 +31,9 @@ import {
   setActiveAccountIdInStorage,
   takeSwitchIntent,
 } from 'mastodon/utils/multi_account_storage';
+import { installPushPresenceResponder } from 'mastodon/utils/push_presence';
+import { installServiceWorkerNavigation } from 'mastodon/utils/sw_navigation';
+import { isPushOptedOut } from 'mastodon/utils/web_push';
 
 import { isProduction, isDevelopment } from './utils/environment';
 
@@ -103,11 +112,30 @@ async function initializeActiveAccountSession(): Promise<void> {
   }
 }
 
+async function resumePendingAccountAdd(): Promise<void> {
+  if (!me || !readPendingAdd()) return;
+
+  try {
+    const { resumePendingAddOnBoot } = await import(
+      'mastodon/features/multi_account/resume_on_boot'
+    );
+    await resumePendingAddOnBoot(store, me);
+  } catch (error) {
+    console.error(
+      '[MultiAccount] Failed to resume the pending account add:',
+      error,
+    );
+  }
+}
+
 function main() {
   perf.start('main()');
 
+  captureInstallPrompt();
+
   return ready(async () => {
     await initializeActiveAccountSession();
+    await resumePendingAccountAdd();
 
     const mountNode = document.getElementById('mastodon');
     if (!mountNode) {
@@ -144,6 +172,14 @@ function main() {
       },
     );
 
+    installServiceWorkerNavigation((path) => {
+      browserHistory.push(path);
+    });
+    installAppZoomLock();
+    if (me) installAppBadge(store);
+    if (me) installAppUpdates(store, me);
+    if (me) installComposeDraft(store, me);
+
     if (isProduction() && me && 'serviceWorker' in navigator) {
       const { Workbox } = await import('workbox-window');
       const wb = new Workbox(
@@ -161,7 +197,8 @@ function main() {
       if (
         registration &&
         'Notification' in window &&
-        Notification.permission === 'granted'
+        Notification.permission === 'granted' &&
+        !isPushOptedOut()
       ) {
         const registerPushNotifications = await import(
           'mastodon/actions/push_notifications'

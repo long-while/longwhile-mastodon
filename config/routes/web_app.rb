@@ -9,12 +9,15 @@
   /bookmarks
   /bookmarks/(*any)
   /collections/(*any)
+  /config
+  /config/(*any)
   /conversations
   /deck/(*any)
   /directory
   /domain_blocks
   /explore/(*any)
   /favourites
+  /follow_cleanup
   /follow_requests
   /followed_tags
   /getting-started
@@ -36,6 +39,7 @@
   /publish
   /scheduled_statuses
   /search
+  /search/posts
   /start/(*any)
   /statuses/(*any)
   /overview

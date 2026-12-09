@@ -72,12 +72,7 @@ export const ModerationWarning: React.FC<Props> = ({
 
       <div className='notification-group__main'>
         <p>{intl.formatMessage(messages[action])}</p>
-        <a
-          href={`/disputes/strikes/${id}`}
-          target='_blank'
-          rel='noopener noreferrer'
-          className='link-button'
-        >
+        <a href={`/disputes/strikes/${id}`} className='link-button'>
           <FormattedMessage
             id='notification.moderation-warning.learn_more'
             defaultMessage='Learn more'

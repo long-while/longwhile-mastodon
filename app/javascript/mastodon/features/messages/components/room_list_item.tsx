@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { defineMessages, useIntl } from 'react-intl';
 
@@ -18,10 +18,6 @@ const messages = defineMessages({
   audio: { id: 'messages.preview.audio', defaultMessage: 'Audio' },
   file: { id: 'messages.preview.file', defaultMessage: 'Attachment' },
   empty: { id: 'messages.preview.empty', defaultMessage: 'No messages yet' },
-  redacted: {
-    id: 'messages.preview.redacted',
-    defaultMessage: 'Open the conversation to read',
-  },
   contentWarning: {
     id: 'messages.preview.content_warning',
     defaultMessage: 'Content warning: {warning}',
@@ -36,15 +32,49 @@ interface Props {
   isActive?: boolean;
   draft?: string;
 
+  categoryName?: string;
+
   to?: string;
+
+  selection?: {
+    checked: boolean;
+    onToggle: (roomId: string) => void;
+  };
 }
+
+const RoomSelectWrapper: React.FC<{
+  roomId: string;
+  className: string;
+  selection: NonNullable<Props['selection']>;
+  children: React.ReactNode;
+}> = ({ roomId, className, selection, children }) => {
+  const { checked, onToggle } = selection;
+
+  const handleChange = useCallback(() => {
+    onToggle(roomId);
+  }, [onToggle, roomId]);
+
+  return (
+    <label className={className}>
+      <input
+        type='checkbox'
+        className='dm-room-item__checkbox'
+        checked={checked}
+        onChange={handleChange}
+      />
+      {children}
+    </label>
+  );
+};
 
 export const RoomListItem: React.FC<Props> = ({
   room,
   myAccountId,
   isActive = false,
   draft,
+  categoryName,
   to,
+  selection,
 }) => {
   const intl = useIntl();
 
@@ -61,8 +91,9 @@ export const RoomListItem: React.FC<Props> = ({
 
   const last = room.last_status;
 
-  const preview = last?.redacted
-    ? intl.formatMessage(messages.redacted)
+  const redacted = Boolean(last?.redacted);
+  const preview = redacted
+    ? null
     : previewText(
         last
           ? {
@@ -88,16 +119,17 @@ export const RoomListItem: React.FC<Props> = ({
 
   const unread = room.unread_count > 0;
 
-  return (
-    <Link
-      to={to ?? `/messages/${room.id}`}
-      className={classNames('dm-room-item', {
-        'dm-room-item--active': isActive,
-        'dm-room-item--unread': unread,
+  const className = classNames('dm-room-item', {
+    'dm-room-item--active': isActive && !selection,
+    'dm-room-item--unread': unread,
 
-        'dm-room-item--draft': Boolean(draft?.trim()),
-      })}
-    >
+    'dm-room-item--draft': Boolean(draft?.trim()),
+    'dm-room-item--selectable': Boolean(selection),
+    'dm-room-item--checked': Boolean(selection?.checked),
+  });
+
+  const body = (
+    <>
       <div className='dm-room-item__avatar'>
         <RoomAvatar accountIds={memberIds} size={48} />
       </div>
@@ -110,13 +142,39 @@ export const RoomListItem: React.FC<Props> = ({
           </span>
         </div>
 
-        <div className='dm-room-item__line'>
-          <span className='dm-room-item__preview'>{preview}</span>
-          {unread && (
-            <span className='dm-room-item__badge'>{room.unread_count}</span>
-          )}
-        </div>
+        {!redacted && (
+          <div className='dm-room-item__line'>
+            <span className='dm-room-item__preview'>{preview}</span>
+            {unread && (
+              <span className='dm-room-item__badge'>{room.unread_count}</span>
+            )}
+          </div>
+        )}
+
+        {categoryName && (
+          <div className='dm-room-item__line'>
+            <span className='dm-room-item__category'>{categoryName}</span>
+          </div>
+        )}
       </div>
+    </>
+  );
+
+  if (selection) {
+    return (
+      <RoomSelectWrapper
+        roomId={room.id}
+        className={className}
+        selection={selection}
+      >
+        {body}
+      </RoomSelectWrapper>
+    );
+  }
+
+  return (
+    <Link to={to ?? `/messages/${room.id}`} className={className}>
+      {body}
     </Link>
   );
 };

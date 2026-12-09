@@ -12,13 +12,15 @@ import { debounce } from 'lodash';
 import { HotKeys } from 'react-hotkeys';
 
 import { focusApp, unfocusApp, changeLayout } from 'mastodon/actions/app';
-import { synchronouslySubmitMarkers, submitMarkers, fetchMarkers } from 'mastodon/actions/markers';
+import { synchronouslySubmitMarkers, submitMarkers, fetchMarkers, submitMarkersWhenHidden } from 'mastodon/actions/markers';
 import { fetchNotifications } from 'mastodon/actions/notification_groups';
 import { INTRODUCTION_VERSION } from 'mastodon/actions/onboarding';
 import { fetchScheduledStatusesUsage } from 'mastodon/actions/scheduled_statuses';
 import { AlertsController } from 'mastodon/components/alerts_controller';
 import { HoverCardController } from 'mastodon/components/hover_card_controller';
 import { PictureInPicture } from 'mastodon/features/picture_in_picture';
+import { PwaBanners } from 'mastodon/features/pwa/components/pwa_banners';
+import { legacyPostSearchTarget } from 'mastodon/features/search/search_params';
 import { identityContextPropShape, withIdentity } from 'mastodon/identity_context';
 import { layoutFromWindow } from 'mastodon/is_mobile';
 import { WithRouterPropTypes } from 'mastodon/utils/react_router';
@@ -29,11 +31,16 @@ import { fetchServer, fetchServerTranslationLanguages } from '../../actions/serv
 import { expandHomeTimeline } from '../../actions/timelines';
 import initialState, { me, owner, singleUserMode, trendsEnabled, trendsAsLanding, disableHoverCards } from '../../initial_state';
 
+import { preloadBundle } from './components/bundle';
 import BundleColumnError from './components/bundle_column_error';
 import { UploadArea } from './components/upload_area';
 import { HashtagMenuController } from './components/hashtag_menu_controller';
 import { NavigationBar } from './components/navigation_bar';
+import { StandalonePullToRefresh } from './components/pull_to_refresh';
+import { SwipeNavigation } from './components/swipe_navigation';
+import { TimelineKeepAlive } from './components/timeline_keep_alive';
 import ColumnsAreaContainer from './containers/columns_area_container';
+import { MaintenanceBanner } from './components/maintenance_banner';
 import LoadingBarContainer from './containers/loading_bar_container';
 import ModalContainer from './containers/modal_container';
 import {
@@ -63,6 +70,8 @@ import {
   AdminMessages,
   ScheduledStatuses,
   FollowedTags,
+  FollowCleanup,
+  SettingsFrame,
   LinkTimeline,
   ListTimeline,
   Lists,
@@ -84,6 +93,9 @@ import {
 } from './util/async-components';
 import { ColumnsContextProvider } from './util/columns_context';
 import { WrappedSwitch, WrappedRoute } from './util/react_router_helpers';
+
+const loadTimelineKeepAlive = () => Promise.resolve({ default: TimelineKeepAlive });
+void preloadBundle(loadTimelineKeepAlive);
 
 // Dummy import, to make sure that <Status /> ends up in the application bundle.
 // Without this it ends up in ~8 very commonly used bundles.
@@ -136,6 +148,9 @@ const keyMap = {
   openMedia: 'e',
   onTranslate: 't',
 };
+
+// eslint-disable-next-line react/prop-types
+const renderLegacyPostSearch = ({ location }) => <Redirect to={legacyPostSearchTarget(location.search)} />;
 
 class SwitchingColumnsArea extends PureComponent {
   static propTypes = {
@@ -214,6 +229,7 @@ class SwitchingColumnsArea extends PureComponent {
             <WrappedRoute path='/privacy-policy' component={PrivacyPolicy} content={children} />
             <WrappedRoute path='/terms-of-service/:date?' component={TermsOfService} content={children} />
 
+            {singleColumn ? <WrappedRoute path={['/home', '/timelines/home', '/public']} component={loadTimelineKeepAlive} content={children} /> : null}
             <WrappedRoute path={['/home', '/timelines/home']} component={HomeTimeline} content={children} />
 
             <Redirect from='/timelines/public' to='/public' exact />
@@ -244,6 +260,7 @@ class SwitchingColumnsArea extends PureComponent {
             <WrappedRoute path='/start/follows' component={OnboardingFollows} content={children} />
             {/* <WrappedRoute path='/directory' component={Directory} content={children} /> */}
             <WrappedRoute path='/explore' component={Explore} content={children} />
+            <Route path='/search/posts' render={renderLegacyPostSearch} />
             <WrappedRoute path='/search' component={Search} content={children} />
             <WrappedRoute path={['/publish', '/statuses/new']} component={Compose} content={children} />
 
@@ -267,6 +284,8 @@ class SwitchingColumnsArea extends PureComponent {
             <WrappedRoute path='/statuses/:statusId/reblogs' component={Reblogs} content={children} />
             <WrappedRoute path='/statuses/:statusId/favourites' component={Favourites} content={children} />
 
+            <WrappedRoute path='/follow_cleanup' component={FollowCleanup} content={children} />
+            <WrappedRoute path='/config' component={SettingsFrame} content={children} />
             <WrappedRoute path='/follow_requests' component={FollowRequests} content={children} />
             <WrappedRoute path='/blocks' component={Blocks} content={children} />
             <WrappedRoute path='/domain_blocks' component={DomainBlocks} content={children} />
@@ -429,6 +448,7 @@ class UI extends PureComponent {
     window.addEventListener('blur', this.handleWindowBlur, false);
     window.addEventListener('beforeunload', this.handleBeforeUnload, false);
     window.addEventListener('resize', this.handleResize, { passive: true });
+    this.stopSubmittingMarkersWhenHidden = submitMarkersWhenHidden(this.props.dispatch);
 
     document.addEventListener('dragenter', this.handleDragEnter, false);
     document.addEventListener('dragover', this.handleDragOver, false);
@@ -444,10 +464,11 @@ class UI extends PureComponent {
       this.props.dispatch(fetchMarkers());
       this.props.dispatch(expandHomeTimeline());
       this.props.dispatch(fetchNotifications());
-      this.props.dispatch(fetchServerTranslationLanguages());
-      this.props.dispatch(fetchScheduledStatusesUsage());
-
-      setTimeout(() => this.props.dispatch(fetchServer()), 3000);
+      setTimeout(() => {
+        this.props.dispatch(fetchServer());
+        this.props.dispatch(fetchServerTranslationLanguages());
+        this.props.dispatch(fetchScheduledStatusesUsage());
+      }, 3000);
     }
 
     this.hotkeys.__mousetrap__.stopCallback = (e, element) => {
@@ -460,6 +481,7 @@ class UI extends PureComponent {
     window.removeEventListener('blur', this.handleWindowBlur);
     window.removeEventListener('beforeunload', this.handleBeforeUnload);
     window.removeEventListener('resize', this.handleResize);
+    this.stopSubmittingMarkersWhenHidden?.();
 
     document.removeEventListener('dragenter', this.handleDragEnter);
     document.removeEventListener('dragover', this.handleDragOver);
@@ -628,7 +650,11 @@ class UI extends PureComponent {
 
           {layout !== 'mobile' && <PictureInPicture />}
           {layout === 'mobile' && <NavigationBar />}
+          {layout === 'mobile' && <StandalonePullToRefresh />}
+          {layout === 'mobile' && <SwipeNavigation />}
           <AlertsController />
+          <MaintenanceBanner />
+          {this.props.identity.signedIn && <PwaBanners />}
           {!disableHoverCards && <HoverCardController />}
           <HashtagMenuController />
           <LoadingBarContainer className='loading-bar' />

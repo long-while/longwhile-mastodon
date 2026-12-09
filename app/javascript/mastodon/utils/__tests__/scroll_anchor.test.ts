@@ -73,4 +73,8 @@ describe('scroll_anchor', () => {
     expect(remembersOwnScroll('/home', '/notifications')).toBe(false);
     expect(remembersOwnScroll('/notifications', '/timelines/home')).toBe(true);
   });
+
+  it('leaves the hashtag screens to the router', () => {
+    expect(remembersOwnScroll('/public', '/tags/cats')).toBe(false);
+  });
 });

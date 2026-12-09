@@ -15,6 +15,9 @@ import {
   selectComposeSuggestion,
 } from 'mastodon/actions/compose';
 import AutosuggestInput from 'mastodon/components/autosuggest_input';
+import { truncateGraphemes } from 'mastodon/features/compose/util/grapheme_length';
+
+const DEFAULT_MAX_OPTION_CHARS = 50;
 
 const messages = defineMessages({
   option_placeholder: { id: 'compose_form.poll.option_placeholder', defaultMessage: 'Option {number}' },
@@ -59,10 +62,11 @@ const Option = ({ multipleChoice, index, title, autoFocus }) => {
   const suggestions = useSelector(state => state.getIn(['compose', 'suggestions']));
   const lang = useSelector(state => state.getIn(['compose', 'language']));
   const maxOptions = useSelector(state => state.getIn(['server', 'server', 'configuration', 'polls', 'max_options']));
+  const maxOptionChars = useSelector(state => state.getIn(['server', 'server', 'configuration', 'polls', 'max_characters_per_option'])) || DEFAULT_MAX_OPTION_CHARS;
 
   const handleChange = useCallback(({ target: { value } }) => {
-    dispatch(changePollOption(index, value, maxOptions));
-  }, [dispatch, index, maxOptions]);
+    dispatch(changePollOption(index, truncateGraphemes(value, maxOptionChars), maxOptions));
+  }, [dispatch, index, maxOptions, maxOptionChars]);
 
   const handleSuggestionsFetchRequested = useCallback(token => {
     dispatch(fetchComposeSuggestions(token));
@@ -82,7 +86,6 @@ const Option = ({ multipleChoice, index, title, autoFocus }) => {
 
       <AutosuggestInput
         placeholder={intl.formatMessage(messages.option_placeholder, { number: index + 1 })}
-        maxLength={50}
         value={title}
         lang={lang}
         spellCheck

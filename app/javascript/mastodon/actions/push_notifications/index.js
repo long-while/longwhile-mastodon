@@ -13,5 +13,6 @@ export {
   SET_BROWSER_SUPPORT,
   SET_SUBSCRIPTION,
   SET_ALERTS,
+  SET_PUSH_ERROR,
 } from './setter';
-export { register } from './registerer';
+export { register, classifyPushError } from './registerer';

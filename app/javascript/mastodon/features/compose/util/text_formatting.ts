@@ -236,13 +236,18 @@ const INNER_FORMATTING: [RegExp, string][] = [
   ],
 ];
 
-const stripFormatting = (core: string): string => {
+const STAR_FORMATTING = INNER_FORMATTING.slice(0, 3);
+
+const stripFormatting = (
+  core: string,
+  rules: [RegExp, string][] = INNER_FORMATTING,
+): string => {
   let previous;
   let result = core;
 
   do {
     previous = result;
-    result = INNER_FORMATTING.reduce(
+    result = rules.reduce(
       (acc, [pattern, to]) => acc.replace(pattern, to),
       result,
     );
@@ -317,10 +322,44 @@ export const toggleMark = (
 
   const on = !segments.every((segment) => hasMark(segment.wrappers, mark));
 
+  if (on && (mark === 'bold' || mark === 'italic')) {
+    const peeled = peelStarCores(segments);
+    if (!peeled) return unchanged(text, start, end);
+
+    return applyToSegments(text, peeled, (segment) => ({
+      ...segment,
+      wrappers: setMark(segment.wrappers, mark, on),
+    }));
+  }
+
   return applyToSegments(text, segments, (segment) => ({
     ...segment,
     wrappers: setMark(segment.wrappers, mark, on),
   }));
+};
+
+const peelStarCores = (segments: Segment[]): Segment[] | null => {
+  const peeled = segments.map((segment) => ({
+    ...segment,
+    core: stripFormatting(segment.core, STAR_FORMATTING),
+  }));
+
+  return peeled.some((segment) => segment.core.includes('*')) ? null : peeled;
+};
+
+export const starMarkBlocked = (
+  text: string,
+  start: number,
+  end: number,
+  mark: 'bold' | 'italic',
+): boolean => {
+  const segments = readSegments(text, start, end);
+  if (segments.length === 0) return false;
+  if (segments.every((segment) => hasMark(segment.wrappers, mark))) {
+    return false;
+  }
+
+  return peelStarCores(segments) === null;
 };
 
 export const applyTextColor = (

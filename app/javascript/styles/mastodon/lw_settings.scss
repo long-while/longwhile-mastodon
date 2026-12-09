@@ -1,0 +1,901 @@
+@use 'variables' as *;
+
+$lw-settings-mobile: $mobile-breakpoint;
+
+body.admin {
+  --background-color: var(--color-bg, #{$ui-base-color});
+  --surface-background-color: var(--color-bg, #{$ui-base-color});
+  --background-border-color: var(--color-border, #{rgba($primary-text-color, 0.12)});
+
+  background-color: var(--background-color);
+}
+
+body.admin .simple_form {
+  input:is([type='text'], [type='number'], [type='email'], [type='password'], [type='url'], [type='datetime-local']),
+  textarea,
+  select {
+    background-color: transparent;
+  }
+}
+
+body.admin .simple_form :where(input[type='text'], input[type='number'], input[type='email'], input[type='password'], input[type='url'], input[type='datetime-local'], textarea, select) {
+  border-color: var(--color-button-border, var(--background-border-color));
+}
+
+body .admin-wrapper .content {
+  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+}
+
+$lw-settings-danger: color-mix(
+  in srgb,
+  var(--color-brand-longwhile-danger, #{$error-value-color}) 85%,
+  #{$primary-text-color}
+);
+
+$lw-settings-accent: var(--color-brand-longwhile, #{$settings-accent-color});
+$lw-settings-muted: var(--color-dim, #{$darker-text-color});
+$lw-settings-border: var(--background-border-color);
+$lw-settings-hover: var(--color-noti-hover, color-mix(in srgb, #{$primary-text-color} 6%, transparent));
+
+body .admin-wrapper .icon.settings-chevron {
+  flex: 0 0 auto;
+  width: 19px;
+  height: 19px;
+  margin: 0;
+  margin-inline-start: auto;
+  color: $lw-settings-muted;
+}
+
+[dir='rtl'] body .admin-wrapper .icon.settings-chevron.tabler-chevron-right {
+  transform: scaleX(-1);
+}
+
+body .admin-wrapper .settings-list {
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 53px;
+    padding: 0 16px 0 8px;
+  }
+
+  &__back {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 18px;
+    color: $primary-text-color;
+    text-decoration: none;
+
+    .icon.tabler-icon {
+      width: 20px;
+      height: 20px;
+      margin: 0;
+      stroke-width: 2;
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: $lw-settings-hover;
+    }
+  }
+
+  &__title {
+    margin: 0;
+    color: $primary-text-color;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 24px;
+  }
+}
+
+[dir='rtl'] body .admin-wrapper .settings-list__back .icon {
+  transform: scaleX(-1);
+}
+
+body .admin-wrapper .sidebar .settings-overview {
+  &__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  &__link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    box-sizing: border-box;
+    padding: 12px 16px;
+    color: $primary-text-color;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 20px;
+    text-decoration: none;
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    transition: none;
+
+    & > .icon.tabler-icon:first-child {
+      display: none;
+    }
+
+    &:hover,
+    &:focus-visible {
+      color: $primary-text-color;
+      background: var(--color-noti-hover, #{$lw-settings-hover});
+    }
+
+    &--matched .icon.settings-chevron {
+      margin-inline-start: 0;
+    }
+  }
+
+  &__item--active > .settings-overview__link,
+  &__item--active > .settings-overview__link:is(:hover, :focus-visible) {
+    background: var(--color-recieve-message-background, #{$lw-settings-hover});
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0;
+      width: 2px;
+      background: $lw-settings-accent;
+    }
+  }
+
+  &__match {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin-inline-start: auto;
+    overflow: hidden;
+    color: $lw-settings-muted;
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__item[hidden],
+  &__group[hidden],
+  &__match[hidden] {
+    display: none;
+  }
+}
+
+body .admin-wrapper .sidebar .settings-overview__item--danger .settings-overview__link,
+body .admin-wrapper .sidebar .settings-overview__item--danger .settings-overview__link:hover,
+body .admin-wrapper .settings-menu__item--danger .settings-menu__link,
+body .admin-wrapper .settings-menu__item--danger .settings-menu__link > .icon.tabler-icon:first-child {
+  color: var(--color-brand-longwhile-danger, #{$error-value-color});
+  color: $lw-settings-danger;
+}
+
+body .admin-wrapper .sidebar .settings-overview__item--danger .settings-overview__link:is(:hover, :focus-visible),
+body .admin-wrapper .settings-menu__item--danger .settings-menu__link:is(:hover, :focus-visible) {
+  background: rgba($error-value-color, 0.1);
+  background: color-mix(in srgb, var(--color-brand-longwhile-danger, #{$error-value-color}) 10%, transparent);
+}
+
+body .admin-wrapper .settings-menu {
+  list-style: none;
+  margin: 0 -16px 16px;
+  padding: 0;
+
+  &__link {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    align-content: center;
+    align-items: center;
+    column-gap: 16px;
+    min-height: 56px;
+    box-sizing: border-box;
+    padding: 12px 16px;
+    color: $primary-text-color;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 20px;
+    text-decoration: none;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+
+    & > .icon.tabler-icon:first-child {
+      grid-column: 1;
+      justify-self: center;
+      width: 19px;
+      height: 19px;
+      margin: 0;
+      color: $lw-settings-muted;
+    }
+
+    & > .icon.settings-chevron {
+      grid-column: 3;
+      margin: 0;
+      padding-inline-start: 12px;
+      box-sizing: content-box;
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: $lw-settings-hover;
+    }
+  }
+
+
+
+  &--inline {
+    margin-bottom: 24px;
+    border-bottom: 1px solid $lw-settings-border;
+  }
+}
+
+body.settings-overview-page .admin-wrapper .content__heading {
+  display: none;
+}
+
+body .admin-wrapper .settings-pick {
+  padding: 64px 16px;
+  color: $lw-settings-muted;
+  font-size: 15px;
+  line-height: 20px;
+  text-align: center;
+}
+
+body .admin-wrapper .device-list {
+  list-style: none;
+  margin: 0 0 32px;
+  padding: 0;
+  border: 1px solid var(--background-border-color);
+  border-radius: 12px;
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+  }
+
+  &__item + &__item {
+    border-top: 1px solid var(--background-border-color);
+  }
+
+  &__icon {
+    flex: 0 0 auto;
+    color: $darker-text-color;
+
+    .icon {
+      width: 24px;
+      height: 24px;
+      margin: 0;
+    }
+  }
+
+  &__body {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  &__name {
+    color: $primary-text-color;
+    font-size: 15px;
+    font-weight: 575;
+  }
+
+  &__meta {
+    margin-top: 2px;
+    color: $darker-text-color;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+
+    strong {
+      color: $highlight-text-color;
+      font-weight: 575;
+    }
+  }
+
+  &__revoke {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--color-brand-longwhile-danger, #{$error-value-color});
+    border-radius: 18px;
+    color: var(--color-brand-longwhile-danger, #{$error-value-color});
+    font-size: 14px;
+    font-weight: 575;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--color-brand-longwhile-danger, #{$error-value-color});
+      color: #fff;
+    }
+  }
+}
+
+@media screen and (max-width: $lw-settings-mobile) {
+  body .admin-wrapper .accounts-table {
+    td.accounts-table__extra {
+      display: none;
+    }
+
+    td.accounts-table__count {
+      white-space: nowrap;
+    }
+  }
+
+  body .admin-wrapper .table-wrapper .table.inline-table {
+    th,
+    td {
+      white-space: nowrap;
+    }
+  }
+}
+
+body .icon.tabler-icon,
+body .icon.tabler-icon path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+}
+
+body .admin-wrapper :is(.settings-list__back, .content__heading__back) .icon.tabler-icon path {
+  stroke-width: 2;
+}
+
+body .admin-wrapper .settings-search {
+  margin: 8px 10px;
+
+  &__field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    height: 42px;
+    box-sizing: border-box;
+    padding: 0 16px 0 12px;
+    border: 1px solid $lw-settings-border;
+    border-radius: 21px;
+    color: $lw-settings-muted;
+    cursor: text;
+
+    &:focus-within {
+      border-color: $lw-settings-accent;
+      box-shadow: 0 0 0 1px $lw-settings-accent;
+    }
+  }
+
+  .icon.settings-search__icon {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+  }
+
+  &__input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: $primary-text-color;
+    font: inherit;
+    font-size: 15px;
+    outline: 0;
+    box-shadow: none;
+
+    &::placeholder {
+      color: $lw-settings-muted;
+      opacity: 1;
+    }
+  }
+
+  &__empty {
+    margin: 16px 6px 0;
+    color: $lw-settings-muted;
+    font-size: 15px;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+}
+
+@media screen and (min-width: ($lw-settings-mobile + 1px)) {
+  body .admin-wrapper .sidebar-wrapper {
+    overflow: visible;
+  }
+
+  body .admin-wrapper .sidebar {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+    box-sizing: border-box;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-inline: 1px solid $lw-settings-border;
+  }
+
+  body .admin-wrapper .content-wrapper {
+    min-width: 0;
+    border-inline-end: 1px solid $lw-settings-border;
+  }
+
+  body .admin-wrapper.admin-wrapper--wide .content-wrapper {
+    max-width: 840px;
+  }
+
+  body .admin-wrapper .content {
+    padding-top: 0;
+    padding-inline: 16px;
+  }
+
+  body .admin-wrapper .content .content__heading {
+    margin-bottom: 16px;
+  }
+
+  body .admin-wrapper .content .content__heading__row {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px 12px;
+    min-height: 53px;
+    margin: 0;
+
+    & > * {
+      margin: 0;
+    }
+  }
+
+  body .admin-wrapper .content .content__heading h1 {
+    color: $primary-text-color;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 24px;
+  }
+
+  body .admin-wrapper .content .content__heading__actions {
+    margin-inline-start: auto;
+  }
+
+  body .admin-wrapper .content .content__heading__back {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin-inline-start: -8px;
+    border-radius: 18px;
+    color: $primary-text-color;
+    text-decoration: none;
+
+    .icon.tabler-icon {
+      width: 20px;
+      height: 20px;
+      margin: 0;
+      stroke-width: 2;
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: $lw-settings-hover;
+    }
+  }
+
+  [dir='rtl'] body .admin-wrapper .content__heading__back .icon {
+    transform: scaleX(-1);
+  }
+}
+
+@media screen and (max-width: $lw-settings-mobile) {
+  body .admin-wrapper .content {
+    padding-top: 16px;
+    padding-inline: 16px;
+  }
+
+  body .admin-wrapper .content .content__heading {
+    margin-bottom: 20px;
+  }
+
+  body .admin-wrapper .content .content__heading__back {
+    display: none;
+  }
+
+  body .admin-wrapper .content .content__heading__row > h1:not(:has(small)),
+  body .admin-wrapper .content .content__heading > h1:not(:has(small)) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  body .admin-wrapper .content .content__heading__actions {
+    margin-inline-start: auto;
+  }
+
+  body .admin-wrapper .content .content__heading h1 {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  body .admin-wrapper .content .content__heading:not(:has(.content__heading__actions, .content__heading__tabs)) {
+    margin-bottom: 0;
+
+    .content__heading__row {
+      margin-top: 0;
+    }
+  }
+
+
+  body:not(.settings-overview-page) .admin-wrapper .settings-list {
+    display: none;
+  }
+
+  body.settings-overview-page .admin-wrapper .sidebar-wrapper {
+    position: static;
+  }
+
+  body.settings-overview-page .admin-wrapper .settings-list__header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    gap: 22px;
+    min-height: calc(53px + env(safe-area-inset-top));
+    box-sizing: border-box;
+    padding: env(safe-area-inset-top) 16px 0 6px;
+    background: var(--background-color);
+  }
+
+  body.settings-overview-page .admin-wrapper .settings-list__back {
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+
+    .icon.tabler-icon {
+      width: 24px;
+      height: 24px;
+    }
+  }
+
+  body.settings-overview-page .admin-wrapper .settings-list__title {
+    font-size: 17px;
+    line-height: 20px;
+  }
+
+  body.settings-overview-page .admin-wrapper .settings-pick {
+    display: none;
+  }
+
+  body.settings-overview-page .admin-wrapper .content {
+    padding-top: 0;
+  }
+
+  body .admin-wrapper .settings-search__input {
+    font-size: 16px;
+  }
+}
+
+@media screen and (min-width: ($lw-settings-mobile + 1px)) {
+  html:has(body.settings-embedded),
+  body.settings-embedded,
+  body.settings-embedded .admin-wrapper {
+    background: transparent !important;
+  }
+
+  body.settings-embedded .admin-wrapper {
+    justify-content: flex-start;
+  }
+
+  body.settings-embedded .admin-wrapper .sidebar-wrapper,
+  body.settings-embedded .admin-wrapper .sidebar {
+    flex: 0 0 350px;
+    width: 350px;
+  }
+
+  body.settings-embedded .admin-wrapper .sidebar {
+    border-inline-start: 0;
+  }
+
+  body.settings-embedded .admin-wrapper .sidebar-wrapper--empty {
+    display: none;
+  }
+
+  body.settings-embedded .admin-wrapper .content-wrapper,
+  body.settings-embedded .admin-wrapper.admin-wrapper--wide .content-wrapper {
+    flex: 1 1 auto;
+    width: auto;
+    max-width: none;
+    border-inline-end: 0;
+  }
+
+  body.settings-embedded .admin-wrapper .content {
+    max-width: none;
+  }
+
+  body.settings-embedded .admin-wrapper .settings-list__header {
+    padding-inline: 20px;
+  }
+}
+
+$lw-set-brand: var(--color-brand-longwhile, #{$ui-highlight-color});
+$lw-set-brand-hover: var(
+  --color-brand-longwhile-hover,
+  color-mix(in srgb, var(--color-brand-longwhile, #{$ui-highlight-color}) 85%, #000)
+);
+$lw-set-on-brand: var(--color-on-brand, #{$white});
+$lw-set-fg: var(--color-fg, #{$primary-text-color});
+$lw-set-dim: var(--color-dim, #{$darker-text-color});
+$lw-set-link: var(--color-brand-longwhile-links, var(--color-link, #{$highlight-text-color}));
+
+body.admin {
+  color: $lw-set-fg;
+  accent-color: $lw-set-brand;
+}
+
+body.admin .simple_form {
+  .input.boolean .label_input > label,
+  .input.with_floating_label .label_input > label,
+  .input.with_label .label_input > label,
+  .input.with_block_label > label,
+  .input.radio_buttons .radio label,
+  .check_boxes .checkbox label {
+    color: $lw-set-fg;
+  }
+
+  .lead,
+  .hint,
+  p.hint,
+  .label_input__append {
+    color: $lw-set-dim;
+  }
+
+  .input.boolean label a,
+  .lead a,
+  .hint a {
+    color: $lw-set-link;
+  }
+
+  input:is([type='text'], [type='number'], [type='email'], [type='password'], [type='url'], [type='datetime-local']),
+  textarea,
+  select {
+    color: $lw-set-fg;
+  }
+
+  input:is([type='text'], [type='number'], [type='email'], [type='password'], [type='url'], [type='datetime-local']),
+  textarea {
+    &:focus,
+    &:required:valid {
+      border-color: $lw-set-brand;
+    }
+  }
+}
+
+body.admin .button,
+body.admin .simple_form .btn {
+  &:not(.button-secondary, .button-tertiary, .button--destructive, .button--dangerous, .negative) {
+    background-color: $lw-set-brand;
+    color: $lw-set-on-brand;
+
+    &:hover,
+    &:focus,
+    &:active {
+      background-color: $lw-set-brand-hover;
+    }
+  }
+}
+
+body.admin .button:is(.button-secondary, .button-tertiary):not(.button--destructive) {
+  border-color: $lw-set-brand;
+  color: $lw-set-brand;
+}
+
+body.admin .admin-wrapper .content__heading__tabs a.selected {
+  background: $lw-set-brand;
+  color: $lw-set-on-brand;
+}
+
+body.admin .flash-message:not(.warning, .alert) {
+  border-color: $lw-set-link;
+  color: $lw-set-link;
+}
+
+body.admin .react-toggle--checked .react-toggle-track,
+body.admin .simple_form .input.boolean.lw-switch input[type='checkbox']:checked {
+  background: $lw-set-brand;
+}
+
+body.admin .simple_form input:is([type='checkbox'], [type='radio']),
+body.admin input:is([type='checkbox'], [type='radio']) {
+  accent-color: $lw-set-brand;
+}
+
+body.admin .react-toggle:not(.react-toggle--checked) .react-toggle-track,
+body.admin .simple_form .input.boolean.lw-switch input[type='checkbox']:not(:checked) {
+  background: var(--color-thread-line, #{$grey-600});
+}
+
+body.admin .react-toggle--checked .react-toggle-thumb {
+  border-color: $lw-set-brand;
+}
+
+body.admin .simple_form .input.boolean.lw-switch input[type='checkbox']:focus-visible {
+  outline-color: $lw-set-brand;
+}
+
+body.admin .simple_form .settings-fields-table {
+  width: 100%;
+  margin-top: 8px;
+  table-layout: fixed;
+  border: 1px solid var(--color-border, var(--background-border-color));
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 4px;
+  overflow: hidden;
+
+  th,
+  td {
+    padding: 0;
+    border-bottom: 1px solid var(--color-border, var(--background-border-color));
+    text-align: start;
+    vertical-align: middle;
+  }
+
+  th + th,
+  td + td {
+    border-inline-start: 1px solid var(--color-border, var(--background-border-color));
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  th:first-child {
+    width: 28%;
+  }
+
+  th {
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 575;
+    line-height: 16px;
+    color: $lw-set-dim;
+    background: color-mix(in srgb, currentcolor 4%, transparent);
+  }
+
+  input.settings-fields-table__input {
+    display: block;
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: $lw-set-fg;
+    font-family: inherit;
+    font-size: 15px;
+    text-overflow: ellipsis;
+
+    &:focus-visible {
+      outline: 1px solid $lw-set-brand;
+      outline-offset: -1px;
+    }
+
+    @media screen and (width <= $mobile-breakpoint) {
+      font-size: 16px;
+    }
+  }
+}
+
+@media screen and (min-width: ($lw-settings-mobile + 1px)) {
+  body.settings-embedded .admin-wrapper .sidebar-wrapper__inner,
+  body.settings-embedded .admin-wrapper .sidebar ul ul,
+  body.settings-embedded .admin-wrapper .sidebar > nav > ul.visible,
+  body.settings-embedded.settings-overview-page .admin-wrapper .settings-list__header {
+    background: transparent;
+  }
+}
+
+body.admin .table th,
+body.admin .table td,
+body.admin .table > tbody > tr:nth-child(odd) > td,
+body.admin .table > tbody > tr:nth-child(odd) > th,
+body.admin .table.batch-table > thead > tr > th {
+  background: transparent;
+}
+
+body.admin .copypaste.copied .button {
+  background: $lw-set-brand;
+}
+
+@function lw-svg-hex($color) {
+  @return '%23' + str-slice(ie-hex-str($color), 4);
+}
+
+body.admin .simple_form select,
+body.admin select {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14.933 18.467' height='19.698' width='15.929'><path d='M3.467 14.967l-3.393-3.5H14.86l-3.392 3.5c-1.866 1.925-3.666 3.5-4 3.5-.335 0-2.135-1.575-4-3.5zm.266-11.234L7.467 0 11.2 3.733l3.733 3.734H0l3.733-3.734z' fill='#{lw-svg-hex($primary-text-color)}'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: auto 14px;
+}
+
+body.admin {
+  color-scheme: if(lightness($ui-base-color) < 50%, dark, light);
+}
+
+body.admin select option,
+body.admin select optgroup {
+  background-color: var(--color-bg, #{$ui-base-color});
+  color: $lw-set-fg;
+}
+
+body.admin select option:checked {
+  background-color: $lw-set-brand;
+  color: $lw-set-on-brand;
+}
+
+@supports (appearance: base-select) {
+  @media (hover: hover) and (pointer: fine) {
+    body.admin select,
+    body.admin select::picker(select) {
+      appearance: base-select;
+    }
+
+    body.admin select {
+      display: flex;
+      align-items: center;
+      padding-block: 0;
+    }
+
+    body.admin select::picker-icon {
+      display: none;
+    }
+
+    body.admin select::picker(select) {
+      box-sizing: border-box;
+      max-height: min(60vh, 420px);
+      overflow-y: auto;
+      margin-top: 2px;
+      padding: 4px 0;
+      border: 1px solid var(--color-border, var(--background-border-color));
+      border-radius: 4px;
+      background: var(--color-bg, #{$ui-base-color});
+      color: $lw-set-fg;
+      box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+    }
+
+    body.admin select option {
+      padding: 6px 10px;
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    body.admin select option::checkmark {
+      display: none;
+    }
+
+    body.admin select option:hover,
+    body.admin select option:focus-visible,
+    body.admin select option:checked {
+      outline: 0;
+      background-color: $lw-set-brand;
+      color: $lw-set-on-brand;
+    }
+  }
+}

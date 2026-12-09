@@ -8,6 +8,7 @@ const revokeTokens = vi.fn();
 const clearAllAccounts = vi.fn();
 const resetCryptoKey = vi.fn();
 const clearDrafts = vi.fn();
+const clearComposeDrafts = vi.fn();
 const clearActiveAccountIdInStorage = vi.fn();
 
 vi.mock('mastodon/api', () => ({
@@ -25,6 +26,10 @@ vi.mock('mastodon/utils/multi_account_db', () => ({
 
 vi.mock('mastodon/utils/multi_account_crypto', () => ({
   resetCryptoKey: () => resetCryptoKey() as unknown,
+}));
+
+vi.mock('mastodon/features/compose/util/compose_draft', () => ({
+  clearComposeDrafts: () => clearComposeDrafts() as unknown,
 }));
 
 vi.mock('mastodon/features/messages/util/drafts', () => ({
@@ -63,10 +68,40 @@ describe('logOut', () => {
     });
   });
 
+  it.each([false, true])(
+    'forgets a half-finished account add (forgetSavedAccounts: %s)',
+    async (forgetSavedAccounts) => {
+      window.localStorage.setItem(
+        'MA_PENDING_ADD',
+        JSON.stringify({
+          state: 's',
+          nonce: 'n',
+          mode: 'redirect',
+          startedAt: Date.now(),
+        }),
+      );
+
+      await logOut({ forgetSavedAccounts });
+
+      expect(window.localStorage.getItem('MA_PENDING_ADD')).toBeNull();
+    },
+  );
+
+  it('keeps a half-finished account add when the log out fails', async () => {
+    window.localStorage.setItem('MA_PENDING_ADD', '{}');
+    del.mockRejectedValue(new Error('network'));
+
+    await expect(logOut()).rejects.toBeInstanceOf(LogOutError);
+
+    expect(window.localStorage.getItem('MA_PENDING_ADD')).toBe('{}');
+    window.localStorage.removeItem('MA_PENDING_ADD');
+  });
+
   it('keeps the saved accounts on a normal log out', async () => {
     await logOut();
 
     expect(clearDrafts).toHaveBeenCalled();
+    expect(clearComposeDrafts).toHaveBeenCalled();
     expect(clearActiveAccountIdInStorage).toHaveBeenCalled();
     expect(collectStoredTokens).not.toHaveBeenCalled();
     expect(revokeTokens).not.toHaveBeenCalled();
@@ -127,6 +162,7 @@ describe('logOut', () => {
     expect(clearAllAccounts).not.toHaveBeenCalled();
     expect(resetCryptoKey).not.toHaveBeenCalled();
     expect(clearDrafts).not.toHaveBeenCalled();
+    expect(clearComposeDrafts).not.toHaveBeenCalled();
     expect(clearActiveAccountIdInStorage).not.toHaveBeenCalled();
     expect(window.location.href).toBe('/');
   });

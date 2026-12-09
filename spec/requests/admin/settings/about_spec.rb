@@ -24,6 +24,10 @@ RSpec.describe 'Admin Settings About' do
 
       get '/api/v2/instance'
       expect(response.parsed_body.dig(:configuration, :statuses, :max_characters)).to eq 1500
+      expect(response.parsed_body[:max_toot_chars]).to eq 1500
+
+      get '/api/v1/instance'
+      expect(response.parsed_body[:max_toot_chars]).to eq 1500
     end
 
     it 'refuses a limit out of range' do

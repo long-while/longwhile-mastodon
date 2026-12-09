@@ -14,6 +14,14 @@ RSpec.describe PlainTextFormatter do
       end
     end
 
+    context 'when a local status uses formatting markers' do
+      let(:status) { Fabricate.build(:status, text: "**굵게** [color:f00]빨강[/color]\n[center]가운데[/center]", uri: nil) }
+
+      it 'returns the words without the markers' do
+        expect(subject).to eq "굵게 빨강\n가운데"
+      end
+    end
+
     context 'when status is remote' do
       let(:remote_account) { Fabricate.build(:account, domain: 'remote.test', username: 'bob', url: 'https://remote.test/') }
 

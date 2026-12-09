@@ -26,6 +26,17 @@ class Api::Web::PushSubscriptionsController < Api::Web::BaseController
     head 200
   end
 
+  def destroy_current
+    subscription = active_session&.web_push_subscription
+
+    if subscription
+      active_session.update!(web_push_subscription: nil)
+      subscription.destroy!
+    end
+
+    head 200
+  end
+
   private
 
   def active_session
@@ -50,13 +61,8 @@ class Api::Web::PushSubscriptionsController < Api::Web::BaseController
   def default_subscription_data
     {
       policy: 'all',
-      alerts: Notification::TYPES.index_with { alerts_enabled },
+      alerts: Notification::TYPES.index_with { true },
     }.deep_stringify_keys
-  end
-
-  def alerts_enabled
-    # Mobile devices do not support regular notifications, so we enable push notifications by default
-    active_session.detection.device.mobile? || active_session.detection.device.tablet?
   end
 
   def update_session_with_subscription

@@ -53,6 +53,9 @@ Rails.application.routes.draw do
   get '/nodeinfo/2.0', to: 'well_known/node_info#show', as: :nodeinfo_schema
 
   get 'manifest', to: 'manifests#show', defaults: { format: 'json' }
+  get 'webapp-qr', to: 'webapp_qr_codes#show', as: :webapp_qr_code, format: false
+  get 'app-icons/:size.png', to: 'bundled_icons#app_icon', as: :bundled_app_icon, constraints: { size: /\d+/ }, format: false
+  get 'favicon.ico', to: 'bundled_icons#favicon', as: :bundled_favicon, format: false
   get 'intent', to: 'intents#show'
   get 'custom.css', to: 'custom_css#show'
   resources :custom_css, only: :show, path: :css
@@ -91,6 +94,7 @@ Rails.application.routes.draw do
   namespace :multi_accounts do
     resource :entry, only: [:show], controller: :entries
     resource :callback, only: [:show], controller: :callbacks
+    resource :return, only: [:show], controller: :returns
     post 'session/restore', to: 'sessions#restore'
   end
 
@@ -192,7 +196,7 @@ Rails.application.routes.draw do
   end
 
   get '/@:username_with_domain/(*any)', to: 'home#index', constraints: { username_with_domain: %r{([^/])+?} }, as: :account_with_domain, format: false
-  get '/settings', to: redirect('/settings/profile')
+  get '/settings', to: 'settings/overview#show', as: :settings
 
   draw(:settings)
 

@@ -8,6 +8,7 @@ import { Helmet } from 'react-helmet';
 import { useDispatch, useSelector } from 'react-redux';
 
 import CalendarClockIcon from '@/styles/bird-theme-svg/calendar-clock.svg?react';
+import { addColumn, moveColumn, removeColumn } from 'mastodon/actions/columns';
 import { openModal } from 'mastodon/actions/modal';
 import {
   deleteScheduledStatus,
@@ -65,7 +66,7 @@ DaySeparator.propTypes = {
   count: PropTypes.number.isRequired,
 };
 
-const ScheduledStatuses = ({ multiColumn }) => {
+const ScheduledStatuses = ({ columnId, multiColumn }) => {
   const intl = useIntl();
   const dispatch = useDispatch();
   const columnRef = useRef();
@@ -150,6 +151,20 @@ const ScheduledStatuses = ({ multiColumn }) => {
   const handleHeaderClick = useCallback(() => {
     columnRef.current?.scrollTop();
   }, []);
+
+  const pinned = !!columnId;
+
+  const handlePin = useCallback(() => {
+    if (columnId) {
+      dispatch(removeColumn(columnId));
+    } else {
+      dispatch(addColumn('SCHEDULED_STATUSES', {}));
+    }
+  }, [dispatch, columnId]);
+
+  const handleMove = useCallback((dir) => {
+    dispatch(moveColumn(columnId, dir));
+  }, [dispatch, columnId]);
 
   const handleLoadMore = useCallback(() => {
     dispatch(expandScheduledStatuses());
@@ -299,13 +314,16 @@ const ScheduledStatuses = ({ multiColumn }) => {
         iconComponent={CalendarClockIcon}
         title={intl.formatMessage(messages.title)}
         onClick={handleHeaderClick}
+        onPin={handlePin}
+        onMove={handleMove}
+        pinned={pinned}
         multiColumn={multiColumn}
         appendContent={headerContent}
       />
 
       <ScrollableList
-        scrollKey='scheduled_statuses'
-        trackScroll={!multiColumn}
+        scrollKey={`scheduled_statuses-${columnId ?? ''}`}
+        trackScroll={!pinned}
         bindToDocument={!multiColumn}
         isLoading={isLoading}
         showLoading={isLoading && items.size === 0}
@@ -325,6 +343,7 @@ const ScheduledStatuses = ({ multiColumn }) => {
 };
 
 ScheduledStatuses.propTypes = {
+  columnId: PropTypes.string,
   multiColumn: PropTypes.bool,
 };
 

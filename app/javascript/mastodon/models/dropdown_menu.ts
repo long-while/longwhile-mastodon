@@ -1,6 +1,14 @@
+import type { IconProp } from 'mastodon/components/icon';
+
+export interface MenuItemIcon {
+  id: string;
+  icon: IconProp;
+}
+
 interface BaseMenuItem {
   text: string;
   dangerous?: boolean;
+  icon?: MenuItemIcon;
 }
 
 export interface ActionMenuItem extends BaseMenuItem {
@@ -47,4 +55,31 @@ export const isExternalLinkItem = (
   }
 
   return 'href' in item;
+};
+
+export const hiddenSeparatorIndexes = (
+  items: readonly unknown[],
+): Set<number> => {
+  const hidden = new Set<number>();
+  let seenItem = false;
+  let pending: number | null = null;
+
+  for (let i = 0; i < items.length; i++) {
+    if (items[i] !== null) {
+      seenItem = true;
+      pending = null;
+      continue;
+    }
+
+    if (!seenItem || pending !== null) {
+      hidden.add(i);
+      continue;
+    }
+
+    pending = i;
+  }
+
+  if (pending !== null) hidden.add(pending);
+
+  return hidden;
 };

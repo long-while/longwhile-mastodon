@@ -2,6 +2,8 @@
 
 class REST::Admin::DmRoomSerializer < ActiveModel::Serializer
   class LastStatusSerializer < ActiveModel::Serializer
+    include FormattingHelper
+
     attributes :id, :created_at, :content, :spoiler_text, :media_attachments, :redacted
 
     has_one :account, serializer: REST::AccountSerializer
@@ -11,19 +13,21 @@ class REST::Admin::DmRoomSerializer < ActiveModel::Serializer
     end
 
     def content
-      ''
+      redacted ? '' : status_content_format(object)
     end
 
     def spoiler_text
-      ''
+      redacted ? '' : object.spoiler_text
     end
 
     def media_attachments
-      []
+      return [] if redacted
+
+      object.ordered_media_attachments.map { |media| { id: media.id.to_s, type: media.type } }
     end
 
     def redacted
-      true
+      !instance_options[:reveal_last_status]
     end
   end
 

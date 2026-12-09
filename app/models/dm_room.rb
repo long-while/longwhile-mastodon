@@ -488,6 +488,21 @@ class DmRoom < ApplicationRecord
     rows.to_h { |target_id, nickname| [target_id.to_s, nickname] }
   end
 
+  def category_id_for(account)
+    self.class.category_ids_for([self], account)[id]
+  end
+
+  def self.category_ids_for(rooms, account)
+    room_ids = Array(rooms).map(&:id)
+    return {} if room_ids.empty?
+
+    DmRoomMember
+      .where(account_id: account.id, dm_room_id: room_ids)
+      .where.not(dm_room_category_id: nil)
+      .pluck(:dm_room_id, :dm_room_category_id)
+      .to_h
+  end
+
   def set_nickname!(account, target, nickname)
     trimmed = nickname.to_s.strip
 

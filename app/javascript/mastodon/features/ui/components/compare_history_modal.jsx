@@ -8,9 +8,8 @@ import { connect } from 'react-redux';
 
 import escapeTextContentForBrowser from 'escape-html';
 
-import CloseIcon from '@/material-icons/400-24px/close.svg?react';
 import { closeModal } from 'mastodon/actions/modal';
-import { IconButton } from 'mastodon/components/icon_button';
+import { ModalShell } from 'mastodon/components/modal_shell';
 import InlineAccount from 'mastodon/components/inline_account';
 import MediaAttachments from 'mastodon/components/media_attachments';
 import { RelativeTimestamp } from 'mastodon/components/relative_timestamp';
@@ -64,11 +63,7 @@ class CompareHistoryModal extends PureComponent {
     );
 
     return (
-      <div className='modal-root__modal compare-history-modal'>
-        <div className='report-modal__target'>
-          <IconButton className='report-modal__close' icon='times' iconComponent={CloseIcon} onClick={onClose} size={20} />
-          {label}
-        </div>
+      <ModalShell className='compare-history-modal' onClose={onClose} title={label}>
 
         <div className='compare-history-modal__container'>
           <div className='status__content'>
@@ -102,7 +97,7 @@ class CompareHistoryModal extends PureComponent {
             <MediaAttachments status={currentVersion} lang={language} />
           </div>
         </div>
-      </div>
+      </ModalShell>
     );
   }
 

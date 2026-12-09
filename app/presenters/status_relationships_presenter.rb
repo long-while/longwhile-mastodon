@@ -4,7 +4,8 @@ class StatusRelationshipsPresenter
   PINNABLE_VISIBILITIES = %w(public unlisted private).freeze
 
   attr_reader :reblogs_map, :favourites_map, :mutes_map, :pins_map,
-              :bookmarks_map, :replies_map, :filters_map, :attributes_map
+              :bookmarks_map, :replies_map, :filters_map, :attributes_map,
+              :announcements_map
 
   def initialize(statuses, current_account_id = nil, **options)
     @current_account_id = current_account_id
@@ -23,6 +24,7 @@ class StatusRelationshipsPresenter
       @mutes_map       = {}
       @pins_map        = {}
       @attributes_map  = {}
+      @announcements_map = {}
     else
       @preloaded_account_relations = nil
 
@@ -39,6 +41,7 @@ class StatusRelationshipsPresenter
       @mutes_map       = Status.mutes_map(conversation_ids, current_account_id).merge(options[:mutes_map] || {})
       @pins_map        = Status.pins_map(pinnable_status_ids, current_account_id).merge(options[:pins_map] || {})
       @attributes_map  = options[:attributes_map] || {}
+      @announcements_map = build_announcements_map(pinnable_status_ids)
     end
   end
 
@@ -48,6 +51,12 @@ class StatusRelationshipsPresenter
   end
 
   private
+
+  def build_announcements_map(status_ids)
+    return {} if status_ids.empty?
+
+    Announcement.published.where(status_id: status_ids).pluck(:status_id).index_with(true)
+  end
 
   def build_filters_map(statuses, current_account_id)
     active_filters = CustomFilter.cached_filters_for(current_account_id)

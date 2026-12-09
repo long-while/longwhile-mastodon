@@ -108,6 +108,10 @@ class Notification < ApplicationRecord
       filterable: false,
       baseline: false,
     }.freeze,
+    announcement: {
+      filterable: false,
+      baseline: false,
+    }.freeze,
   }.freeze
 
   TYPES = PROPERTIES.keys.freeze
@@ -171,7 +175,24 @@ class Notification < ApplicationRecord
       quote&.status
     when :poll
       poll&.status
+    when :announcement
+      announcement_target_status
     end
+  end
+
+  attr_writer :announcement_visibility
+
+  def announcement_target_status
+    status = announcement_status
+    status if status && announcement_visibility.visible?(status)
+  end
+
+  def announcement_status
+    activity.is_a?(Announcement) ? activity.status : activity
+  end
+
+  def announcement_expects_status?
+    activity.is_a?(Status) || (activity.is_a?(Announcement) && activity.from_status?)
   end
 
   def target_collection
@@ -236,6 +257,8 @@ class Notification < ApplicationRecord
 
     def preload_cache_collection_target_statuses(notifications, &_block)
       notifications.group_by(&:type).each do |type, grouped_notifications|
+        next preload_announcement_targets(grouped_notifications) if type == :announcement
+
         associations = TARGET_STATUS_INCLUDES_BY_TYPE[type]
         next unless associations
 
@@ -266,12 +289,32 @@ class Notification < ApplicationRecord
           notification.poll.status = cached_status
         when :quote
           notification.quote.status = cached_status
+        when :announcement
+          if notification.activity.is_a?(Announcement)
+            notification.activity.status = cached_status
+          else
+            notification.activity = cached_status
+          end
         end
       end
 
       notifications
     end
   end
+
+  def self.preload_announcement_targets(notifications)
+    ActiveRecord::Associations::Preloader.new(records: notifications, associations: :activity).call
+    activities = notifications.filter_map(&:activity)
+    ActiveRecord::Associations::Preloader.new(records: activities.grep(Announcement), associations: { status: :account }).call
+    ActiveRecord::Associations::Preloader.new(records: activities.grep(Status), associations: :account).call
+
+    recipients = Account.where(id: notifications.map(&:account_id).uniq).index_by(&:id)
+    notifications.group_by(&:account_id).each do |account_id, owned|
+      visibility = Notification::AnnouncementVisibility.new(recipients[account_id], owned.map(&:announcement_status))
+      owned.each { |notification| notification.announcement_visibility = visibility }
+    end
+  end
+  private_class_method :preload_announcement_targets
 
   after_initialize :set_from_account
   before_validation :set_from_account
@@ -280,12 +323,18 @@ class Notification < ApplicationRecord
 
   private
 
+  def announcement_visibility
+    @announcement_visibility ||= Notification::AnnouncementVisibility.new(account, [announcement_status])
+  end
+
   def set_from_account
     return unless new_record?
 
     case activity_type
     when 'Status'
       self.from_account_id = type == :quoted_update ? activity&.quote&.quoted_account_id : activity&.account_id
+    when 'Announcement'
+      self.from_account_id = activity&.notification_from_account_id
     when 'Follow', 'Favourite', 'FollowRequest', 'Poll', 'Report', 'Quote', 'Collection'
       self.from_account_id = activity&.account_id
     when 'CollectionItem'

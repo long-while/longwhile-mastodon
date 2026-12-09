@@ -7,6 +7,7 @@ import { toggleStatusBookmark } from 'mastodon/actions/bookmark_toggle';
 import { hideDmMessage } from 'mastodon/actions/dm_rooms';
 import { openModal } from 'mastodon/actions/modal';
 import { Dropdown } from 'mastodon/components/dropdown_menu';
+import { MENU_ICONS } from 'mastodon/components/menu_icons';
 import type { MenuItem } from 'mastodon/models/dropdown_menu';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
 import { unescapeHTML } from 'mastodon/utils/html';
@@ -173,10 +174,12 @@ export const MessageMenu: React.FC<Props> = ({
               bookmarked ? messages.unbookmark : messages.bookmark,
             ),
             action: handleBookmark,
+            icon: bookmarked ? MENU_ICONS.unbookmark : MENU_ICONS.bookmark,
           },
           {
             text: intl.formatMessage(messages.bookmarkFolders),
             action: handleBookmarkFolders,
+            icon: MENU_ICONS.addToFolder,
           },
         ]
       : [];
@@ -186,6 +189,7 @@ export const MessageMenu: React.FC<Props> = ({
         menu.push({
           text: intl.formatMessage(messages.edit),
           action: handleEdit,
+          icon: MENU_ICONS.edit,
         });
       }
 
@@ -196,6 +200,7 @@ export const MessageMenu: React.FC<Props> = ({
           text: intl.formatMessage(messages.deleteForMe),
           action: handleDeleteForMe,
           dangerous: true,
+          icon: MENU_ICONS.hideForMe,
         });
       }
 
@@ -203,6 +208,7 @@ export const MessageMenu: React.FC<Props> = ({
         text: intl.formatMessage(messages.deleteForEveryone),
         action: handleDeleteForEveryone,
         dangerous: true,
+        icon: MENU_ICONS.delete,
       });
 
       if (onRedraft) {
@@ -210,6 +216,7 @@ export const MessageMenu: React.FC<Props> = ({
           text: intl.formatMessage(messages.redraft),
           action: handleRedraft,
           dangerous: true,
+          icon: MENU_ICONS.redraft,
         });
       }
     } else {
@@ -217,6 +224,7 @@ export const MessageMenu: React.FC<Props> = ({
         menu.push({
           text: intl.formatMessage(messages.copy),
           action: handleCopy,
+          icon: MENU_ICONS.copy,
         });
       }
 
@@ -227,6 +235,7 @@ export const MessageMenu: React.FC<Props> = ({
           text: intl.formatMessage(messages.deleteForMe),
           action: handleDeleteForMe,
           dangerous: true,
+          icon: MENU_ICONS.hideForMe,
         });
       }
     }

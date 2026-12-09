@@ -11,6 +11,7 @@ import { openModal } from 'mastodon/actions/modal';
 import type { ApiDmRoomJSON } from 'mastodon/api_types/dm_rooms';
 import { Dropdown } from 'mastodon/components/dropdown_menu';
 import { Icon } from 'mastodon/components/icon';
+import { MENU_ICONS } from 'mastodon/components/menu_icons';
 import type { MenuItem } from 'mastodon/models/dropdown_menu';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
 
@@ -37,6 +38,10 @@ const messages = defineMessages({
   titlePlaceholder: {
     id: 'messages.title.placeholder',
     defaultMessage: 'Conversation title',
+  },
+  setCategory: {
+    id: 'messages.categories.set',
+    defaultMessage: 'Set category',
   },
 });
 
@@ -75,8 +80,14 @@ export const RoomHeader: React.FC<Props> = ({ room, onLeave }) => {
   const handleOpenMembers = useCallback(() => {
     if (!roomId) return;
 
+    dispatch(openModal({ modalType: 'DM_MEMBERS', modalProps: { roomId } }));
+  }, [dispatch, roomId]);
+
+  const handleOpenCategory = useCallback(() => {
+    if (!roomId) return;
+
     dispatch(
-      openModal({ modalType: 'DM_MEMBERS', modalProps: { roomId } }),
+      openModal({ modalType: 'DM_CATEGORY_PICKER', modalProps: { roomId } }),
     );
   }, [dispatch, roomId]);
 
@@ -136,7 +147,9 @@ export const RoomHeader: React.FC<Props> = ({ room, onLeave }) => {
 
   const title =
     room?.title ??
-    room?.accounts.map((entry) => entry.display_name || entry.username).join(', ');
+    room?.accounts
+      .map((entry) => entry.display_name || entry.username)
+      .join(', ');
 
   const items = useMemo(() => {
     const menu: MenuItem[] = [];
@@ -145,6 +158,7 @@ export const RoomHeader: React.FC<Props> = ({ room, onLeave }) => {
       menu.push({
         text: intl.formatMessage(messages.viewProfile),
         to: `/@${account.acct}`,
+        icon: MENU_ICONS.viewProfile,
       });
       menu.push(null);
     }
@@ -153,6 +167,7 @@ export const RoomHeader: React.FC<Props> = ({ room, onLeave }) => {
       menu.push({
         text: intl.formatMessage(messages.members),
         action: handleOpenMembers,
+        icon: MENU_ICONS.members,
       });
       menu.push(null);
     }
@@ -161,6 +176,16 @@ export const RoomHeader: React.FC<Props> = ({ room, onLeave }) => {
       menu.push({
         text: intl.formatMessage(messages.editTitle),
         action: handleStartEdit,
+        icon: MENU_ICONS.edit,
+      });
+      menu.push(null);
+    }
+
+    if (roomId) {
+      menu.push({
+        text: intl.formatMessage(messages.setCategory),
+        action: handleOpenCategory,
+        icon: MENU_ICONS.folder,
       });
       menu.push(null);
     }
@@ -169,12 +194,14 @@ export const RoomHeader: React.FC<Props> = ({ room, onLeave }) => {
       text: intl.formatMessage(messages.leave),
       action: handleLeave,
       dangerous: true,
+      icon: MENU_ICONS.leave,
     });
 
     return menu;
   }, [
     account,
     handleLeave,
+    handleOpenCategory,
     handleOpenMembers,
     handleStartEdit,
     intl,

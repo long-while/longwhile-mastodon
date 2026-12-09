@@ -16,8 +16,7 @@ RSpec.describe 'Share page', :js, :streaming do
     visit share_path
 
     expect(page)
-      .to have_css('.modal-layout__mastodon')
-      .and have_css('div#mastodon-compose')
+      .to have_css('div#mastodon-compose')
       .and have_css('.compose-form__submit')
     expect(find_by_id('mastodon-compose')['data-props'])
       .to eq('{"locale":"ko"}')

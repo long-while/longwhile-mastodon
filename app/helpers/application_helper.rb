@@ -127,8 +127,17 @@ module ApplicationHelper
     )
   end
 
-  def emptyphaunt
-    inline_svg_tag 'elephant_ui.svg'
+  def tabler_icon(icon, attributes = {})
+    safe_join(
+      [
+        inline_svg_tag(
+          "tabler/#{icon}.svg",
+          class: ['icon', 'tabler-icon', "tabler-#{icon}"].concat(attributes[:class].to_s.split),
+          aria_hidden: true
+        ),
+        ' ',
+      ]
+    )
   end
 
   def check_icon
@@ -262,10 +271,6 @@ module ApplicationHelper
 
   def prerender_custom_emojis(html, custom_emojis, other_options = {})
     EmojiFormatter.new(html, custom_emojis, other_options.merge(animate: prefers_autoplay?)).to_s
-  end
-
-  def mascot_url
-    full_asset_url(instance_presenter.mascot&.file&.url || frontend_asset_path('images/elephant_ui_plane.svg'))
   end
 
   def copyable_input(options = {})

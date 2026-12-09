@@ -1,9 +1,14 @@
 - content_for :page_title do
-  = t 'login_activities.title'
+  = t('settings.login_devices')
 
-%p= t('login_activities.description_html')
+%h2= t('sessions.title')
+%p.muted-hint= t('sessions.explanation')
 
-%hr.spacer/
+%ul.device-list
+  = render partial: 'session', collection: @sessions
+
+%h2= t('login_activities.title')
+%p.muted-hint= t('login_activities.description_html')
 
 - if @login_activities.empty?
   .muted-hint.center-text

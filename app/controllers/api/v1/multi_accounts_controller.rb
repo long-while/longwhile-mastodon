@@ -21,6 +21,12 @@ class Api::V1::MultiAccountsController < Api::BaseController
 
     payload_params = params.require(:payload).permit(:state, :nonce, :authorization_code, :code_verifier)
 
+    if payload_params[:authorization_code].blank? &&
+       MultiAccounts::StateStore.callback_pending?(payload_params[:state], payload_params[:nonce])
+      render json: { error: '계정 추가가 아직 끝나지 않았습니다.', code: 'multi_account_callback_pending' }, status: 409
+      return
+    end
+
     state_data = MultiAccounts::StateStore.consume!(
       payload_params[:state],
       payload_params[:nonce]
@@ -36,7 +42,15 @@ class Api::V1::MultiAccountsController < Api::BaseController
     end
 
     client = Doorkeeper::OAuth::Client.new(application)
-    grant = Doorkeeper.config.access_grant_model.by_token(payload_params[:authorization_code])
+    authorization_code = payload_params[:authorization_code].presence || state_data[:callback_code]
+
+    if payload_params[:authorization_code].blank? &&
+       !MultiAccounts::CallbackGrant.issued_to?(authorization_code, warden.user(:user))
+      render json: { error: '인증 코드를 찾을 수 없거나 이미 사용되었습니다.' }, status: 401
+      return
+    end
+
+    grant = authorization_code.present? ? Doorkeeper.config.access_grant_model.by_token(authorization_code) : nil
 
     unless grant
       render json: { error: '인증 코드를 찾을 수 없거나 이미 사용되었습니다.' }, status: 401

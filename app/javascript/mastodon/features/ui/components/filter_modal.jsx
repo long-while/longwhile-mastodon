@@ -1,20 +1,15 @@
 import PropTypes from 'prop-types';
 
-import { defineMessages, FormattedMessage, injectIntl } from 'react-intl';
+import { FormattedMessage, injectIntl } from 'react-intl';
 
 import ImmutablePureComponent from 'react-immutable-pure-component';
 import { connect } from 'react-redux';
 
-import CloseIcon from '@/material-icons/400-24px/close.svg?react';
 import { fetchFilters, createFilter, createFilterStatus } from 'mastodon/actions/filters';
 import { fetchStatus } from 'mastodon/actions/statuses';
-import { IconButton } from 'mastodon/components/icon_button';
+import { ModalShell } from 'mastodon/components/modal_shell';
 import AddedToFilter from 'mastodon/features/filters/added_to_filter';
 import SelectFilter from 'mastodon/features/filters/select_filter';
-
-const messages = defineMessages({
-  close: { id: 'lightbox.close', defaultMessage: 'Close' },
-});
 
 class FilterModal extends ImmutablePureComponent {
 
@@ -81,7 +76,6 @@ class FilterModal extends ImmutablePureComponent {
 
   render () {
     const {
-      intl,
       statusId,
       contextType,
       onClose,
@@ -119,16 +113,15 @@ class FilterModal extends ImmutablePureComponent {
     }
 
     return (
-      <div className='modal-root__modal report-dialog-modal'>
-        <div className='report-modal__target'>
-          <IconButton className='report-modal__close' title={intl.formatMessage(messages.close)} icon='times' iconComponent={CloseIcon} onClick={onClose} size={20} />
-          <FormattedMessage id='filter_modal.title.status' defaultMessage='Filter a post' />
-        </div>
-
+      <ModalShell
+        className='report-dialog-modal'
+        onClose={onClose}
+        title={<FormattedMessage id='filter_modal.title.status' defaultMessage='Filter a post' />}
+      >
         <div className='report-dialog-modal__container'>
           {stepComponent}
         </div>
-      </div>
+      </ModalShell>
     );
   }
 

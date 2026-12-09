@@ -22,6 +22,11 @@ import { changeUploadCompose } from 'mastodon/actions/compose_typed';
 import { Button } from 'mastodon/components/button';
 import { GIFV } from 'mastodon/components/gifv';
 import { LoadingIndicator } from 'mastodon/components/loading_indicator';
+import {
+  ModalButton,
+  ModalFooter,
+  ModalShell,
+} from 'mastodon/components/modal_shell';
 import { Skeleton } from 'mastodon/components/skeleton';
 import { Audio } from 'mastodon/features/audio';
 import { CharacterCounter } from 'mastodon/features/compose/components/character_counter';
@@ -396,110 +401,106 @@ export const AltTextModal = forwardRef<ModalRef, Props & Partial<RestoreProps>>(
     );
 
     return (
-      <div className='modal-root__modal dialog-modal'>
-        <div className='dialog-modal__header'>
-          <Button onClick={handleSubmit} disabled={!valid}>
-            {isSaving ? (
-              <LoadingIndicator />
-            ) : (
+      <ModalShell
+        className='alt-text-modal'
+        flush
+        onClose={onClose}
+        title={
+          <FormattedMessage
+            id='alt_text_modal.add_alt_text'
+            defaultMessage='Add alt text'
+          />
+        }
+        footer={
+          <ModalFooter>
+            <ModalButton onClick={handleSubmit} disabled={!valid}>
+              {isSaving ? (
+                <LoadingIndicator />
+              ) : (
+                <FormattedMessage
+                  id='alt_text_modal.done'
+                  defaultMessage='Done'
+                />
+              )}
+            </ModalButton>
+          </ModalFooter>
+        }
+      >
+        <div className='dialog-modal__content__preview'>
+          <Preview
+            mediaId={mediaId}
+            position={position}
+            onPositionChange={handlePositionChange}
+          />
+
+          {(type === 'audio' || type === 'video') && (
+            <UploadButton
+              onSelectFile={handleThumbnailChange}
+              mimeTypes='image/jpeg,image/png,image/gif,image/heic,image/heif,image/webp,image/avif'
+            >
               <FormattedMessage
-                id='alt_text_modal.done'
-                defaultMessage='Done'
+                id='alt_text_modal.change_thumbnail'
+                defaultMessage='Change thumbnail'
               />
-            )}
-          </Button>
-
-          <span className='dialog-modal__header__title'>
-            <FormattedMessage
-              id='alt_text_modal.add_alt_text'
-              defaultMessage='Add alt text'
-            />
-          </span>
-
-          <Button secondary onClick={onClose}>
-            <FormattedMessage
-              id='alt_text_modal.cancel'
-              defaultMessage='Cancel'
-            />
-          </Button>
+            </UploadButton>
+          )}
         </div>
 
-        <div className='dialog-modal__content'>
-          <div className='dialog-modal__content__preview'>
-            <Preview
-              mediaId={mediaId}
-              position={position}
-              onPositionChange={handlePositionChange}
-            />
+        <form
+          className='dialog-modal__content__form simple_form'
+          onSubmit={handleSubmit}
+        >
+          <div className='input'>
+            <div className='label_input'>
+              <Textarea
+                id='description'
+                value={isDetecting ? ' ' : description}
+                onChange={handleDescriptionChange}
+                onKeyUp={handleKeyUp}
+                lang={lang}
+                placeholder={intl.formatMessage(
+                  type === 'audio'
+                    ? messages.placeholderHearing
+                    : messages.placeholderVisual,
+                )}
+                minRows={3}
+                disabled={isDetecting}
+              />
 
-            {(type === 'audio' || type === 'video') && (
-              <UploadButton
-                onSelectFile={handleThumbnailChange}
-                mimeTypes='image/jpeg,image/png,image/gif,image/heic,image/heif,image/webp,image/avif'
+              {isDetecting && (
+                <div className='label_input__loading-indicator'>
+                  <Skeleton width='100%' />
+                  <Skeleton width='100%' />
+                  <Skeleton width='61%' />
+                </div>
+              )}
+            </div>
+
+            <div className='input__toolbar'>
+              <CharacterCounter
+                measure={length}
+                max={MAX_LENGTH}
+                text={isDetecting ? '' : description}
+              />
+
+              <div className='spacer' />
+
+              <button
+                className='link-button'
+                onClick={handleDetectClick}
+                disabled={type !== 'image' || isDetecting}
               >
                 <FormattedMessage
-                  id='alt_text_modal.change_thumbnail'
-                  defaultMessage='Change thumbnail'
+                  id='alt_text_modal.add_text_from_image'
+                  defaultMessage='Add text from image'
                 />
-              </UploadButton>
-            )}
-          </div>
+              </button>
 
-          <form
-            className='dialog-modal__content__form simple_form'
-            onSubmit={handleSubmit}
-          >
-            <div className='input'>
-              <div className='label_input'>
-                <Textarea
-                  id='description'
-                  value={isDetecting ? ' ' : description}
-                  onChange={handleDescriptionChange}
-                  onKeyUp={handleKeyUp}
-                  lang={lang}
-                  placeholder={intl.formatMessage(
-                    type === 'audio'
-                      ? messages.placeholderHearing
-                      : messages.placeholderVisual,
-                  )}
-                  minRows={3}
-                  disabled={isDetecting}
-                />
-
-                {isDetecting && (
-                  <div className='label_input__loading-indicator'>
-                    <Skeleton width='100%' />
-                    <Skeleton width='100%' />
-                    <Skeleton width='61%' />
-                  </div>
-                )}
-              </div>
-
-              <div className='input__toolbar'>
-                <CharacterCounter
-                  max={MAX_LENGTH}
-                  text={isDetecting ? '' : description}
-                />
-
-                <div className='spacer' />
-
-                <button
-                  className='link-button'
-                  onClick={handleDetectClick}
-                  disabled={type !== 'image' || isDetecting}
-                >
-                  <FormattedMessage
-                    id='alt_text_modal.add_text_from_image'
-                    defaultMessage='Add text from image'
-                  />
-                </button>
-
-                <InfoButton />
-              </div>
+              <InfoButton />
             </div>
-          </form>
-        </div>
-      </div>
+          </div>
+        </form>
+      </ModalShell>
     );
   },
 );

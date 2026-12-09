@@ -11,8 +11,16 @@ class Themes
     light: '#ffffff',
   }.freeze
 
+  BACKGROUND_COLORS = {}.freeze
+
   def initialize
     @conf = YAML.load_file(Rails.root.join('config', 'themes.yml'))
+  end
+
+  def self.color_for(name)
+    BACKGROUND_COLORS.fetch(name.to_s) do
+      name.to_s.end_with?('-light') ? THEME_COLORS[:light] : THEME_COLORS[:dark]
+    end
   end
 
   def names

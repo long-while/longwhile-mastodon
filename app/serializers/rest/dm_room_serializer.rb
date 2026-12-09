@@ -3,7 +3,7 @@
 class REST::DmRoomSerializer < ActiveModel::Serializer
   attributes :id, :unread_count, :root_status_id, :last_read_status_id,
              :is_group, :is_local, :title, :participant_read_states,
-             :creator_id, :nicknames
+             :creator_id, :nicknames, :category_id
 
   has_many :other_accounts, key: :accounts, serializer: REST::AccountSerializer
   has_one :last_status, serializer: REST::StatusSerializer
@@ -57,6 +57,13 @@ class REST::DmRoomSerializer < ActiveModel::Serializer
 
   def nicknames
     object.nicknames_for(current_account)
+  end
+
+  def category_id
+    ids = instance_options[:category_ids]
+    value = ids ? ids[object.id] : object.category_id_for(current_account)
+
+    value&.to_s
   end
 
   private

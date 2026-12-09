@@ -33,7 +33,12 @@ class Api::V2::NotificationsController < Api::BaseController
         'app.notification_grouping.expand_accounts_param' => expand_accounts_param
       )
 
-      render json: @presenter, serializer: REST::DedupNotificationGroupSerializer, relationships: @relationships, expand_accounts: expand_accounts_param, supported_notification_types: params[:supported_types]
+      render json: @presenter,
+             serializer: REST::DedupNotificationGroupSerializer,
+             relationships: @relationships,
+             expand_accounts: expand_accounts_param,
+             supported_notification_types: params[:supported_types],
+             queue_dismissed_status_ids: queue_dismissed_status_ids(@grouped_notifications)
     end
   end
 
@@ -47,8 +52,12 @@ class Api::V2::NotificationsController < Api::BaseController
 
   def show
     @notification = current_account.notifications.without_unavailable.by_group_key(params[:group_key]).take!
-    presenter = GroupedNotificationsPresenter.new(NotificationGroup.from_notifications([@notification]))
-    render json: presenter, serializer: REST::DedupNotificationGroupSerializer, supported_notification_types: params[:supported_types]
+    groups = NotificationGroup.from_notifications([@notification])
+    presenter = GroupedNotificationsPresenter.new(groups)
+    render json: presenter,
+           serializer: REST::DedupNotificationGroupSerializer,
+           supported_notification_types: params[:supported_types],
+           queue_dismissed_status_ids: queue_dismissed_status_ids(groups)
   end
 
   def clear
@@ -62,6 +71,11 @@ class Api::V2::NotificationsController < Api::BaseController
   end
 
   private
+
+  def queue_dismissed_status_ids(groups)
+    status_ids = groups.filter_map { |group| group.target_status&.id if group.type == :mention }
+    MentionQueueDismissal.dismissed_status_ids(current_account, status_ids)
+  end
 
   def load_notifications
     MastodonOTELTracer.in_span('Api::V2::NotificationsController#load_notifications') do

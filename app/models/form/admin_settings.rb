@@ -9,6 +9,7 @@ class Form::AdminSettings
     site_contact_username
     site_contact_email
     site_title
+    site_short_title
     site_short_description
     site_extended_description
     site_terms
@@ -101,6 +102,7 @@ class Form::AdminSettings
   UPLOAD_MIME_TYPES = %w(image/jpeg image/png image/gif image/webp).freeze
 
   DESCRIPTION_LIMIT = 200
+  SHORT_TITLE_LIMIT = 12
   DOMAIN_BLOCK_AUDIENCES = %w(disabled users all).freeze
   REGISTRATION_MODES = %w(open approved none).freeze
   FEED_ACCESS_MODES = %w(public authenticated disabled).freeze
@@ -110,7 +112,7 @@ class Form::AdminSettings
   attr_accessor(*KEYS)
 
   validates :registrations_mode, inclusion: { in: REGISTRATION_MODES }, if: -> { defined?(@registrations_mode) }
-  validates :site_contact_email, :site_contact_username, presence: true, if: -> { defined?(@site_contact_username) || defined?(@site_contact_email) }
+  validates :site_contact_username, presence: true, if: -> { defined?(@site_contact_username) || defined?(@site_contact_email) }
   validates :site_contact_username, existing_username: true, if: -> { defined?(@site_contact_username) }
   validates :bootstrap_timeline_accounts, existing_username: { multiple: true }, if: -> { defined?(@bootstrap_timeline_accounts) }
   validates :show_domain_blocks, inclusion: { in: DOMAIN_BLOCK_AUDIENCES }, if: -> { defined?(@show_domain_blocks) }
@@ -124,6 +126,7 @@ class Form::AdminSettings
   validates :status_length_limit,
             numericality: { only_integer: true, in: StatusLengthValidator::MIN_LIMIT..StatusLengthValidator::MAX_LIMIT },
             if: -> { defined?(@status_length_limit) }
+  validates :site_short_title, length: { maximum: SHORT_TITLE_LIMIT }, if: -> { defined?(@site_short_title) }
   validates :site_short_description, length: { maximum: DESCRIPTION_LIMIT }, if: -> { defined?(@site_short_description) }
   validates :thumbnail_description, length: { maximum: DESCRIPTION_LIMIT }, if: -> { defined?(@thumbnail_description) }
   validates :status_page_url, url: true, allow_blank: true

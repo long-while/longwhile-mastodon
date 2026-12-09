@@ -772,6 +772,72 @@ RSpec.describe TextFormatter do
       end
     end
 
+    {
+      '**굵게 안에 *기울임* 섞기**' => '<p><strong>굵게 안에 <em>기울임</em> 섞기</strong></p>',
+      '*기울임 안에 **굵게** 섞기*' => '<p><em>기울임 안에 <strong>굵게</strong> 섞기</em></p>',
+      '***굵고 기울임***' => '<p><strong><em>굵고 기울임</em></strong></p>',
+      '**굵게** 와 *기울임* 이웃' => '<p><strong>굵게</strong> 와 <em>기울임</em> 이웃</p>',
+      '[color:f00]**굵게 *기울임* 섞기**[/color]' => '<p><span style="color: #f00;"><strong>굵게 <em>기울임</em> 섞기</strong></span></p>',
+      '**[color:f00]굵게 *기울임*[/color]**' => '<p><strong><span style="color: #f00;">굵게 <em>기울임</em></span></strong></p>',
+      '[u]*기울임 **굵게** 끝*[/u]' => '<p><u><em>기울임 <strong>굵게</strong> 끝</em></u></p>',
+      '**[u]굵게 *기울임*[/u]**' => '<p><strong><u>굵게 <em>기울임</em></u></strong></p>',
+      '**굵게 *기울임***' => '<p><strong>굵게 <em>기울임</em></strong></p>',
+      '***기울임* 굵게**' => '<p><strong><em>기울임</em> 굵게</strong></p>',
+      '**굵게 *기울임*를 섞기**' => '<p><strong>굵게 <em>기울임</em>를 섞기</strong></p>',
+    }.each do |source, html|
+      context "when given #{source}" do
+        let(:text) { source }
+
+        it 'nests the emphasis' do
+          expect(subject).to eq html
+        end
+      end
+    end
+
+    [
+      '2*3*4',
+      '2**3**4',
+      'a ** b',
+      '*',
+      '**',
+      '*_*',
+      '*^^* 와 *_*',
+      '**굵게* 기울임',
+    ].each do |source|
+      context "when given the stray asterisks #{source}" do
+        let(:text) { source }
+
+        it 'leaves them literal' do
+          expect(subject).to eq "<p>#{source}</p>"
+        end
+      end
+    end
+
+    context 'when stray asterisks sit next to a real emphasis' do
+      let(:text) { '*_* 그리고 **굵게** 2*3*4' }
+
+      it 'renders only the real one' do
+        expect(subject).to eq '<p>*_* 그리고 <strong>굵게</strong> 2*3*4</p>'
+      end
+    end
+
+    context 'when a bold spans a mention' do
+      let(:preloaded_accounts) { [Fabricate(:account, username: 'alice')] }
+      let(:text) { '**안녕 @alice 님 *반가워***' }
+
+      it 'keeps the mention inside the emphasis' do
+        expect(subject).to match %r{<strong>안녕 <span class="h-card"[^>]*><a [^>]*class="u-url mention">@<span>alice</span></a></span> 님 <em>반가워</em></strong>}
+      end
+    end
+
+    context 'when a bold spans a link' do
+      let(:text) { '**보기 https://example.com/ 끝**' }
+
+      it 'keeps the link inside the emphasis' do
+        expect(subject).to match %r{\A<p><strong>보기 <a href="https://example.com/"[^>]*>.*</a> 끝</strong></p>\z}
+      end
+    end
+
     context 'when given the attribution keyword' do
       let(:text) { '한참 커미션 https://example.com/한참 커미션' }
 

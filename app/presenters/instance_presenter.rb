@@ -42,6 +42,10 @@ class InstancePresenter < ActiveModelSerializers::Model
     Setting.site_title
   end
 
+  def short_title
+    Setting.site_short_title.presence || title
+  end
+
   def languages
     [I18n.default_locale]
   end

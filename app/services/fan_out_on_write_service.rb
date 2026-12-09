@@ -136,7 +136,7 @@ class FanOutOnWriteService < BaseService
   end
 
   def announcement_broadcast?
-    @status.unlisted_visibility? && @account.announcement_account?
+    @status.announcement_account_post?
   end
 
   def deliver_to_hashtag_followers!

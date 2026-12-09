@@ -12,7 +12,7 @@
     = f.input :sign_in_token_attempt,
               wrapper: :with_label,
               label: t('simple_form.labels.defaults.sign_in_token_attempt'),
-              input_html: { 'aria-label' => t('simple_form.labels.defaults.sign_in_token_attempt'), :autocomplete => 'off' },
+              input_html: { 'aria-label' => t('simple_form.labels.defaults.sign_in_token_attempt'), :autocomplete => 'one-time-code', :autocapitalize => 'none', :autocorrect => 'off', :spellcheck => 'false' },
               required: true,
               autofocus: true
 
@@ -22,3 +22,5 @@
 
   - if Setting.site_contact_email.present?
     %p.hint.subtle-hint= t('users.generic_access_help_html', email: mail_to(Setting.site_contact_email, nil))
+
+= render 'auth/shared/multi_account_cancel'

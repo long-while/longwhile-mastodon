@@ -9,12 +9,12 @@ RSpec.describe 'Settings Sessions' do
   before { sign_in(user) }
 
   describe 'deleting a session' do
-    it 'deletes listed session activation from the auth page' do
-      visit edit_user_registration_path
+    it 'deletes listed session activation from the sign-in history page' do
+      visit settings_login_activities_path
       expect(page)
-        .to have_title(I18n.t('settings.account_settings'))
+        .to have_title(I18n.t('settings.login_devices'))
 
-      expect { click_on(I18n.t('sessions.revoke')) }
+      expect { within('.device-list') { click_on(I18n.t('sessions.revoke')) } }
         .to change(SessionActivation, :count).by(-1)
       expect { session_activation.reload }
         .to raise_error(ActiveRecord::RecordNotFound)

@@ -12,13 +12,11 @@ import classNames from 'classnames';
 import { Link } from 'react-router-dom';
 
 import AlternateEmailIcon from '@/material-icons/400-24px/mail.svg?react';
-import { AnimatedNumber } from 'mastodon/components/animated_number';
 import { Avatar } from 'mastodon/components/avatar';
 import { ContentWarning } from 'mastodon/components/content_warning';
 import { DisplayName } from 'mastodon/components/display_name';
 import { EditedTimestamp } from 'mastodon/components/edited_timestamp';
 import { FilterWarning } from 'mastodon/components/filter_warning';
-import { FormattedDateWrapper } from 'mastodon/components/formatted_date';
 import type { StatusLike } from 'mastodon/components/hashtag_bar';
 import { getHashtagBarForStatus } from 'mastodon/components/hashtag_bar';
 import { Icon } from 'mastodon/components/icon';
@@ -31,6 +29,8 @@ import scheduleIdleTask from 'mastodon/features/ui/util/schedule_idle_task';
 import { Video } from 'mastodon/features/video';
 
 import Card from './card';
+import { DetailedStatusDateTime } from './detailed_status_datetime';
+import { InAppPermalink } from './in_app_permalink';
 
 interface VideoModalOptions {
   startTime: number;
@@ -121,8 +121,6 @@ export const DetailedStatus: React.FC<{
   }
 
   let media;
-  let applicationLink;
-  let reblogLink;
   let attachmentAspectRatio;
 
   if (properStatus.get('media_attachments').getIn([0, 'type']) === 'video') {
@@ -233,58 +231,6 @@ export const DetailedStatus: React.FC<{
     );
   }
 
-  if (status.get('application')) {
-    applicationLink = (
-      <>
-        ·
-        <a
-          className='detailed-status__application'
-          href={status.getIn(['application', 'website'])}
-          target='_blank'
-          rel='noopener noreferrer'
-        >
-          {status.getIn(['application', 'name'])}
-        </a>
-      </>
-    );
-  }
-
-  if (['direct', 'limited'].includes(status.get('visibility') as string)) {
-    reblogLink = '';
-  } else {
-    reblogLink = (
-      <Link
-        to={`/@${status.getIn(['account', 'acct'])}/${status.get('id')}/reblogs`}
-        className='detailed-status__link'
-      >
-        <span className='detailed-status__reblogs'>
-          <AnimatedNumber value={status.get('reblogs_count')} />
-        </span>
-        <FormattedMessage
-          id='status.reblogs'
-          defaultMessage='{count, plural, one {boost} other {boosts}}'
-          values={{ count: status.get('reblogs_count') }}
-        />
-      </Link>
-    );
-  }
-
-  const favouriteLink = (
-    <Link
-      to={`/@${status.getIn(['account', 'acct'])}/${status.get('id')}/favourites`}
-      className='detailed-status__link'
-    >
-      <span className='detailed-status__favorites'>
-        <AnimatedNumber value={status.get('favourites_count')} />
-      </span>
-      <FormattedMessage
-        id='status.favourites'
-        defaultMessage='{count, plural, one {favorite} other {favorites}}'
-        values={{ count: status.get('favourites_count') }}
-      />
-    </Link>
-  );
-
   const { statusContentProps, hashtagBar } = getHashtagBarForStatus(
     status as StatusLike,
   );
@@ -294,6 +240,13 @@ export const DetailedStatus: React.FC<{
   const expanded =
     (!matchedFilters || showDespiteFilter) &&
     (!status.get('hidden') || status.get('spoiler_text').length === 0);
+
+  const permalink = `/@${status.getIn(['account', 'acct']) as string}/${status.get('id') as string}`;
+  const datetime = (
+    <DetailedStatusDateTime
+      value={new Date(status.get('created_at') as string)}
+    />
+  );
 
   return (
     <div style={outerStyle}>
@@ -371,23 +324,12 @@ export const DetailedStatus: React.FC<{
 
         <div className='detailed-status__meta'>
           <div className='detailed-status__meta__line'>
-            <a
+            <InAppPermalink
               className='detailed-status__datetime'
-              href={`/@${status.getIn(['account', 'acct'])}/${status.get('id')}`}
-              target='_blank'
-              rel='noopener noreferrer'
+              to={permalink}
             >
-              <FormattedDateWrapper
-                value={new Date(status.get('created_at') as string)}
-                year='numeric'
-                month='short'
-                day='2-digit'
-                hour='2-digit'
-                minute='2-digit'
-              />
-            </a>
-
-            {applicationLink}
+              {datetime}
+            </InAppPermalink>
           </div>
 
           {status.get('edited_at') && (
@@ -398,12 +340,6 @@ export const DetailedStatus: React.FC<{
               />
             </div>
           )}
-
-          <div className='detailed-status__meta__line'>
-            {reblogLink}
-            {reblogLink && <>·</>}
-            {favouriteLink}
-          </div>
         </div>
       </div>
     </div>

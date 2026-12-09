@@ -30,16 +30,22 @@ RSpec.describe Admin::Settings::UploadsHelper do
     end
   end
 
+  describe '#site_upload_default_url' do
+    it 'shows the app icon the server derives from the bundled source' do
+      expect(helper.site_upload_default_url(:app_icon)).to eq "/app-icons/180.png?v=#{BundledIcons.app_icon_version}"
+    end
+  end
+
   describe '#site_upload_default_asset' do
     it 'points at the bundled image currently in use' do
-      expect(helper.site_upload_default_asset(:favicon)).to eq 'icons/favicon-48x48.png'
-      expect(helper.site_upload_default_asset(:wordmark_light)).to eq 'images/logos/wordmark_light.png'
+      expect(helper.site_upload_default_asset(:favicon)).to eq 'images/favicon.png'
+      expect(helper.site_upload_default_asset(:wordmark_light)).to eq 'images/logos/logo_light.png'
     end
 
     it 'uses the bundled logo for every theme' do
       Setting.theme = 'mastodon-bird-ui-dark'
 
-      expect(helper.site_upload_default_asset(:wordmark_dark)).to eq 'images/logos/wordmark_dark.png'
+      expect(helper.site_upload_default_asset(:wordmark_dark)).to eq 'images/logos/logo_dark.png'
     end
   end
 end

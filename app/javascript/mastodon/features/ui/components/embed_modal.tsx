@@ -4,8 +4,8 @@ import { FormattedMessage } from 'react-intl';
 
 import { showAlertForError } from 'mastodon/actions/alerts';
 import api from 'mastodon/api';
-import { Button } from 'mastodon/components/button';
 import { CopyPasteText } from 'mastodon/components/copy_paste_text';
+import { ModalShell } from 'mastodon/components/modal_shell';
 import { useAppDispatch } from 'mastodon/store';
 
 interface OEmbedResponse {
@@ -70,46 +70,37 @@ const EmbedModal: React.FC<{
   );
 
   return (
-    <div className='modal-root__modal dialog-modal'>
-      <div className='dialog-modal__header'>
-        <Button onClick={onClose}>
-          <FormattedMessage id='report.close' defaultMessage='Done' />
-        </Button>
-        <span className='dialog-modal__header__title'>
-          <FormattedMessage id='status.embed' defaultMessage='Get embed code' />
-        </span>
-        <Button secondary onClick={onClose}>
-          <FormattedMessage
-            id='confirmation_modal.cancel'
-            defaultMessage='Cancel'
-          />
-        </Button>
-      </div>
+    <ModalShell
+      className='embed-modal'
+      onClose={onClose}
+      title={
+        <FormattedMessage id='status.embed' defaultMessage='Get embed code' />
+      }
+    >
+      <p className='lw-modal__hint'>
+        <FormattedMessage
+          id='embed.instructions'
+          defaultMessage='Embed this status on your website by copying the code below.'
+        />
+      </p>
 
-      <div className='dialog-modal__content'>
-        <div className='dialog-modal__content__form'>
-          <FormattedMessage
-            id='embed.instructions'
-            defaultMessage='Embed this status on your website by copying the code below.'
-          />
+      <CopyPasteText value={oembed?.html ?? ''} />
 
-          <CopyPasteText value={oembed?.html ?? ''} />
+      <p className='lw-modal__hint'>
+        <FormattedMessage
+          id='embed.preview'
+          defaultMessage='Here is what it will look like:'
+        />
+      </p>
 
-          <FormattedMessage
-            id='embed.preview'
-            defaultMessage='Here is what it will look like:'
-          />
-
-          <iframe
-            // eslint-disable-next-line @typescript-eslint/no-deprecated
-            frameBorder='0'
-            ref={iframeRef}
-            sandbox='allow-scripts allow-same-origin'
-            title='Preview'
-          />
-        </div>
-      </div>
-    </div>
+      <iframe
+        // eslint-disable-next-line @typescript-eslint/no-deprecated
+        frameBorder='0'
+        ref={iframeRef}
+        sandbox='allow-scripts allow-same-origin'
+        title='Preview'
+      />
+    </ModalShell>
   );
 };
 

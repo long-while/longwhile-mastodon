@@ -16,6 +16,7 @@ class NotifyService < BaseService
     annual_report
     added_to_collection
     collection_update
+    announcement
   ).freeze
 
   class BaseCondition
@@ -109,6 +110,7 @@ class NotifyService < BaseService
       blocked ||= from_self? && %i(poll severed_relationships moderation_warning annual_report).exclude?(@notification.type)
 
       return blocked if message? && from_staff?
+      return blocked || announcement_withheld? if @notification.type == :announcement
 
       blocked ||= domain_blocking?
       blocked ||= @recipient.blocking?(@sender)
@@ -138,6 +140,14 @@ class NotifyService < BaseService
 
     def dm_room_event?
       @notification.target_status&.spoiler_text&.start_with?(DmRoom::TITLE_EVENT_PREFIX) || false
+    end
+
+    def announcement_withheld?
+      activity = @notification.activity
+      return true if activity.is_a?(Announcement) && !activity.published?
+      return true if @sender.blocking?(@recipient)
+
+      @notification.announcement_expects_status? && @notification.target_status.nil?
     end
 
     def from_self?
@@ -244,7 +254,7 @@ class NotifyService < BaseService
     if dm_chat_message?
       push_to_streaming_api! if subscribed_to_streaming_api?
       push_to_conversation!
-      push_to_app_subscriptions!
+      push_to_web_push_subscriptions! unless dm_room_notice?
     elsif direct_quote?
       nil
     elsif @notification.filtered?
@@ -311,19 +321,12 @@ class NotifyService < BaseService
     ::Web::PushNotificationWorker.push_bulk(web_push_subscriptions.select { |subscription| subscription.pushable?(@notification) }) { |subscription| [subscription.id, @notification.id] }
   end
 
-  def push_to_app_subscriptions!
-    targets = web_push_subscriptions.reject { |subscription| browser_subscription?(subscription) }
-                                    .select { |subscription| subscription.pushable?(@notification) }
-
-    ::Web::PushNotificationWorker.push_bulk(targets) { |subscription| [subscription.id, @notification.id] }
-  end
-
-  def browser_subscription?(subscription)
-    subscription.access_token&.application&.superapp?
+  def dm_room_notice?
+    DmRoom.reserved_event_marker?(@notification.target_status&.spoiler_text)
   end
 
   def web_push_subscriptions
-    @web_push_subscriptions ||= ::Web::PushSubscription.where(user_id: @recipient.user.id).includes(access_token: :application).to_a
+    @web_push_subscriptions ||= ::Web::PushSubscription.where(user_id: @recipient.user.id).includes(:session_activation).to_a
   end
 
   def subscribed_to_web_push?

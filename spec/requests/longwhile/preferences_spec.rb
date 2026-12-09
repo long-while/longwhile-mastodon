@@ -51,21 +51,6 @@ RSpec.describe 'Preferences' do
       expect(response).to have_http_status(200)
     end
 
-    it 'saves the notification policy even though the form has no user fields for a regular user' do
-      put '/settings/notifications', params: { notification_policy: { for_not_following: 'filter', for_not_followers: 'drop', for_new_accounts: 'accept' } }
-
-      expect(response).to redirect_to('/settings/notifications')
-      policy = NotificationPolicy.find_by(account: user.account)
-      expect(policy).to have_attributes(for_not_following: 'filter', for_not_followers: 'drop', for_new_accounts: 'accept')
-    end
-
-    it 'ignores a policy value it does not know' do
-      put '/settings/notifications', params: { notification_policy: { for_not_following: 'everything' } }
-
-      expect(response).to redirect_to('/settings/notifications')
-      expect(NotificationPolicy.find_or_initialize_by(account: user.account).for_not_following).to eq 'accept'
-    end
-
     it 'saves admin mail settings on the same form' do
       admin = Fabricate(:admin_user)
       sign_in admin

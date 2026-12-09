@@ -11,8 +11,8 @@ import ArrowBackIcon from '@/material-icons/400-24px/arrow_back.svg?react';
 import CheckIcon from '@/material-icons/400-24px/check.svg?react';
 import CloseIcon from '@/material-icons/400-24px/close.svg?react';
 import GroupIcon from '@/material-icons/400-24px/group.svg?react';
-import SearchIcon from '@/material-icons/400-24px/search.svg?react';
 import LockIcon from '@/styles/bird-theme-svg/lock-fill.svg?react';
+import SearchIcon from '@/styles/bird-theme-svg/search.svg?react';
 import { addDmRoomMembers, createDmRoom } from 'mastodon/actions/dm_rooms';
 import { importFetchedAccounts } from 'mastodon/actions/importer';
 import { apiRequest } from 'mastodon/api';
@@ -22,13 +22,17 @@ import { Avatar } from 'mastodon/components/avatar';
 import { Icon } from 'mastodon/components/icon';
 import { IconButton } from 'mastodon/components/icon_button';
 import { LoadingIndicator } from 'mastodon/components/loading_indicator';
+import {
+  ModalButton,
+  ModalFooter,
+  ModalShell,
+} from 'mastodon/components/modal_shell';
 import { me } from 'mastodon/initial_state';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
 
 import { selectMessageAccount } from './selectors';
 
 const messages = defineMessages({
-  close: { id: 'lightbox.close', defaultMessage: 'Close' },
   search: {
     id: 'messages.new.search',
     defaultMessage: 'Search for someone',
@@ -389,59 +393,49 @@ const DmRecipientModal: React.FC<{
     [handleSelect, handleStart, isGroup, selectedIds.length, visibleIds],
   );
 
-
   return (
-    <div
-      className={classNames('modal-root__modal dialog-modal dm-recipient', {
+    <ModalShell
+      className={classNames('dm-recipient', {
         'dm-recipient--group': isGroup,
       })}
-    >
-      <div className='dialog-modal__header dm-recipient__header'>
-        {isGroup && !isInvite && (
+      bodyClassName='dm-recipient__content'
+      flush
+      onClose={onClose}
+      leading={
+        isGroup &&
+        !isInvite && (
           <IconButton
-            className='dm-recipient__header__back'
+            className='lw-modal__back'
             title={intl.formatMessage(messages.back)}
             icon='chevron-left'
             iconComponent={ArrowBackIcon}
             disabled={isCreating}
             onClick={handleBack}
           />
-        )}
-
-        <span className='dialog-modal__header__title'>
-          {isInvite ? (
-            <FormattedMessage
-              id='messages.members.add'
-              defaultMessage='Add people'
-            />
-          ) : isGroup ? (
-            <FormattedMessage
-              id='messages.new.group_title'
-              defaultMessage='Create a group'
-            />
-          ) : (
-            <FormattedMessage
-              id='messages.new.title'
-              defaultMessage='New message'
-            />
-          )}
-        </span>
-
-        <IconButton
-          className='dialog-modal__header__close'
-          title={intl.formatMessage(messages.close)}
-          icon='times'
-          iconComponent={CloseIcon}
-          onClick={onClose}
-        />
-      </div>
-
-      <div className='dialog-modal__content dm-recipient__content'>
-        {isGroup && (
-          <div className='dm-recipient__picked'>
-            <button
-              type='button'
-              className='button dm-recipient__next'
+        )
+      }
+      title={
+        isInvite ? (
+          <FormattedMessage
+            id='messages.members.add'
+            defaultMessage='Add people'
+          />
+        ) : isGroup ? (
+          <FormattedMessage
+            id='messages.new.group_title'
+            defaultMessage='Create a group'
+          />
+        ) : (
+          <FormattedMessage
+            id='messages.new.title'
+            defaultMessage='New message'
+          />
+        )
+      }
+      footer={
+        isGroup && (
+          <ModalFooter block>
+            <ModalButton
               disabled={isCreating || selectedIds.length === 0}
               onClick={handleStart}
             >
@@ -463,106 +457,106 @@ const DmRecipientModal: React.FC<{
                   defaultMessage='Next'
                 />
               )}
-            </button>
-          </div>
+            </ModalButton>
+          </ModalFooter>
+        )
+      }
+    >
+      <div className='dm-recipient__search'>
+        <Icon
+          id='search'
+          icon={SearchIcon}
+          className='dm-recipient__search__icon'
+        />
+
+        <input
+          ref={searchInput}
+          type='text'
+          value={query}
+          placeholder={intl.formatMessage(messages.search)}
+          aria-label={intl.formatMessage(messages.search)}
+          onChange={handleQueryChange}
+          onKeyDown={handleSearchKeyDown}
+        />
+      </div>
+
+      {isGroup && selectedIds.length > 0 && (
+        <div className='dm-recipient__chips'>
+          {selectedIds.map((accountId) => (
+            <RecipientChip
+              key={accountId}
+              accountId={accountId}
+              disabled={isCreating}
+              onRemove={handleDeselect}
+            />
+          ))}
+        </div>
+      )}
+
+      {!isGroup && (
+        <button
+          type='button'
+          className='dm-recipient__group-entry'
+          disabled={isCreating}
+          onClick={handleOpenGroup}
+        >
+          <span className='dm-recipient__group-entry__icon'>
+            <Icon id='group' icon={GroupIcon} />
+          </span>
+
+          <FormattedMessage
+            id='messages.new.create_group'
+            defaultMessage='Create a group'
+          />
+        </button>
+      )}
+
+      <div className='dm-recipient__results' role='status'>
+        {(isLoadingList || (isCreating && visibleIds.length === 0)) && (
+          <LoadingIndicator />
         )}
 
-        <div className='dm-recipient__search'>
-          <Icon
-            id='search'
-            icon={SearchIcon}
-            className='dm-recipient__search__icon'
-          />
+        {hasQuery && hasError && (
+          <p className='dm-recipient__empty'>
+            <FormattedMessage
+              id='messages.new.search_failed'
+              defaultMessage='Search failed. Try again.'
+            />
+          </p>
+        )}
 
-          <input
-            ref={searchInput}
-            type='text'
-            value={query}
-            placeholder={intl.formatMessage(messages.search)}
-            aria-label={intl.formatMessage(messages.search)}
-            onChange={handleQueryChange}
-            onKeyDown={handleSearchKeyDown}
-          />
-        </div>
+        {isEmpty && (
+          <p className='dm-recipient__empty'>
+            {hasQuery ? (
+              <FormattedMessage
+                id='messages.new.no_results'
+                defaultMessage='No one found.'
+              />
+            ) : (
+              <FormattedMessage
+                id='messages.new.no_following'
+                defaultMessage='Search for someone by name or handle.'
+              />
+            )}
+          </p>
+        )}
 
-        {isGroup && selectedIds.length > 0 && (
-          <div className='dm-recipient__chips'>
-            {selectedIds.map((accountId) => (
-              <RecipientChip
+        {visibleIds.length > 0 && (
+          <div className='dm-recipient__list'>
+            {visibleIds.map((accountId) => (
+              <RecipientRow
                 key={accountId}
                 accountId={accountId}
                 disabled={isCreating}
-                onRemove={handleDeselect}
+                selectable={isGroup}
+                selected={selectedIds.includes(accountId)}
+                onSelect={handleSelect}
               />
             ))}
           </div>
         )}
-
-        {!isGroup && (
-          <button
-            type='button'
-            className='dm-recipient__group-entry'
-            disabled={isCreating}
-            onClick={handleOpenGroup}
-          >
-            <span className='dm-recipient__group-entry__icon'>
-              <Icon id='group' icon={GroupIcon} />
-            </span>
-
-            <FormattedMessage
-              id='messages.new.create_group'
-              defaultMessage='Create a group'
-            />
-          </button>
-        )}
-
-        <div className='dm-recipient__results' role='status'>
-          {(isLoadingList || (isCreating && visibleIds.length === 0)) && (
-            <LoadingIndicator />
-          )}
-
-          {hasQuery && hasError && (
-            <p className='dm-recipient__empty'>
-              <FormattedMessage
-                id='messages.new.search_failed'
-                defaultMessage='Search failed. Try again.'
-              />
-            </p>
-          )}
-
-          {isEmpty && (
-            <p className='dm-recipient__empty'>
-              {hasQuery ? (
-                <FormattedMessage
-                  id='messages.new.no_results'
-                  defaultMessage='No one found.'
-                />
-              ) : (
-                <FormattedMessage
-                  id='messages.new.no_following'
-                  defaultMessage='Search for someone by name or handle.'
-                />
-              )}
-            </p>
-          )}
-
-          {visibleIds.length > 0 && (
-            <div className='dm-recipient__list'>
-              {visibleIds.map((accountId) => (
-                <RecipientRow
-                  key={accountId}
-                  accountId={accountId}
-                  disabled={isCreating}
-                  selectable={isGroup}
-                  selected={selectedIds.includes(accountId)}
-                  onSelect={handleSelect}
-                />
-              ))}
-            </div>
-          )}
-        </div>
       </div>
-    </div>
+    </ModalShell>
   );
 };
 

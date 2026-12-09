@@ -43,7 +43,9 @@ const NoRoomSelected: React.FC = () => (
   </div>
 );
 
-const AdminMessages: React.FC = () => {
+const AdminMessages: React.FC<{ multiColumn?: boolean }> = ({
+  multiColumn,
+}) => {
   const intl = useIntl();
   const { signedIn, permissions } = useIdentity();
   const roomMatch = useRouteMatch('/messages/all/:roomId');
@@ -57,7 +59,7 @@ const AdminMessages: React.FC = () => {
 
   if (!allowed) return <Redirect to='/messages' />;
 
-  return (
+  const shell = (
     <div
       className={classNames('dm-shell', {
         'dm-shell--room-open': Boolean(roomMatch),
@@ -80,6 +82,20 @@ const AdminMessages: React.FC = () => {
       </Helmet>
     </div>
   );
+
+  if (multiColumn) {
+    return (
+      <div
+        className='column dm-deck-column'
+        role='region'
+        aria-label={intl.formatMessage(messages.title)}
+      >
+        {shell}
+      </div>
+    );
+  }
+
+  return shell;
 };
 
 // eslint-disable-next-line import/no-default-export

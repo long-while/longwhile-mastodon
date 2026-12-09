@@ -155,4 +155,15 @@ describe('revoking stored switching tokens', () => {
     expect(deleteEncryptedToken).toHaveBeenCalledWith('A');
     expect(setActiveAccountToken).not.toHaveBeenCalled();
   });
+
+  it('removeAccount forgets the half-written toot of that account only', async () => {
+    window.localStorage.setItem('compose_draft:A', '{"text":"a"}');
+    window.localStorage.setItem('compose_draft:B', '{"text":"b"}');
+
+    await removeAccount('A')(vi.fn(), getState(null) as never);
+
+    expect(window.localStorage.getItem('compose_draft:A')).toBeNull();
+    expect(window.localStorage.getItem('compose_draft:B')).not.toBeNull();
+    window.localStorage.clear();
+  });
 });

@@ -3,28 +3,35 @@
   = vite_typescript_tag 'public.tsx', crossorigin: 'anonymous'
   = vite_typescript_tag 'admin.tsx', crossorigin: 'anonymous'
 
-- content_for :body_classes, 'admin'
+- content_for :body_classes, content_for?(:body_classes) ? ' admin' : 'admin'
+- content_for :body_classes, ' settings-embedded' if settings_embedded?
 
 - content_for :content do
   %a.navigation-skip-link{ href: '#content' }= t('admin.skip_to_content')
-  .admin-wrapper
+  .admin-wrapper{ class: ('admin-wrapper--wide' if controller.is_a?(Admin::BaseController)) }
     %header.sidebar-wrapper
       .sidebar-wrapper__inner
         .sidebar
-          = link_to root_path do
-            = render_logo
+          - unless current_page?(settings_path)
+            .sidebar__toggle
+              = link_to settings_parent_path, class: 'sidebar__toggle__back' do
+                = tabler_icon('chevron-left')
+                %span.sr-only= t('settings.menu.back')
+              %span.sidebar__toggle__title{ 'aria-hidden': 'true' }= yield :page_title
+              = link_to root_path, class: 'sidebar__toggle__app' do
+                = material_symbol 'home'
+                %span.sr-only= t('settings.mobile_bar.app')
 
-          .sidebar__toggle
-            .sidebar__toggle__logo
-              = link_to root_path do
-                = logo_as_symbol(:wordmark)
-
-            = link_to '#', class: 'sidebar__toggle__icon', 'aria-label': t('navigation.toggle_menu'), 'aria-expanded': 'false' do
-              = material_symbol 'menu'
-              = material_symbol 'close'
-
-          %nav
-            = render_navigation
+          .settings-list
+            .settings-list__header
+              - unless settings_embedded?
+                = link_to root_path, class: 'settings-list__back' do
+                  = tabler_icon('arrow-left')
+                  %span.sr-only= t('settings.back')
+              %h2.settings-list__title= t('settings.menu.title')
+            = render 'settings/shared/search'
+            %nav.settings-overview#settings-overview-list{ 'aria-label': t('settings.menu.title') }
+              = render_navigation renderer: SettingsOverviewRenderer
 
     %main.content-wrapper#content
       .content
@@ -33,6 +40,10 @@
             = yield :heading
           - else
             .content__heading__row
+              - if settings_sub_page?
+                = link_to settings_parent_path, class: 'content__heading__back' do
+                  = tabler_icon('arrow-left')
+                  %span.sr-only= t('settings.menu.back')
               %h1= yield :page_title
 
               - if content_for?(:heading_actions)

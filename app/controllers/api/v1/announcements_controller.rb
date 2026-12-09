@@ -18,7 +18,9 @@ class Api::V1::AnnouncementsController < Api::BaseController
   private
 
   def set_announcements
-    @announcements = Announcement.published.chronological
+    @announcements = Announcement.published.chronological.includes(status: :account).reject do |announcement|
+      announcement.from_status? && (announcement.status.nil? || announcement.status.account.unavailable?)
+    end
   end
 
   def set_announcement

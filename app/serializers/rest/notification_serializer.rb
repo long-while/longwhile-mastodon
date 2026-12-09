@@ -4,6 +4,7 @@ class REST::NotificationSerializer < ActiveModel::Serializer
   include RoutingHelper
   include ActionView::Helpers::UrlHelper
   include NotificationFallbackConcern
+  include NotificationAnnouncementConcern
 
   # Please update app/javascript/mastodon/api_types/notifications.ts when making changes to the attributes
   attributes :id, :type, :created_at, :group_key
@@ -11,6 +12,8 @@ class REST::NotificationSerializer < ActiveModel::Serializer
   attribute :filtered, if: :filtered?
 
   attribute :fallback, if: :needs_fallback?
+
+  attribute :announcement, if: :announcement_type?
 
   belongs_to :from_account, key: :account, serializer: REST::AccountSerializer
   belongs_to :target_status, key: :status, if: :status_type?, serializer: REST::StatusSerializer
@@ -28,7 +31,7 @@ class REST::NotificationSerializer < ActiveModel::Serializer
   end
 
   def status_type?
-    [:favourite, :reblog, :status, :mention, :poll, :update, :direct, :quoted_update, :quote].include?(object.type)
+    [:favourite, :reblog, :status, :mention, :poll, :update, :direct, :quoted_update, :quote].include?(object.type) || announcement_with_status?
   end
 
   def collection_type?

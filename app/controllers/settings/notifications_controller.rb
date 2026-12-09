@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
 class Settings::NotificationsController < Settings::PreferencesBaseController
-  POLICY_FIELDS = %i(for_not_following for_not_followers for_new_accounts).freeze
-  POLICY_VALUES = %w(accept filter drop).freeze
-
   before_action :set_policy
+  before_action :set_form
 
   def update
+    @form.assign(notification_settings_params)
+
     ApplicationRecord.transaction do
-      @policy.update!(policy_params)
+      @form.save!
       current_user.update!(user_params)
     end
 
@@ -24,19 +24,20 @@ class Settings::NotificationsController < Settings::PreferencesBaseController
     @policy = NotificationPolicy.find_or_initialize_by(account: current_account)
   end
 
+  def set_form
+    @form = Form::NotificationSettings.new(user: current_user, policy: @policy)
+  end
+
   def user_params
     return {} if params[:user].blank?
 
     super
   end
 
-  def policy_params
-    return {} if params[:notification_policy].blank?
+  def notification_settings_params
+    return {} if params[:notification_settings].blank?
 
-    params
-      .require(:notification_policy)
-      .permit(*POLICY_FIELDS)
-      .select { |_, value| POLICY_VALUES.include?(value) }
+    params.expect(notification_settings: Form::NotificationSettings::BOOLEAN_FIELDS)
   end
 
   def after_update_redirect_path

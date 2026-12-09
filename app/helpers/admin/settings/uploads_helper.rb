@@ -9,10 +9,10 @@ module Admin::Settings::UploadsHelper
 
   DEFAULT_ASSETS = {
     thumbnail: 'images/preview.png',
-    favicon: 'icons/favicon-48x48.png',
-    app_icon: 'icons/apple-touch-icon-180x180.png',
-    mascot: 'images/elephant_ui_plane.svg',
+    favicon: BundledIcons::FAVICON_ASSET,
   }.freeze
+
+  DEFAULT_APP_ICON_SIZE = 180
 
   def site_upload_preview_url(upload)
     return if upload.nil? || !upload.persisted? || upload.changed?
@@ -22,6 +22,8 @@ module Admin::Settings::UploadsHelper
   end
 
   def site_upload_default_url(var)
+    return bundled_app_icon_path(size: DEFAULT_APP_ICON_SIZE, v: BundledIcons.app_icon_version) if var.to_s == 'app_icon'
+
     path = site_upload_default_asset(var)
     frontend_asset_path(path) if path
   end
@@ -43,6 +45,6 @@ module Admin::Settings::UploadsHelper
   def site_upload_default_asset(var)
     return DEFAULT_ASSETS[var.to_sym] unless SiteUpload::WORDMARK_VARS.include?(var.to_s)
 
-    "images/logos/#{var}.png"
+    "images/logos/#{var.to_s.sub('wordmark', 'logo')}.png"
   end
 end

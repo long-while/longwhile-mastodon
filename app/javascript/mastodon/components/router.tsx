@@ -8,7 +8,7 @@ import type {
   LocationDescriptorObject,
   Path,
 } from 'history';
-import { createBrowserHistory } from 'history';
+import { createBrowserHistory, parsePath } from 'history';
 
 import { isDevelopment } from 'mastodon/utils/environment';
 
@@ -29,11 +29,18 @@ export function useAppHistory() {
   return useHistory<LocationState>();
 }
 
+const pathParts = (path: string): LocationDescriptorObject<LocationState> => {
+  const { pathname, search, hash } = parsePath(path);
+
+  return { pathname, search, hash };
+};
+
 function normalizePath(
   path: HistoryPath,
   state?: LocationState,
 ): LocationDescriptorObject<LocationState> {
-  const location = typeof path === 'string' ? { pathname: path } : { ...path };
+  const location: LocationDescriptorObject<LocationState> =
+    typeof path === 'string' ? pathParts(path) : { ...path };
 
   if (location.state === undefined && state !== undefined) {
     location.state = state;

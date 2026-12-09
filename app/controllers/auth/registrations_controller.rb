@@ -11,7 +11,6 @@ class Auth::RegistrationsController < Devise::RegistrationsController
   before_action :set_invite, only: [:new, :create]
   before_action :check_enabled_registrations, only: [:new, :create]
   before_action :configure_sign_up_params, only: [:create]
-  before_action :set_sessions, only: [:edit, :update]
   before_action :set_strikes, only: [:edit, :update]
   before_action :require_not_suspended!, only: [:update]
   before_action :set_rules, only: :new
@@ -143,10 +142,6 @@ class Auth::RegistrationsController < Devise::RegistrationsController
 
   def determine_layout
     %w(edit update).include?(action_name) ? 'admin' : 'auth'
-  end
-
-  def set_sessions
-    @sessions = current_user.session_activations.order(updated_at: :desc)
   end
 
   def set_strikes

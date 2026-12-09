@@ -19,6 +19,10 @@ module Admin::DirectMessageViewLog
     log!(account, LIST_ACTION, account, **attributes)
   end
 
+  def log_room_views!(account, rooms)
+    rooms.each { |room| log!(account, VIEW_ACTION, room) }
+  end
+
   def log_status_views!(account, statuses)
     return if account.nil?
 

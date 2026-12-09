@@ -125,6 +125,24 @@
 
           // Wait for parent window to confirm before closing (with 10s timeout)
           closeTimeout = setTimeout(closeOrGoHome, 10000);
+        } else if (<%= @broadcast ? 'true' : 'false' %> && typeof window.BroadcastChannel === 'function') {
+          var channel = new window.BroadcastChannel('multi-account-oauth');
+          var ackTimeout = setTimeout(function() {
+            channel.close();
+            goHome();
+          }, 2000);
+
+          channel.onmessage = function(event) {
+            var data = event.data;
+
+            if (data && data.type === 'multi-account-callback-ack' && data.state === '<%= j @state %>') {
+              clearTimeout(ackTimeout);
+              channel.close();
+              closeOrGoHome();
+            }
+          };
+
+          channel.postMessage({ type: 'multi-account-callback', state: '<%= j @state %>' });
         } else {
           closeOrGoHome();
         }

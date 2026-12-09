@@ -12,9 +12,9 @@ import { useHistory } from 'react-router-dom';
 
 import { isFulfilled } from '@reduxjs/toolkit';
 
-import CancelIcon from '@/material-icons/400-24px/cancel-fill.svg?react';
-import CloseIcon from '@/material-icons/400-24px/close.svg?react';
-import SearchIcon from '@/images/search.svg?react';
+import SearchIcon from '@/styles/bird-theme-svg/search.svg?react';
+import CancelIcon from '@/styles/bird-theme-svg/circle-x-filled.svg?react';
+import CloseIcon from '@/styles/bird-theme-svg/x.svg?react';
 import {
   clickSearchResult,
   forgetSearchResult,
@@ -22,7 +22,7 @@ import {
 } from 'mastodon/actions/search';
 import { Icon } from 'mastodon/components/icon';
 import { useIdentity } from 'mastodon/identity_context';
-import { domain, searchEnabled } from 'mastodon/initial_state';
+import { searchEnabled } from 'mastodon/initial_state';
 import type { RecentSearch, SearchType } from 'mastodon/models/search';
 import { useAppSelector, useAppDispatch } from 'mastodon/store';
 import { HASHTAG_REGEX } from 'mastodon/utils/hashtags';
@@ -335,9 +335,7 @@ export const Search: React.FC<{
           });
         }
 
-        const couldBeStatusSearch = searchEnabled;
-
-        if (couldBeStatusSearch && signedIn) {
+        if (signedIn) {
           newQuickActions.push({
             key: 'status-search',
             label: (
@@ -348,7 +346,14 @@ export const Search: React.FC<{
               />
             ),
             action: () => {
-              submit(trimmedValue, 'statuses');
+              history.push({
+                pathname: '/search',
+                search: new URLSearchParams({
+                  q: trimmedValue,
+                  type: 'statuses',
+                }).toString(),
+              });
+              unfocus();
             },
           });
         }
@@ -381,6 +386,11 @@ export const Search: React.FC<{
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
+      // eslint-disable-next-line @typescript-eslint/no-deprecated
+      if (e.nativeEvent.isComposing || e.which === 229) {
+        return;
+      }
+
       switch (e.key) {
         case 'Escape':
           e.preventDefault();
@@ -462,6 +472,7 @@ export const Search: React.FC<{
         ref={searchInputRef}
         className='search__input'
         type='text'
+        enterKeyHint='search'
         placeholder={intl.formatMessage(
           signedIn ? messages.placeholderSignedIn : messages.placeholder,
         )}
@@ -550,44 +561,40 @@ export const Search: React.FC<{
           </>
         )}
 
-        <h4>
-          <FormattedMessage
-            id='search_popout.options'
-            defaultMessage='Search options'
-          />
-        </h4>
+        {searchEnabled && (
+          <>
+            <h4>
+              <FormattedMessage
+                id='search_popout.options'
+                defaultMessage='Search options'
+              />
+            </h4>
 
-        {searchEnabled && signedIn ? (
-          <div className='search__popout__menu'>
-            {searchOptions.map(({ key, label, action }, i) => (
-              <button
-                key={key}
-                onMouseDown={action}
-                className={classNames('search__popout__menu__item', {
-                  selected:
-                    selectedOption ===
-                    (quickActions.length || recent.length) + i,
-                })}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className='search__popout__menu__message'>
-            {searchEnabled ? (
-              <FormattedMessage
-                id='search_popout.full_text_search_logged_out_message'
-                defaultMessage='Only available when logged in.'
-              />
+            {signedIn ? (
+              <div className='search__popout__menu'>
+                {searchOptions.map(({ key, label, action }, i) => (
+                  <button
+                    key={key}
+                    onMouseDown={action}
+                    className={classNames('search__popout__menu__item', {
+                      selected:
+                        selectedOption ===
+                        (quickActions.length || recent.length) + i,
+                    })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             ) : (
-              <FormattedMessage
-                id='search_popout.full_text_search_disabled_message'
-                defaultMessage='Not available on {domain}.'
-                values={{ domain }}
-              />
+              <div className='search__popout__menu__message'>
+                <FormattedMessage
+                  id='search_popout.full_text_search_logged_out_message'
+                  defaultMessage='Only available when logged in.'
+                />
+              </div>
             )}
-          </div>
+          </>
         )}
       </div>
     </form>

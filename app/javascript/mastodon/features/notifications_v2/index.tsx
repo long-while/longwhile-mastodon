@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { defineMessages, FormattedMessage, useIntl } from 'react-intl';
 
+import { Link } from 'react-router-dom';
+
 import { Helmet } from 'react-helmet';
 
 import { isEqual } from 'lodash';
@@ -9,11 +11,13 @@ import { useDebouncedCallback } from 'use-debounce';
 
 import DoneAllIcon from '@/material-icons/400-24px/done_all.svg?react';
 import NotificationsIcon from '@/material-icons/400-24px/notifications-fill.svg?react';
+import NotificationSettingsIcon from '@/styles/bird-theme-svg/slider.svg?react';
 import {
   fetchNotificationsGap,
   updateScrollPosition,
   loadPending,
   markNotificationsAsRead,
+  pollRecentNotifications,
   mountNotifications,
   unmountNotifications,
   setNotificationsFilter,
@@ -21,6 +25,7 @@ import {
 import { compareId } from 'mastodon/compare_id';
 import { Icon } from 'mastodon/components/icon';
 import { NotSignedInIndicator } from 'mastodon/components/not_signed_in_indicator';
+import { usePullRefresh } from 'mastodon/hooks/usePullRefresh';
 import { useIdentity } from 'mastodon/identity_context';
 import type { NotificationGap } from 'mastodon/reducers/notification_groups';
 import {
@@ -35,6 +40,10 @@ import {
   selectSettingsNotificationsQuickFilterActive,
 } from 'mastodon/selectors/settings';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
+import {
+  NOTIFICATION_SETTINGS_PATH,
+  notificationSettingsInAppPath,
+} from 'mastodon/utils/notification_settings_link';
 
 import { addColumn, removeColumn, moveColumn } from '../../actions/columns';
 import { submitMarkers } from '../../actions/markers';
@@ -48,7 +57,6 @@ import {
   FilteredNotificationsIconButton,
 } from '../notifications/components/filtered_notifications_banner';
 import NotificationsPermissionBanner from '../notifications/components/notifications_permission_banner';
-import ColumnSettingsContainer from '../notifications/containers/column_settings_container';
 
 import { NotificationGroup } from './components/notification_group';
 import { FilterBar } from './filter_bar';
@@ -58,6 +66,10 @@ const messages = defineMessages({
   markAsRead: {
     id: 'notifications.mark_as_read',
     defaultMessage: 'Mark every notification as read',
+  },
+  preferences: {
+    id: 'navigation_bar.preferences',
+    defaultMessage: 'Preferences',
   },
 });
 
@@ -237,10 +249,17 @@ export const Notifications: React.FC<{
 
   const filterBar = signedIn ? <FilterBar /> : null;
 
+  usePullRefresh(async () => {
+    await dispatch(pollRecentNotifications());
+    dispatch(loadPending());
+  }, signedIn && !multiColumn);
+
   const scrollableContent = useMemo(() => {
     if (notifications.length === 0 && !hasMore) return null;
 
-    return notifications.map((item) =>
+    const visible = hasMore ? notifications.slice(0, -1) : notifications;
+
+    return visible.map((item) =>
       item.type === 'gap' ? (
         <LoadGap
           key={`${item.maxId}-${item.sinceId}`}
@@ -302,9 +321,31 @@ export const Notifications: React.FC<{
     <NotSignedInIndicator />
   );
 
+  const settingsInAppPath = notificationSettingsInAppPath(multiColumn);
+
   const extraButton = (
     <>
       <FilteredNotificationsIconButton className='column-header__button' />
+      {signedIn && settingsInAppPath && (
+        <Link
+          to={settingsInAppPath}
+          aria-label={intl.formatMessage(messages.preferences)}
+          title={intl.formatMessage(messages.preferences)}
+          className='column-header__button'
+        >
+          <Icon id='notification-settings' icon={NotificationSettingsIcon} />
+        </Link>
+      )}
+      {signedIn && !settingsInAppPath && (
+        <a
+          href={NOTIFICATION_SETTINGS_PATH}
+          aria-label={intl.formatMessage(messages.preferences)}
+          title={intl.formatMessage(messages.preferences)}
+          className='column-header__button'
+        >
+          <Icon id='notification-settings' icon={NotificationSettingsIcon} />
+        </a>
+      )}
       {canMarkAsRead && (
         <button
           aria-label={intl.formatMessage(messages.markAsRead)}
@@ -335,11 +376,8 @@ export const Notifications: React.FC<{
         pinned={pinned}
         multiColumn={multiColumn}
         extraButton={extraButton}
-      >
-        <ColumnSettingsContainer />
-      </ColumnHeader>
-
-      {filterBar}
+        appendContent={filterBar}
+      />
 
       {scrollContainer}
 

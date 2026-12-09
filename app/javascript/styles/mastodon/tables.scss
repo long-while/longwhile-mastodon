@@ -17,18 +17,18 @@
     background: var(--background-color);
 
     &.critical {
-      font-weight: 700;
+      font-weight: 675;
       color: $gold-star;
     }
   }
 
   & > thead > tr > th {
     vertical-align: bottom;
-    font-weight: 500;
+    font-weight: 575;
   }
 
   & > tbody > tr > th {
-    font-weight: 500;
+    font-weight: 575;
   }
 
   & > tbody > tr:nth-child(odd) > td,
@@ -51,11 +51,11 @@
   }
 
   strong {
-    font-weight: 500;
+    font-weight: 575;
 
     @each $lang in $cjk-langs {
       &:lang(#{$lang}) {
-        font-weight: 700;
+        font-weight: 675;
       }
     }
   }
@@ -90,7 +90,7 @@
 
     & > tbody > tr > th {
       color: $darker-text-color;
-      font-weight: 600;
+      font-weight: 575;
     }
   }
 
@@ -139,7 +139,7 @@ a.table-action-link {
   margin-inline-end: 5px;
   padding: 0 10px;
   color: $darker-text-color;
-  font-weight: 500;
+  font-weight: 575;
   white-space: nowrap;
 
   &:hover {
@@ -236,7 +236,7 @@ a.table-action-link {
     }
 
     strong {
-      font-weight: 700;
+      font-weight: 675;
     }
 
     span {
@@ -250,13 +250,13 @@ a.table-action-link {
       font: inherit;
       color: $highlight-text-color;
       border-radius: 4px;
-      font-weight: 700;
+      font-weight: 675;
       padding: 8px;
 
       &:hover,
       &:focus,
       &:active {
-        background: lighten($ui-base-color, 8%);
+        background: var(--color-noti-hover, #{lighten($ui-base-color, 8%)});
       }
     }
   }
@@ -332,7 +332,7 @@ a.table-action-link {
         flex: 0 0 auto;
         text-align: end;
         color: $darker-text-color;
-        font-weight: 500;
+        font-weight: 575;
       }
     }
 

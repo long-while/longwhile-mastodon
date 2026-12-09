@@ -1,0 +1,13 @@
+- group = SettingsMenu::GROUPS.fetch(@menu)
+
+- content_for :page_title do
+  = t(group[:title])
+
+- content_for :heading do
+  .content__heading__row
+    %h1= t(group[:title])
+
+%ul.settings-menu
+  - settings_menu_children(@menu).each do |item|
+    %li.settings-menu__item{ class: ('settings-menu__item--danger' if SettingsMenu::DANGER_KEYS.include?(item.key)) }
+      = settings_menu_row(item.name, item.url, key: item.key)

@@ -1,15 +1,18 @@
-import { Fragment, useEffect, useMemo } from 'react';
+import { Fragment, useCallback, useEffect, useMemo } from 'react';
 
 import { defineMessages, useIntl } from 'react-intl';
 
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 
+import ArrowBackIcon from '@/material-icons/400-24px/arrow_back.svg?react';
 import {
   fetchAdminDmRoom,
   fetchAdminDmRoomStatuses,
 } from 'mastodon/actions/admin_dm_rooms';
 import { Avatar } from 'mastodon/components/avatar';
+import { Icon } from 'mastodon/components/icon';
 import { LoadingIndicator } from 'mastodon/components/loading_indicator';
+import { useAppHistory } from 'mastodon/components/router';
 import type { Status } from 'mastodon/models/status';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
 
@@ -28,9 +31,10 @@ import { useAdminOlderPaging } from './use_older_paging';
 
 const messages = defineMessages({
   title: { id: 'column.messages_all', defaultMessage: 'All messages' },
+  back: { id: 'column_back_button.label', defaultMessage: 'Back' },
   readOnly: {
     id: 'messages.admin.read_only',
-    defaultMessage: 'Moderation view. You cannot reply here.',
+    defaultMessage: 'This view is read-only, so you cannot reply.',
   },
   loadFailed: {
     id: 'messages.room.load_failed',
@@ -44,6 +48,15 @@ interface AdminMessage extends GroupableMessage {
 
 export const AdminRoom: React.FC = () => {
   const intl = useIntl();
+  const history = useAppHistory();
+
+  const handleBack = useCallback(() => {
+    if (history.location.state?.fromMastodon) {
+      history.goBack();
+    } else {
+      history.replace('/messages/all');
+    }
+  }, [history]);
   const dispatch = useAppDispatch();
   const { roomId } = useParams<{ roomId?: string }>();
 
@@ -114,11 +127,15 @@ export const AdminRoom: React.FC = () => {
       aria-label={intl.formatMessage(messages.title)}
     >
       <div className='dm-room-header'>
-        <Link className='dm-room-header__back' to='/messages/all'>
-          <span className='dm-room-header__back__label'>
-            {intl.formatMessage(messages.title)}
-          </span>
-        </Link>
+        <button
+          type='button'
+          className='dm-room-header__back'
+          onClick={handleBack}
+          aria-label={intl.formatMessage(messages.back)}
+          title={intl.formatMessage(messages.back)}
+        >
+          <Icon id='chevron-left' icon={ArrowBackIcon} />
+        </button>
 
         <div className='dm-room-header__identity'>
           {otherAccount && <Avatar account={otherAccount} size={40} />}

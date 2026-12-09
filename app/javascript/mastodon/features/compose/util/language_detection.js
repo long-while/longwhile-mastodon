@@ -1,4 +1,3 @@
-import lande from 'lande';
 import { debounce } from 'lodash';
 
 import { urlRegex } from './url_regex';
@@ -56,14 +55,22 @@ const ISO_639_MAP = {
   vie: 'vi', // Vietnamese
 };
 
-const guessLanguage = (text) => {
+let landePromise;
+
+const loadLande = () => {
+  landePromise ??= import('lande').then((module) => module.default);
+  return landePromise;
+};
+
+const guessLanguage = async (text) => {
   text = text
     .replace(urlRegex, '')
     .replace(/(^|[^/\w])@(([a-z0-9_]+)@[a-z0-9.-]+[a-z0-9]+)/ig, '');
 
   if (text.length > 20) {
+    const lande = await loadLande();
     const [lang, confidence] = lande(text)[0];
-  
+
     if (confidence > 0.8)
       return ISO_639_MAP[lang];
   }
@@ -71,6 +78,25 @@ const guessLanguage = (text) => {
   return '';
 };
 
-export const debouncedGuess = debounce((text, setGuess) => {
-  setGuess(guessLanguage(text));
+let generation = 0;
+
+const debounced = debounce((text, setGuess) => {
+  const current = generation;
+
+  guessLanguage(text)
+    .then((guess) => {
+      if (current === generation) setGuess(guess);
+    })
+    .catch(() => {
+    });
 }, 500, { maxWait: 1500, leading: true, trailing: true });
+
+export const debouncedGuess = Object.assign(
+  (text, setGuess) => debounced(text, setGuess),
+  {
+    cancel: () => {
+      generation += 1;
+      debounced.cancel();
+    },
+  },
+);

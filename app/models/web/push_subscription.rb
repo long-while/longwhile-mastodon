@@ -28,13 +28,21 @@ class Web::PushSubscription < ApplicationRecord
 
   validates_with WebPushKeyValidator
 
+  DEFAULT_ON_ALERTS = %w(announcement).freeze
+
+  WEB_APP_ALERTS = %w(mention announcement follow follow_request).freeze
+
   delegate :locale, to: :user
   delegate :token, to: :access_token, prefix: :associated_access
 
   generates_token_for :unsubscribe, expires_in: Web::PushNotificationWorker::TTL
 
   def pushable?(notification)
-    policy_allows_notification?(notification) && alert_enabled_for_notification_type?(notification)
+    web_app_receives?(notification) && policy_allows_notification?(notification) && alert_enabled_for_notification_type?(notification)
+  end
+
+  def web_app_subscription?
+    session_activation.present?
   end
 
   class << self
@@ -46,8 +54,15 @@ class Web::PushSubscription < ApplicationRecord
 
   private
 
+  def web_app_receives?(notification)
+    !web_app_subscription? || WEB_APP_ALERTS.include?(notification.type.to_s)
+  end
+
   def alert_enabled_for_notification_type?(notification)
-    truthy?(data&.dig('alerts', notification.type.to_s))
+    value = data&.dig('alerts', notification.type.to_s)
+    return true if value.nil? && DEFAULT_ON_ALERTS.include?(notification.type.to_s)
+
+    truthy?(value)
   end
 
   def policy_allows_notification?(notification)

@@ -31,3 +31,13 @@ export function canManageDirectMessages(permissions: number) {
     PERMISSION_VIEW_DIRECT_MESSAGES
   );
 }
+
+export const PERMISSION_MANAGE_ANNOUNCEMENTS = 0x0000000000002000;
+
+export function canAnnounceStatuses(permissions: number) {
+  return (
+    (permissions & PERMISSION_MANAGE_ANNOUNCEMENTS) ===
+      PERMISSION_MANAGE_ANNOUNCEMENTS ||
+    canManageReports(permissions)
+  );
+}

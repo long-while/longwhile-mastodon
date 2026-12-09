@@ -1,5 +1,7 @@
 import api from '../api';
 
+import { showAlertForError } from './alerts';
+import { importFetchedStatus } from './importer';
 import { normalizeAnnouncement } from './importer/normalizer';
 
 export const ANNOUNCEMENTS_FETCH_REQUEST = 'ANNOUNCEMENTS_FETCH_REQUEST';
@@ -179,3 +181,14 @@ export const deleteAnnouncement = id => ({
   type: ANNOUNCEMENTS_DELETE,
   id,
 });
+
+export const toggleStatusAnnouncement = status => (dispatch) => {
+  const path = status.get('announced') ? 'unannounce' : 'announce';
+
+  return api().post(`/api/v1/statuses/${status.get('id')}/${path}`).then(response => {
+    dispatch(importFetchedStatus(response.data));
+    dispatch(fetchAnnouncements());
+  }).catch(error => {
+    dispatch(showAlertForError(error));
+  });
+};

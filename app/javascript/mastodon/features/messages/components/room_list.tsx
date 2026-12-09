@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { defineMessages, FormattedMessage, useIntl } from 'react-intl';
 
+import classNames from 'classnames';
 import { useHistory, useRouteMatch } from 'react-router-dom';
 
-import AddIcon from '@/images/message-plus.svg?react';
-import SearchIcon from '@/images/search.svg?react';
+import AddIcon from '@/styles/bird-theme-svg/message-plus.svg?react';
+import SearchIcon from '@/styles/bird-theme-svg/search.svg?react';
 import { fetchDmRooms, markDmRoomRead } from 'mastodon/actions/dm_rooms';
 import { openModal } from 'mastodon/actions/modal';
 import { Icon } from 'mastodon/components/icon';
@@ -15,10 +16,19 @@ import { me } from 'mastodon/initial_state';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
 
 import { selectDmDrafts, selectDmRooms } from '../selectors';
+import {
+  categoryNameOf,
+  filterRoomsByCategory,
+  resolveCategoryFilter,
+} from '../util/room_categories';
+import { useRoomCategories } from '../util/use_room_categories';
+import { useRoomSelection } from '../util/use_room_selection';
 
+import { RoomCategoryTabs } from './room_category_tabs';
 import { RoomFilterMenu } from './room_filter_menu';
 import type { RoomFilter } from './room_filter_menu';
 import { RoomListItem } from './room_list_item';
+import { RoomSelectActions } from './room_select_actions';
 
 const messages = defineMessages({
   title: { id: 'column.messages', defaultMessage: 'Messages' },
@@ -45,7 +55,11 @@ const matchesQuery = (
   );
 };
 
-export const RoomList: React.FC = () => {
+interface RoomListProps {
+  headerControls?: React.ReactNode;
+}
+
+export const RoomList: React.FC<RoomListProps> = ({ headerControls }) => {
   const intl = useIntl();
   const history = useHistory();
   const dispatch = useAppDispatch();
@@ -55,6 +69,10 @@ export const RoomList: React.FC = () => {
 
   const [filter, setFilter] = useState<RoomFilter>('all');
   const [query, setQuery] = useState('');
+
+  const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
+  const { categories } = useRoomCategories({ refresh: true });
+  const activeCategory = resolveCategoryFilter(categoryFilter, categories);
 
   const order = useAppSelector((state) => selectDmRooms(state).order);
   const rooms = useAppSelector((state) => selectDmRooms(state).rooms);
@@ -85,6 +103,10 @@ export const RoomList: React.FC = () => {
     );
   }, [dispatch, history]);
 
+  const handleManageCategories = useCallback(() => {
+    dispatch(openModal({ modalType: 'DM_CATEGORY_MANAGER', modalProps: {} }));
+  }, [dispatch]);
+
   const handleQueryChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
       setQuery(event.target.value);
@@ -98,6 +120,8 @@ export const RoomList: React.FC = () => {
 
       return room ? [room] : [];
     });
+
+    resolved = filterRoomsByCategory(resolved, activeCategory);
 
     if (filter === 'unread') {
       resolved = resolved.filter((room) => room.unread_count > 0);
@@ -117,7 +141,21 @@ export const RoomList: React.FC = () => {
     }
 
     return resolved;
-  }, [filter, order, query, rooms]);
+  }, [activeCategory, filter, order, query, rooms]);
+
+  const visibleRoomIds = useMemo(
+    () => visibleRooms.map((room) => room.id),
+    [visibleRooms],
+  );
+  const selection = useRoomSelection({
+    visibleRoomIds,
+    categories,
+    activeCategory,
+  });
+  const { selecting } = selection;
+  const selectedHaveFolder = selection.selected.some((roomId) =>
+    Boolean(rooms[roomId]?.category_id),
+  );
 
   const unreadRoomIds = useMemo(
     () =>
@@ -138,7 +176,12 @@ export const RoomList: React.FC = () => {
   const isSearching = query.trim() !== '';
 
   return (
-    <div className='dm-room-list'>
+    <div
+      className={classNames('dm-room-list', {
+        'dm-room-list--selecting': selecting,
+      })}
+      data-swipe-ignore={selecting ? '' : undefined}
+    >
       <div className='dm-room-list__header'>
         <MobileMenuAvatarButton />
 
@@ -162,6 +205,8 @@ export const RoomList: React.FC = () => {
         >
           <Icon id='message-plus' icon={AddIcon} />
         </button>
+
+        {headerControls}
       </div>
 
       <div className='dm-room-list__search'>
@@ -176,6 +221,29 @@ export const RoomList: React.FC = () => {
         />
       </div>
 
+      <RoomCategoryTabs
+        categories={categories}
+        activeId={activeCategory}
+        onSelect={setCategoryFilter}
+        onManage={handleManageCategories}
+        selecting={selecting}
+        canEdit={order.length > 0}
+        onChangeSelecting={selection.changeSelecting}
+      />
+
+      {selecting && (
+        <RoomSelectActions
+          selectedCount={selection.selected.length}
+          visibleCount={visibleRoomIds.length}
+          canRemove={selectedHaveFolder}
+          busy={selection.busy}
+          onSelectAll={selection.selectAll}
+          onClearSelection={selection.clear}
+          onMove={selection.moveSelected}
+          onRemove={selection.removeSelected}
+        />
+      )}
+
       <ScrollableList
         scrollKey='messages'
         trackScroll={false}
@@ -187,10 +255,17 @@ export const RoomList: React.FC = () => {
         prepend={
           visibleRooms.length === 0 && Boolean(next) && !isSearching ? (
             <div className='dm-room-list__notice'>
-              <FormattedMessage
-                id='messages.filter.none_on_page'
-                defaultMessage='Nothing unread so far. Load more to keep looking.'
-              />
+              {activeCategory !== null ? (
+                <FormattedMessage
+                  id='messages.categories.none_on_page'
+                  defaultMessage='No conversations in this category so far. Load more to keep looking.'
+                />
+              ) : (
+                <FormattedMessage
+                  id='messages.filter.none_on_page'
+                  defaultMessage='Nothing unread so far. Load more to keep looking.'
+                />
+              )}
             </div>
           ) : undefined
         }
@@ -204,6 +279,11 @@ export const RoomList: React.FC = () => {
             <FormattedMessage
               id='messages.search_no_results'
               defaultMessage='No conversation matches.'
+            />
+          ) : activeCategory !== null ? (
+            <FormattedMessage
+              id='messages.categories.empty_list'
+              defaultMessage='No conversations in this category yet. Use "Set category" in a conversation menu to add one.'
             />
           ) : filter === 'unread' ? (
             <FormattedMessage
@@ -225,6 +305,15 @@ export const RoomList: React.FC = () => {
             myAccountId={me ?? ''}
             isActive={room.id === activeRoomId}
             draft={drafts[room.id]}
+            categoryName={categoryNameOf(room, categories)}
+            selection={
+              selecting
+                ? {
+                    checked: selection.selectedSet.has(room.id),
+                    onToggle: selection.toggle,
+                  }
+                : undefined
+            }
           />
         ))}
       </ScrollableList>

@@ -12,3 +12,5 @@ Rails.application.config.filter_parameters += [
 Rails.application.config.filter_parameters += [
   /\A(?:.*\.)?(?:state|nonce|code|code_verifier|authorization_code)\z/i,
 ]
+
+Rails.application.config.filter_parameters += [/\A(?:.*\.)?q\z/]

@@ -3,19 +3,30 @@ import { useCallback, useId, useState } from 'react';
 import { FormattedMessage, defineMessages, useIntl } from 'react-intl';
 
 import classNames from 'classnames';
+import { useLocation } from 'react-router';
 
 import AddIcon from '@/material-icons/400-24px/add.svg?react';
 import ArrowBackIcon from '@/material-icons/400-24px/arrow_back.svg?react';
 import ChevronLeftIcon from '@/material-icons/400-24px/chevron_left.svg?react';
 import ChevronRightIcon from '@/material-icons/400-24px/chevron_right.svg?react';
 import CloseIcon from '@/material-icons/400-24px/close.svg?react';
-import SettingsIcon from '@/material-icons/400-24px/settings.svg?react';
+import SettingsSlidersFillIcon from '@/styles/bird-theme-svg/settings-sliders-fill.svg?react';
+import SettingsSlidersIcon from '@/styles/bird-theme-svg/settings-sliders.svg?react';
 import type { IconProp } from 'mastodon/components/icon';
 import { Icon } from 'mastodon/components/icon';
 import { WordmarkLogo } from 'mastodon/components/logo';
+import {
+  HeaderInstallButton,
+  useShowHeaderInstall,
+} from 'mastodon/features/pwa/components/header_install_button';
 import { MobileMenuAvatarButton } from 'mastodon/features/ui/components/mobile_menu_avatar_button';
 import { ButtonInTabsBar } from 'mastodon/features/ui/util/columns_context';
 import { useIdentity } from 'mastodon/identity_context';
+import { useAppSelector } from 'mastodon/store';
+import {
+  backFallbackPath,
+  isBottomBarRoot,
+} from 'mastodon/utils/bottom_bar_routes';
 
 import { useAppHistory } from './router';
 
@@ -33,7 +44,7 @@ const messages = defineMessages({
   back: { id: 'column_back_button.label', defaultMessage: 'Back' },
 });
 
-const BackButton: React.FC<{
+export const BackButton: React.FC<{
   onlyIcon: boolean;
 }> = ({ onlyIcon }) => {
   const history = useAppHistory();
@@ -43,12 +54,13 @@ const BackButton: React.FC<{
     if (history.location.state?.fromMastodon) {
       history.goBack();
     } else {
-      history.push('/');
+      history.push(backFallbackPath(history.location.pathname));
     }
   }, [history]);
 
   return (
     <button
+      type='button'
       onClick={handleBackClick}
       className={classNames('column-header__back-button', {
         compact: onlyIcon,
@@ -104,6 +116,10 @@ export const ColumnHeader: React.FC<Props> = ({
   const intl = useIntl();
   const { signedIn } = useIdentity();
   const history = useAppHistory();
+  const { pathname } = useLocation();
+  const isMobileLayout = useAppSelector(
+    (state) => state.meta.get('layout') === 'mobile',
+  );
   const [collapsed, setCollapsed] = useState(true);
   const [animating, setAnimating] = useState(false);
 
@@ -144,10 +160,12 @@ export const ColumnHeader: React.FC<Props> = ({
     active,
   });
 
-  const buttonClassName = classNames('column-header', {
-    active,
-    'column-header--tabbed': !!tabs,
-  });
+  const isSubpage =
+    signedIn &&
+    isMobileLayout &&
+    !multiColumn &&
+    !tabs &&
+    !isBottomBarRoot(pathname);
 
   const collapsibleClassName = classNames('column-header__collapsible', {
     collapsed,
@@ -213,10 +231,20 @@ export const ColumnHeader: React.FC<Props> = ({
 
   if (
     !pinned &&
-    ((multiColumn && history.location.state?.fromMastodon) || showBackButton)
+    (isSubpage ||
+      (multiColumn && history.location.state?.fromMastodon) ||
+      showBackButton)
   ) {
     backButton = <BackButton onlyIcon={!!title} />;
   }
+
+  const centeredTitle = isMobileLayout && !multiColumn && !tabs && !!backButton;
+
+  const buttonClassName = classNames('column-header', {
+    active,
+    'column-header--tabbed': !!tabs,
+    'column-header--subpage': centeredTitle,
+  });
 
   const collapsedContent = [extraContent];
 
@@ -240,12 +268,17 @@ export const ColumnHeader: React.FC<Props> = ({
         onClick={handleToggleClick}
       >
         <i className='icon-with-badge'>
-          <Icon id='sliders' icon={SettingsIcon} />
+          <Icon
+            id='settings-sliders'
+            icon={collapsed ? SettingsSlidersIcon : SettingsSlidersFillIcon}
+          />
           {collapseIssues && <i className='icon-with-badge__issue-badge' />}
         </i>
       </button>
     );
   }
+
+  const showInstall = useShowHeaderInstall() && !!tabs && signedIn;
 
   const hiddenTitleId = useId();
   const hasIcon = icon && iconComponent;
@@ -301,7 +334,7 @@ export const ColumnHeader: React.FC<Props> = ({
 
         <div className='column-header__buttons'>
           {extraButton}
-          {collapseButton}
+          {showInstall ? <HeaderInstallButton /> : collapseButton}
         </div>
 
         {tabs}

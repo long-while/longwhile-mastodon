@@ -9,11 +9,10 @@
     = vite_react_refresh_tag
     = vite_polyfills_tag
     = theme_style_tags Setting.default_settings['theme']
-    = vite_typescript_tag 'error.ts', crossorigin: 'anonymous'
   %body.error
     %main.dialog
       .dialog__illustration
-        %img{ alt: Setting.default_settings['site_title'], src: '/oops.png' }/
+        %img{ alt: '', src: '/work-in-progress.png', width: 133, height: 133 }/
       .dialog__message
         %h1= yield :content
         %a{ class: 'button button-secondary', href: '/' }= t('errors.go_home')

@@ -16,6 +16,7 @@ import { getScrollAnchor, saveScrollAnchor, findScrollAnchor, scrollDeltaToAncho
 import IntersectionObserverArticleContainer from '../containers/intersection_observer_article_container';
 import { attachFullscreenListener, detachFullscreenListener, isFullscreen } from '../features/ui/util/fullscreen';
 import IntersectionObserverWrapper from '../features/ui/util/intersection_observer_wrapper';
+import { TabPaneContext } from '../features/ui/util/tab_pane_context';
 
 import { LoadMore } from './load_more';
 import { LoadPending } from './load_pending';
@@ -94,6 +95,10 @@ class ScrollableList extends PureComponent {
     trackScroll: true,
   };
 
+  static contextType = TabPaneContext;
+
+  wasHidden = false;
+
   state = {
     fullscreen: null,
     cachedMediaWidth: 250, // Default media/card width using default Mastodon theme
@@ -101,8 +106,10 @@ class ScrollableList extends PureComponent {
 
   intersectionObserverWrapper = new IntersectionObserverWrapper();
 
+  isPaneHidden = () => this.context?.hidden === true;
+
   handleScroll = throttle(() => {
-    if (this.node) {
+    if (this.node && !this.isPaneHidden()) {
       const scrollTop = this.getScrollTop();
       const scrollHeight = this.getScrollHeight();
       const clientHeight = this.getClientHeight();
@@ -143,6 +150,8 @@ class ScrollableList extends PureComponent {
   };
 
   setScrollTop = newScrollTop => {
+    if (this.isPaneHidden()) return;
+
     if (this.getScrollTop() !== newScrollTop) {
       this.lastScrollWasSynthetic = true;
 
@@ -189,8 +198,12 @@ class ScrollableList extends PureComponent {
   };
 
   componentDidMount () {
+    if (this.context?.scrollKeyRef) this.context.scrollKeyRef.current = this.props.scrollKey;
+
+    this.wasHidden = this.isPaneHidden();
     this.attachScrollListener();
     this.attachIntersectionObserver();
+    if (this.wasHidden) this.intersectionObserverWrapper.pause();
 
     attachFullscreenListener(this.onFullScreenChange);
 
@@ -207,7 +220,7 @@ class ScrollableList extends PureComponent {
   };
 
   rememberRestingPosition = () => {
-    if (!this.node) return;
+    if (!this.node || this.isPaneHidden()) return;
 
     this.restingListTop = this.node.getBoundingClientRect().top;
     this.restingScrollTop = this.getScrollTop();
@@ -215,6 +228,7 @@ class ScrollableList extends PureComponent {
 
   rememberCurrentPosition () {
     if (!this.node) return;
+    if (this.isPaneHidden()) return;
 
     const scrollTop = this.restingScrollTop ?? this.getScrollTop();
     const atTop = scrollTop < TOP_THRESHOLD;
@@ -232,13 +246,14 @@ class ScrollableList extends PureComponent {
 
     if (!this.node || !anchor) {
       this.setScrollTop(0);
+      this.rememberRestingPosition();
       return;
     }
 
     let expectedTop = null;
 
     const apply = () => {
-      if (!this.node) return;
+      if (!this.node || this.isPaneHidden()) return;
       if (expectedTop !== null && this.getScrollTop() !== expectedTop) return;
 
       const delta = scrollDeltaToAnchor(this.node, this._getViewportTop(), anchor);
@@ -284,6 +299,11 @@ class ScrollableList extends PureComponent {
   };
 
   getSnapshotBeforeUpdate (prevProps) {
+    const hidden = this.isPaneHidden();
+
+    if (hidden && !this.wasHidden) this.rememberPositionForHide();
+    if (hidden) return null;
+
     const someItemInserted = Children.count(prevProps.children) > 0 &&
       Children.count(prevProps.children) < Children.count(this.props.children) &&
       this.getFirstChildKey(prevProps) !== this.getFirstChildKey(this.props);
@@ -297,11 +317,40 @@ class ScrollableList extends PureComponent {
   }
 
   componentDidUpdate (prevProps, prevState, snapshot) {
+    const hidden = this.isPaneHidden();
+
+    if (hidden !== this.wasHidden) {
+      this.wasHidden = hidden;
+      this.handlePaneVisibilityChange(hidden);
+      return;
+    }
+
     // Reset the scroll position when a new child comes in in order not to
     // jerk the scrollbar around if you're already scrolled down the page.
     if (snapshot !== null) {
       this.setScrollTop(this.getScrollHeight() - snapshot);
     }
+  }
+
+  rememberPositionForHide () {
+    if (!this.node || !this.props.rememberPosition) return;
+
+    this.anchorTimers?.forEach(clearTimeout);
+    const atTop = this.getScrollTop() < TOP_THRESHOLD;
+    const anchor = atTop ? null : findScrollAnchor(this.node, this._getViewportTop());
+
+    saveScrollAnchor(this.props.scrollKey, anchor);
+  }
+
+  handlePaneVisibilityChange (hidden) {
+    if (hidden) {
+      this.intersectionObserverWrapper.pause();
+      return;
+    }
+
+    this.intersectionObserverWrapper.resume();
+    if (this.props.rememberPosition) this.restoreRememberedPosition();
+    this.handleScroll();
   }
 
   cacheMediaWidth = (width) => {

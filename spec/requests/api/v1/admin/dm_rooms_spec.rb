@@ -73,6 +73,24 @@ RSpec.describe 'API V1 Admin DM rooms' do
     subject { get '/api/v1/admin/dm_rooms', headers: headers }
 
     it_behaves_like 'readable only through the web interface or an admin scope'
+
+    it 'leaves out rooms the administrator is in' do
+      own_room = DmRoom.attach_status!(direct_status(admin.account, alice))
+
+      subject
+
+      ids = response.parsed_body.pluck(:id)
+      expect(ids).to include(room.id.to_s)
+      expect(ids).to_not include(own_room.id.to_s)
+    end
+
+    it 'still opens such a room directly' do
+      own_room = DmRoom.attach_status!(direct_status(admin.account, alice))
+
+      get "/api/v1/admin/dm_rooms/#{own_room.id}", headers: headers
+
+      expect(response).to have_http_status(200)
+    end
   end
 
   describe 'GET /api/v1/admin/dm_rooms/:id' do
@@ -137,19 +155,41 @@ RSpec.describe 'API V1 Admin DM rooms' do
         .to contain_exactly([viewer.id, room.id], [viewer.id, other_room.id], [other_admin.account_id, room.id])
     end
 
-    it 'records opening the room list as a list view, which carries no message bodies' do
-      expect { get '/api/v1/admin/dm_rooms', headers: headers }.to_not change(view_logs, :count)
+    it 'shows the latest message of the first page and records each of those rooms as viewed' do
+      expect { get '/api/v1/admin/dm_rooms', headers: headers }.to change(view_logs, :count).by(1)
       expect(Admin::ActionLog.where(action: 'search_direct_messages', account: viewer)).to exist
+      expect(view_logs.last).to have_attributes(account: viewer, target: room)
+
+      last_status = response.parsed_body.first[:last_status]
+      expect(last_status).to include(redacted: false)
+      expect(last_status[:content]).to include('secret')
+      expect(last_status.dig(:account, :id)).to eq alice.id.to_s
+    end
+
+    it 'does not record the first page again within the window' do
+      get '/api/v1/admin/dm_rooms', headers: headers
+
+      expect { get '/api/v1/admin/dm_rooms', headers: headers }.to_not change(view_logs, :count)
+    end
+
+    it 'keeps the later pages redacted and unrecorded' do
+      newer_room = DmRoom.attach_status!(direct_status(bob, Fabricate(:account)))
+
+      expect do
+        get '/api/v1/admin/dm_rooms', headers: headers, params: { max_id: newer_room.last_status_id }
+      end.to_not change(view_logs, :count)
 
       expect(response.body).to_not include('secret')
+      expect(response.parsed_body.pluck(:id)).to eq [room.id.to_s]
       expect(response.parsed_body.first[:last_status]).to include(content: '', redacted: true)
       expect(response.parsed_body.first.dig(:last_status, :account, :id)).to eq alice.id.to_s
     end
 
-    it 'records opening the room details' do
+    it 'records opening the room details, which carry the latest message' do
       expect { get "/api/v1/admin/dm_rooms/#{room.id}", headers: headers }.to change(view_logs, :count).by(1)
 
-      expect(response.body).to_not include('secret')
+      expect(response.parsed_body[:last_status]).to include(redacted: false)
+      expect(response.parsed_body.dig(:last_status, :content)).to include('secret')
     end
 
     it 'does not record a refused request' do

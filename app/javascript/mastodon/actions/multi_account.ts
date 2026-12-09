@@ -1,3 +1,4 @@
+import { removeComposeDraft } from '../features/compose/util/compose_draft';
 import type { AppDispatch, GetState } from '../store';
 import type { ApiAccountJSON } from '../api_types/accounts';
 import type {
@@ -518,6 +519,7 @@ export const removeAccount =
 
       // Remove from Redux state
       dispatch(removeAccountAction(accountId));
+      removeComposeDraft(accountId);
 
       if (wasActive) {
         setActiveAccountToken(null);

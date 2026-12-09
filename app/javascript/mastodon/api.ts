@@ -9,6 +9,11 @@ import LinkHeader from 'http-link-header';
 
 import { getAccessToken } from './initial_state';
 import ready from './ready';
+import {
+  isMaintenanceResponse,
+  markServerAvailable,
+  markServerUnavailable,
+} from './utils/server_availability';
 
 export const getLinks = (response: AxiosResponse) => {
   const value = response.headers.link as string | undefined;
@@ -221,9 +226,14 @@ export default function api(withAuthorization = true) {
       // A healthy authenticated response means the session is valid again;
       // reset the recovery guard so a future genuine expiry can recover.
       clearSessionRecoveryFlag();
+      markServerAvailable();
       return response;
     },
     (error: AxiosError) => {
+      if (isMaintenanceResponse(error)) {
+        markServerUnavailable();
+      }
+
       // A 401 on a request that carried our bearer token means the session
       // token is dead. Recover instead of spinning forever.
       if (

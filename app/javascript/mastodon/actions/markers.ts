@@ -69,6 +69,33 @@ export const synchronouslySubmitMarkers = createAppAsyncThunk(
   },
 );
 
+export const submitMarkersWhenHidden = (dispatch: AppDispatch) => {
+  let lastSent: string | null = null;
+
+  const submitIfChanged = (
+    innerDispatch: AppDispatch,
+    getState: () => RootState,
+  ) => {
+    const params = JSON.stringify(buildPostMarkersParams(getState()));
+    if (params === '{}' || params === lastSent) return;
+
+    lastSent = params;
+    void innerDispatch(synchronouslySubmitMarkers());
+  };
+
+  const handleVisibilityChange = () => {
+    if (document.visibilityState === 'hidden') {
+      dispatch(submitIfChanged);
+    }
+  };
+
+  document.addEventListener('visibilitychange', handleVisibilityChange);
+
+  return () => {
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
+  };
+};
+
 interface MarkerParam {
   last_read_id?: string;
 }

@@ -91,6 +91,6 @@ module ThemeHelper
   end
 
   def theme_color_for(theme)
-    theme == 'mastodon-light' ? Themes::THEME_COLORS[:light] : Themes::THEME_COLORS[:dark]
+    Themes.color_for(theme)
   end
 end

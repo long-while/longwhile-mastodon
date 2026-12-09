@@ -16,6 +16,7 @@ class REST::StatusSerializer < ActiveModel::Serializer
   attribute :bookmarked, if: :current_user?
   attribute :replied, if: :current_user?
   attribute :pinned, if: :pinnable?
+  attribute :announced, if: :announceable?
   has_many :filtered, serializer: REST::FilterResultSerializer, if: :current_user?
 
   attribute :content, unless: :source_requested?
@@ -157,6 +158,14 @@ class REST::StatusSerializer < ActiveModel::Serializer
     end
   end
 
+  def announced
+    if relationships
+      relationships.announcements_map[object.id] || false
+    else
+      Announcement.published.exists?(status_id: object.id)
+    end
+  end
+
   def filtered
     if relationships
       relationships.filters_map[object.id] || []
@@ -170,6 +179,10 @@ class REST::StatusSerializer < ActiveModel::Serializer
       current_user.account_id == object.account_id &&
       !object.reblog? &&
       StatusRelationshipsPresenter::PINNABLE_VISIBILITIES.include?(object.visibility)
+  end
+
+  def announceable?
+    pinnable? && Announcement.announcer?(current_user)
   end
 
   def source_requested?

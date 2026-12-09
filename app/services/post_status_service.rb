@@ -204,6 +204,7 @@ class PostStatusService < BaseService
     ActivityPub::DistributionWorker.perform_async(@status.id)
     PollExpirationNotifyWorker.perform_at(@status.poll.expires_at, @status.poll.id) if @status.poll
     ActivityPub::QuoteRequestWorker.perform_async(@status.quote.id) if @status.quote&.quoted_status.present? && !@status.quote&.quoted_status&.local?
+    NotifyAnnouncementWorker.perform_async('Status', @status.id) if AnnouncementNotificationService.status_eligible?(@status)
 
     attach_to_dm_room!
   end

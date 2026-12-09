@@ -21,10 +21,25 @@ class TextFormatter
   PLACEHOLDER_CLOSE = "\uE001"
   PLACEHOLDER_REGEX = /\uE000(\d+)\uE001/
 
+  EMPHASIS_NEST = '(?<nest><em>(?:[^*\n<>]|\g<nest>)*</em>|<strong>(?:[^*\n<>]|\g<nest>)*</strong>)'
+  EMPHASIS_BODY = "(?<body>(?:[^*\\n<>]|#{EMPHASIS_NEST})+?)".freeze
+  EMPHASIS_OPEN_GUARD = '(?<![0-9A-Za-z*])'
+  EMPHASIS_CLOSE_GUARD = '(?![0-9A-Za-z*])'
+  ITALIC_OPEN_GUARD = '(?:(?<![0-9A-Za-z*])|(?<=\A\*\*|[^0-9A-Za-z*]\*\*))'
+  ITALIC_CLOSE_GUARD = '(?:(?![0-9A-Za-z*])|(?=\*\*(?![0-9A-Za-z*])))'
+  EMPHASIS_HAS_WORD = '(?=\S)(?=[^*\n]*[\p{L}\p{N}])'
+  EMPHASIS_PASSES = 4
+
+  STAR_EMPHASIS_RULES = [
+    ['\*\*\*', '<strong><em>\k<body></em></strong>', EMPHASIS_OPEN_GUARD, EMPHASIS_CLOSE_GUARD],
+    ['\*\*', '<strong>\k<body></strong>', EMPHASIS_OPEN_GUARD, EMPHASIS_CLOSE_GUARD],
+    ['\*', '<em>\k<body></em>', ITALIC_OPEN_GUARD, ITALIC_CLOSE_GUARD],
+  ].map do |mark, replacement, open_guard, close_guard|
+    pattern = Regexp.new("#{open_guard}#{mark}#{EMPHASIS_HAS_WORD}#{EMPHASIS_BODY}(?<=\\S)#{mark}#{close_guard}")
+    [pattern, replacement].freeze
+  end.freeze
+
   EMPHASIS_RULES = [
-    [/(?<!\*)\*\*\*(?=\S)([^*\n<>]+?)(?<=\S)\*\*\*(?!\*)/, '<strong><em>\1</em></strong>'],
-    [/(?<!\*)\*\*(?=\S)([^*\n<>]+?)(?<=\S)\*\*(?!\*)/, '<strong>\1</strong>'],
-    [/(?<!\*)\*(?=\S)([^*\n<>]+?)(?<=\S)\*(?!\*)/, '<em>\1</em>'],
     [/(?<![^\s>\]])~~~(?=\S)([^~\n<>]+?)(?<=\S)~~~/, '<del>\1</del>'],
   ].freeze
 
@@ -46,6 +61,10 @@ class TextFormatter
   URL_FORMAT_TAG_REGEX = %r{\[/?(?:(?:color|bg|center|right|left)(?=[\]:]|\z)|[us](?=\]|\z))}
 
   FORMAT_TAG_REGEX = %r{<(/?)(strong|em|del|span|u)\b[^>]*>}
+
+  PLAIN_TEXT_BLOCK_XPATH    = './/span[contains(@style, "display: block")]'
+  PLAIN_TEXT_BLOCK_MARK     = [0xE002].pack('U').freeze
+  PLAIN_TEXT_BLOCK_MARK_RUN = /(\A|\n)?[ \t]*#{PLAIN_TEXT_BLOCK_MARK}+[ \t]*(\n|\z)?/
 
   attr_reader :text, :options
 
@@ -81,6 +100,27 @@ class TextFormatter
   class << self
     include ERB::Util
     include ActionView::Helpers::TagHelper
+
+    def plain_text(text, options = {})
+      return '' if text.blank?
+
+      html_to_plain_text(new(text, options.merge(multiline: true, strict_mentions: true)).to_s)
+    end
+
+    def html_to_plain_text(html)
+      fragment = Nokogiri::HTML5.fragment(html)
+      fragment.xpath(PLAIN_TEXT_BLOCK_XPATH).each do |block|
+        block.add_previous_sibling(PLAIN_TEXT_BLOCK_MARK)
+        block.add_next_sibling(PLAIN_TEXT_BLOCK_MARK)
+      end
+      fragment.css('br').each { |br| br.replace("\n") }
+      fragment.css('p').each { |paragraph| paragraph.add_next_sibling("\n\n") }
+
+      text = fragment.text.gsub(PLAIN_TEXT_BLOCK_MARK_RUN) { Regexp.last_match(1) || Regexp.last_match(2) ? "#{Regexp.last_match(1)}#{Regexp.last_match(2)}" : "\n" }
+      text.gsub(/\n{3,}/, "\n\n").strip
+    rescue ArgumentError
+      ''
+    end
 
     def shortened_link(url, rel_me: false)
       url = Addressable::URI.parse(url).to_s
@@ -123,8 +163,19 @@ class TextFormatter
   private
 
   def apply_simple_markdown(html)
+    html = apply_star_emphasis(html)
     html = EMPHASIS_RULES.reduce(html) { |result, (pattern, replacement)| result.gsub(pattern, replacement) }
     apply_bracket_tags(html)
+  end
+
+  def apply_star_emphasis(html)
+    EMPHASIS_PASSES.times do
+      before = html
+      html = STAR_EMPHASIS_RULES.reduce(html) { |result, (pattern, replacement)| result.gsub(pattern, replacement) }
+      break if html == before
+    end
+
+    html
   end
 
   def apply_bracket_tags(html)
