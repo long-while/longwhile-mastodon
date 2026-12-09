@@ -1,3 +1,5 @@
+@use 'sass:color';
+@use 'sass:string';
 @use 'variables' as *;
 
 $lw-settings-mobile: $mobile-breakpoint;
@@ -824,7 +826,7 @@ body.admin .copypaste.copied .button {
 }
 
 @function lw-svg-hex($color) {
-  @return '%23' + str-slice(ie-hex-str($color), 4);
+  @return '%23' + string.slice(color.ie-hex-str($color), 4);
 }
 
 body.admin .simple_form select,
@@ -836,7 +838,7 @@ body.admin select {
 }
 
 body.admin {
-  color-scheme: if(lightness($ui-base-color) < 50%, dark, light);
+  color-scheme: if(color.channel($ui-base-color, 'lightness', $space: hsl) < 50%, dark, light);
 }
 
 body.admin select option,
