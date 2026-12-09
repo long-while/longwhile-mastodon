@@ -36,6 +36,7 @@ export default class StatusList extends ImmutablePureComponent {
     lastId: PropTypes.string,
     bindToDocument: PropTypes.bool,
     threadPreview: PropTypes.bool,
+    rememberPosition: PropTypes.bool,
   };
 
   static defaultProps = {

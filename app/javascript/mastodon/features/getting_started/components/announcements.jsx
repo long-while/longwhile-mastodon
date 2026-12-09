@@ -1,10 +1,10 @@
 import PropTypes from 'prop-types';
-import { PureComponent, useCallback, useMemo } from 'react';
+import { PureComponent, useCallback, useEffect, useMemo } from 'react';
 
 import { defineMessages, injectIntl, FormattedMessage, FormattedDate } from 'react-intl';
 
 import classNames from 'classnames';
-import { withRouter } from 'react-router-dom';
+import { Link, withRouter } from 'react-router-dom';
 
 import ImmutablePropTypes from 'react-immutable-proptypes';
 import ImmutablePureComponent from 'react-immutable-pure-component';
@@ -12,18 +12,24 @@ import ImmutablePureComponent from 'react-immutable-pure-component';
 import { animated, useTransition } from '@react-spring/web';
 import ReactSwipeableViews from 'react-swipeable-views';
 
-import elephantUIPlane from '@/images/elephant_ui_plane.svg';
 import AddIcon from '@/material-icons/400-24px/add.svg?react';
 import ChevronLeftIcon from '@/material-icons/400-24px/chevron_left.svg?react';
 import ChevronRightIcon from '@/material-icons/400-24px/chevron_right.svg?react';
+import PushPinIcon from '@/material-icons/400-24px/push_pin.svg?react';
+import { fetchStatus } from 'mastodon/actions/statuses';
 import { AnimatedNumber } from 'mastodon/components/animated_number';
+import { ContentWarning } from 'mastodon/components/content_warning';
 import { Icon }  from 'mastodon/components/icon';
 import { IconButton } from 'mastodon/components/icon_button';
+import StatusContainer from 'mastodon/containers/status_container';
 import EmojiPickerDropdown from 'mastodon/features/compose/containers/emoji_picker_dropdown_container';
 import { unicodeMapping } from 'mastodon/features/emoji/emoji_unicode_mapping_light';
-import { autoPlayGif, reduceMotion, disableSwiping, mascot } from 'mastodon/initial_state';
+import { autoPlayGif, reduceMotion, disableSwiping, expandSpoilers } from 'mastodon/initial_state';
+import { useAppDispatch, useAppSelector } from 'mastodon/store';
 import { assetHost } from 'mastodon/utils/config';
 import { WithRouterPropTypes } from 'mastodon/utils/react_router';
+
+import { AnnouncementNavContext } from '../announcement_nav_context';
 
 const messages = defineMessages({
   close: { id: 'lightbox.close', defaultMessage: 'Close' },
@@ -322,6 +328,11 @@ class Announcement extends ImmutablePureComponent {
 
   state = {
     unread: !this.props.announcement.get('read'),
+    spoilerRevealed: !!expandSpoilers,
+  };
+
+  handleToggleSpoiler = () => {
+    this.setState(({ spoilerRevealed }) => ({ spoilerRevealed: !spoilerRevealed }));
   };
 
   componentDidUpdate () {
@@ -333,7 +344,8 @@ class Announcement extends ImmutablePureComponent {
 
   render () {
     const { announcement } = this.props;
-    const { unread } = this.state;
+    const { unread, spoilerRevealed } = this.state;
+    const hasSpoiler = (announcement.get('spoiler_text') || '').length > 0;
     const startsAt = announcement.get('starts_at') && new Date(announcement.get('starts_at'));
     const endsAt = announcement.get('ends_at') && new Date(announcement.get('ends_at'));
     const now = new Date();
@@ -356,14 +368,26 @@ class Announcement extends ImmutablePureComponent {
       );
     }
 
+    const statusId = announcement.get('status_id');
+    const author = announcement.get('account');
+
     return (
       <div className='announcements__item'>
         <strong className='announcements__item__range'>
-          <FormattedMessage id='announcement.announcement' defaultMessage='Announcement' />
-          <span> · {timestamp}</span>
+          {statusId && author ? (
+            <Link className='announcements__item__status-link' to={`/@${author.get('acct')}/${statusId}`}>{timestamp}</Link>
+          ) : timestamp}
         </strong>
 
-        <Content announcement={announcement} />
+        {hasSpoiler && (
+          <ContentWarning
+            text={announcement.get('spoilerHtml')}
+            expanded={spoilerRevealed}
+            onClick={this.handleToggleSpoiler}
+          />
+        )}
+
+        {(!hasSpoiler || spoilerRevealed) && <Content announcement={announcement} />}
 
         <ReactionsBar
           reactions={announcement.get('reactions')}
@@ -379,6 +403,36 @@ class Announcement extends ImmutablePureComponent {
   }
 
 }
+
+const AnnouncementStatus = ({ announcement, nav, ...fallbackProps }) => {
+  const dispatch = useAppDispatch();
+  const statusId = announcement.get('status_id');
+  const loaded = useAppSelector((state) => state.getIn(['statuses', statusId]) != null);
+
+  useEffect(() => {
+    if (!loaded) dispatch(fetchStatus(statusId, false, false));
+  }, [dispatch, loaded, statusId]);
+
+  if (!loaded) {
+    return <Announcement announcement={announcement} {...fallbackProps} />;
+  }
+
+  return (
+    <AnnouncementNavContext.Provider value={nav}>
+      <div className='announcements__status'>
+        <StatusContainer id={statusId} contextType='home' />
+      </div>
+    </AnnouncementNavContext.Provider>
+  );
+};
+AnnouncementStatus.propTypes = {
+  announcement: ImmutablePropTypes.map.isRequired,
+  nav: PropTypes.shape({
+    onPrev: PropTypes.func.isRequired,
+    onNext: PropTypes.func.isRequired,
+    disabled: PropTypes.bool.isRequired,
+  }).isRequired,
+};
 
 class Announcements extends ImmutablePureComponent {
 
@@ -405,10 +459,39 @@ class Announcements extends ImmutablePureComponent {
 
   componentDidMount () {
     this._markAnnouncementAsRead();
+    this._observeSlides();
   }
 
   componentDidUpdate () {
     this._markAnnouncementAsRead();
+    this._observeSlides();
+  }
+
+  componentWillUnmount () {
+    this._resizeObserver?.disconnect();
+  }
+
+  _swipeActions = null;
+  _resizeObserver = null;
+  _containerRef = null;
+
+  setSwipeActions = (actions) => {
+    this._swipeActions = actions;
+  };
+
+  setContainerRef = (c) => {
+    this._containerRef = c;
+  };
+
+  _observeSlides () {
+    if (!this._containerRef || typeof ResizeObserver === 'undefined') return;
+
+    if (!this._resizeObserver) {
+      this._resizeObserver = new ResizeObserver(() => this._swipeActions?.updateHeight());
+    }
+
+    this._resizeObserver.disconnect();
+    this._containerRef.querySelectorAll('.announcements__slide').forEach((slide) => this._resizeObserver.observe(slide));
   }
 
   _markAnnouncementAsRead () {
@@ -430,6 +513,18 @@ class Announcements extends ImmutablePureComponent {
     this.setState({ index: (this.props.announcements.size + this.state.index - 1) % this.props.announcements.size });
   };
 
+  _nav = null;
+
+  getNav () {
+    const disabled = this.props.announcements.size <= 1;
+
+    if (!this._nav || this._nav.disabled !== disabled) {
+      this._nav = { onPrev: this.handlePrevClick, onNext: this.handleNextClick, disabled };
+    }
+
+    return this._nav;
+  }
+
   render () {
     const { announcements, intl } = this.props;
     const { index } = this.state;
@@ -438,27 +533,43 @@ class Announcements extends ImmutablePureComponent {
       return null;
     }
 
+    const nav = this.getNav();
+    const current = announcements.get(announcements.size - 1 - index);
+    const currentIsStatus = !!current?.get('status_id');
+
     return (
       <div className='announcements'>
-        <img className='announcements__mastodon' alt='' draggable='false' src={mascot || elephantUIPlane} />
+        <div className='featured-carousel__header announcements__header'>
+          <h4 className='featured-carousel__title'>
+            <Icon id='thumb-tack' icon={PushPinIcon} />
+            <FormattedMessage id='announcement.announcement' defaultMessage='Announcement' />
+          </h4>
+        </div>
 
-        <div className='announcements__container'>
-          <ReactSwipeableViews animateHeight animateTransitions={!reduceMotion} index={index} onChangeIndex={this.handleChangeIndex}>
-            {announcements.map((announcement, idx) => (
-              <Announcement
-                key={announcement.get('id')}
-                announcement={announcement}
-                emojiMap={this.props.emojiMap}
-                addReaction={this.props.addReaction}
-                removeReaction={this.props.removeReaction}
-                intl={intl}
-                selected={index === idx}
-                disabled={disableSwiping}
-              />
-            )).reverse()}
+        <div className='announcements__container' ref={this.setContainerRef}>
+          <ReactSwipeableViews action={this.setSwipeActions} animateHeight animateTransitions={!reduceMotion} disabled={disableSwiping} index={index} onChangeIndex={this.handleChangeIndex}>
+            {announcements.map((announcement, idx) => {
+              const key = announcement.get('id');
+              const props = {
+                announcement,
+                emojiMap: this.props.emojiMap,
+                addReaction: this.props.addReaction,
+                removeReaction: this.props.removeReaction,
+                intl,
+                selected: index === idx,
+              };
+
+              return (
+                <div className='announcements__slide' key={key}>
+                  {announcement.get('status_id')
+                    ? <AnnouncementStatus {...props} nav={nav} />
+                    : <Announcement {...props} />}
+                </div>
+              );
+            }).reverse()}
           </ReactSwipeableViews>
 
-          {announcements.size > 1 && (
+          {announcements.size > 1 && !currentIsStatus && (
             <div className='announcements__pagination'>
               <IconButton disabled={announcements.size === 1} title={intl.formatMessage(messages.previous)} icon='chevron-left' iconComponent={ChevronLeftIcon} onClick={this.handlePrevClick} size={13} />
               <span>{index + 1} / {announcements.size}</span>

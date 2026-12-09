@@ -103,4 +103,14 @@ class Bundle extends PureComponent {
 
 }
 
+export const preloadBundle = (fetchComponent) => {
+  if (Bundle.cache.has(fetchComponent)) return Promise.resolve();
+
+  return fetchComponent()
+    .then((mod) => {
+      Bundle.cache.set(fetchComponent, mod);
+    })
+    .catch(noop);
+};
+
 export default Bundle;

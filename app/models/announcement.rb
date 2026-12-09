@@ -19,6 +19,8 @@
 #
 
 class Announcement < ApplicationRecord
+  ANNOUNCER_PRIVILEGES = %i(manage_announcements manage_reports).freeze
+
   scope :unpublished, -> { where(published: false) }
   scope :published, -> { where(published: true) }
   scope :chronological, -> { order(coalesced_chronology_timestamps.asc) }
@@ -27,13 +29,26 @@ class Announcement < ApplicationRecord
   has_many :announcement_mutes, dependent: :destroy
   has_many :announcement_reactions, dependent: :destroy
 
-  validates :text, presence: true
+  belongs_to :status, optional: true
+
+  validates :text, presence: true, unless: :status_id?
+  validates :status_id, uniqueness: true, allow_nil: true
   validates :starts_at, presence: true, if: :ends_at?
   validates :ends_at, presence: true, if: :starts_at?
 
   before_validation :set_published, on: :create
 
   class << self
+    def announcer?(user)
+      return false if user.nil? || user.disabled?
+
+      user.role.can?(*ANNOUNCER_PRIVILEGES)
+    end
+
+    def text_for(status)
+      TextFormatter.plain_text(status.text).presence || status.spoiler_text.to_s
+    end
+
     def coalesced_chronology_timestamps
       Arel.sql(
         <<~SQL.squish
@@ -59,13 +74,32 @@ class Announcement < ApplicationRecord
     notification_sent_at.present?
   end
 
+  def notify_later!
+    NotifyAnnouncementWorker.perform_async(self.class.name, id)
+  end
+
+  def notification_from_account_id
+    PublicFeed.announcement_account_id || status&.account_id || Account.representative.id
+  end
+
+  def from_status?
+    status_id.present?
+  end
+
+  def refresh_from_status!
+    return unless from_status? && published?
+
+    update!(text: self.class.text_for(status))
+    PublishScheduledAnnouncementWorker.perform_async(id)
+  end
+
   def mentions
-    @mentions ||= Account.from_text(text)
+    @mentions ||= from_status? ? status.active_mentions.includes(:account).map(&:account) : Account.from_text(text)
   end
 
   def statuses
     @statuses ||= begin
-      if status_ids.nil?
+      if from_status? || status_ids.nil?
         []
       else
         Status.with_includes.distributable_visibility.where(id: status_ids)
@@ -74,11 +108,11 @@ class Announcement < ApplicationRecord
   end
 
   def tags
-    @tags ||= Tag.find_or_create_by_names(Extractor.extract_hashtags(text))
+    @tags ||= from_status? ? status.tags.to_a : Tag.find_or_create_by_names(Extractor.extract_hashtags(text))
   end
 
   def emojis
-    @emojis ||= CustomEmoji.from_text(text)
+    @emojis ||= from_status? ? status.emojis : CustomEmoji.from_text(text)
   end
 
   def reactions(account = nil)

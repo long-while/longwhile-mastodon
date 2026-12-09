@@ -6,10 +6,13 @@ import { throttle } from 'lodash';
 
 import api from 'mastodon/api';
 import { browserHistory } from 'mastodon/components/router';
+import { planComposeSplit } from 'mastodon/features/compose/util/split_long_text';
 import { search as emojiSearch } from 'mastodon/features/emoji/emoji_mart_search_light';
+import { maxCharacters } from 'mastodon/initial_state';
 import { tagHistory } from 'mastodon/settings';
 
 import { showAlert, showAlertForError } from './alerts';
+import { refreshLimitsAfterRejection } from './character_limit';
 import { useEmoji } from './emojis';
 import { importFetchedAccounts, importFetchedStatus } from './importer';
 import { openModal } from './modal';
@@ -88,6 +91,7 @@ export const COMPOSE_SCHEDULE_SET   = 'COMPOSE_SCHEDULE_SET';
 export const COMPOSE_SCHEDULE_CLEAR = 'COMPOSE_SCHEDULE_CLEAR';
 export const COMPOSE_SET_SCHEDULED_STATUS = 'COMPOSE_SET_SCHEDULED_STATUS';
 export const COMPOSE_SCHEDULE_DETACH = 'COMPOSE_SCHEDULE_DETACH';
+export const COMPOSE_SPLIT_RESUME = 'COMPOSE_SPLIT_RESUME';
 
 const messages = defineMessages({
   uploadErrorLimit: { id: 'upload_error.limit', defaultMessage: 'File upload limit exceeded.' },
@@ -99,6 +103,8 @@ const messages = defineMessages({
   scheduledUpdated: { id: 'compose.scheduled.updated', defaultMessage: 'Scheduled post updated.' },
   viewScheduled: { id: 'compose.scheduled.view', defaultMessage: 'View' },
   scheduledGone: { id: 'scheduled_statuses.gone', defaultMessage: 'That scheduled post was already published or removed.' },
+  splitPublished: { id: 'compose.split.published', defaultMessage: '{count} posts published as a thread.' },
+  splitPartial: { id: 'compose.split.partial', defaultMessage: 'Only {posted} of {total} posts were published. The rest is back in the composer — post again to continue the thread.' },
 });
 
 export const ensureComposeIsVisible = (getState) => {
@@ -267,6 +273,12 @@ export function submitCompose() {
       return;
     }
 
+    const splitParts = statusId === null ? composeSplitParts(getState()) : undefined;
+    if (splitParts) {
+      dispatch(submitSplitCompose(splitParts));
+      return;
+    }
+
     dispatch(submitComposeRequest());
 
     // If we're editing a post with media attachments, those have not
@@ -346,7 +358,126 @@ export function submitCompose() {
       }));
     }).catch(function (error) {
       dispatch(submitComposeFail(error));
+      dispatch(refreshLimitsAfterRejection(error));
     });
+  };
+}
+
+const composeSplitParts = (state) => {
+  const compose = state.get('compose');
+  const mentions = compose.get('reply_mentions', ImmutableList());
+
+  const parts = planComposeSplit({
+    text: compose.get('text', ''),
+    replyPrefix: mentions.isEmpty() ? '' : `${mentions.map(acct => `@${acct}`).join(' ')} `,
+    spoilerText: compose.get('spoiler') ? compose.get('spoiler_text', '') : '',
+    maxChars: state.getIn(['server', 'server', 'configuration', 'statuses', 'max_characters'], maxCharacters),
+  });
+
+  return parts ?? undefined;
+};
+
+const splitPartRequest = (state, parts, index, previousId) => {
+  const compose = state.get('compose');
+  const shared = {
+    spoiler_text: compose.get('spoiler') ? compose.get('spoiler_text', '') : '',
+    visibility: compose.get('privacy'),
+    language: compose.get('language'),
+  };
+
+  if (index > 0) {
+    return { ...shared, status: parts[index], in_reply_to_id: previousId };
+  }
+
+  return {
+    ...shared,
+    status: withReplyMentions(state, parts[0]),
+    in_reply_to_id: compose.get('in_reply_to', null),
+    media_ids: compose.get('media_attachments').map(item => item.get('id')),
+    sensitive: compose.get('sensitive'),
+    poll: compose.get('poll', null),
+  };
+};
+
+const insertSplitPart = (dispatch, getState, status, text) => {
+  dispatch(insertIntoTagHistory(status.tags, text));
+
+  const timeline = getState().getIn(['timelines', 'home']);
+  if (status.visibility !== 'direct' && timeline && timeline.get('items').size > 0 && timeline.getIn(['items', 0]) !== null && timeline.get('online')) {
+    dispatch(updateTimeline('home', { ...status }));
+  }
+};
+
+const leaveComposePage = () => {
+  if ((browserHistory.location.pathname === '/publish' || browserHistory.location.pathname === '/statuses/new') && window.history.state) {
+    browserHistory.goBack();
+  }
+};
+
+const finishSplitCompose = (dispatch, posted, parts, compose, error) => {
+  const [first] = posted;
+  const last = posted[posted.length - 1];
+
+  leaveComposePage();
+  dispatch(submitComposeSuccess({ ...first }));
+
+  if (error) {
+    console.warn('compose: a split thread stopped part-way', { posted: posted.length, total: parts.length, lastId: last.id, error });
+    dispatch(resumeSplitCompose(parts.slice(posted.length).join('\n\n'), last.id, compose));
+  }
+
+  dispatch(showAlert({
+    message: error ? messages.splitPartial : messages.splitPublished,
+    values: { count: parts.length, posted: posted.length, total: parts.length },
+    action: messages.open,
+    dismissAfter: 10000,
+    onClick: () => browserHistory.push(`/@${first.account.username}/${first.id}`),
+  }));
+};
+
+function submitSplitCompose(parts) {
+  return async function (dispatch, getState) {
+    const compose = getState().get('compose');
+    const idempotencyKey = compose.get('idempotencyKey');
+    const posted = [];
+
+    dispatch(submitComposeRequest());
+
+    for (let index = 0; index < parts.length; index += 1) {
+      const previousId = posted.length > 0 ? posted[posted.length - 1].id : null;
+
+      try {
+        const { data } = await api().post('/api/v1/statuses', splitPartRequest(getState(), parts, index, previousId), {
+          headers: { 'Idempotency-Key': index === 0 ? idempotencyKey : `${idempotencyKey}-${index}` },
+        });
+
+        posted.push(data);
+        insertSplitPart(dispatch, getState, data, parts[index]);
+      } catch (error) {
+        if (posted.length === 0) {
+          dispatch(submitComposeFail(error));
+          dispatch(refreshLimitsAfterRejection(error));
+          return;
+        }
+
+        finishSplitCompose(dispatch, posted, parts, compose, error);
+        return;
+      }
+    }
+
+    finishSplitCompose(dispatch, posted, parts, compose, null);
+  };
+}
+
+function resumeSplitCompose(text, inReplyTo, compose) {
+  return {
+    type: COMPOSE_SPLIT_RESUME,
+    text,
+    inReplyTo,
+    spoiler: compose.get('spoiler'),
+    spoilerText: compose.get('spoiler_text', ''),
+    privacy: compose.get('privacy'),
+    language: compose.get('language'),
   };
 }
 
@@ -399,6 +530,7 @@ function submitScheduledCompose() {
       }));
     }).catch(error => {
       dispatch(submitComposeFail(error));
+      dispatch(refreshLimitsAfterRejection(error));
 
       // The record published (or was removed elsewhere) while it was being
       // edited. Keep what the user typed, detach it from the dead record, and

@@ -21,7 +21,12 @@ import {
   unmountNotifications,
   refreshStaleNotificationGroups,
   pollRecentNotifications,
+  switchNotificationsFilter,
 } from 'mastodon/actions/notification_groups';
+import {
+  dismissPendingMention,
+  restorePendingMention,
+} from 'mastodon/actions/pending_mentions';
 import {
   disconnectTimeline,
   timelineDelete,
@@ -48,9 +53,18 @@ export interface NotificationGap {
   sinceId?: string;
 }
 
+type GroupList = (NotificationGroup | NotificationGap)[];
+
+interface FilterSnapshot {
+  groups: GroupList;
+  pendingGroups: GroupList;
+}
+
 interface NotificationGroupsState {
   groups: (NotificationGroup | NotificationGap)[];
   pendingGroups: (NotificationGroup | NotificationGap)[];
+  filterCache: Record<string, FilterSnapshot>;
+  filterKey: string | null;
   scrolledToTop: boolean;
   isLoading: boolean;
   lastReadId: string;
@@ -63,6 +77,8 @@ interface NotificationGroupsState {
 const initialState: NotificationGroupsState = {
   groups: [],
   pendingGroups: [], // holds pending groups in slow mode
+  filterCache: {},
+  filterKey: null,
   scrolledToTop: false,
   isLoading: false,
   // this is used to track whether we need to refresh notifications after accepting requests
@@ -432,11 +448,60 @@ function ensureTrailingGap(
   }
 }
 
+const UNCACHED_FILTERS = ['noti_pending'];
+
+const isCacheableFilter = (filter: string) => !UNCACHED_FILTERS.includes(filter);
+
+function dropFilterCache(state: NotificationGroupsState) {
+  state.filterCache = {};
+}
+
+function switchFilter(
+  state: NotificationGroupsState,
+  { from, to }: { from: string; to: string },
+) {
+  state.filterKey = to;
+  if (from === to) return;
+
+  if (isCacheableFilter(from)) {
+    state.filterCache[from] = {
+      groups: state.groups,
+      pendingGroups: state.pendingGroups,
+    };
+  }
+
+  const cached = isCacheableFilter(to) ? state.filterCache[to] : undefined;
+  if (!cached) return;
+
+  state.groups = cached.groups;
+  state.pendingGroups = cached.pendingGroups;
+  state.filterCache = Object.fromEntries(
+    Object.entries(state.filterCache).filter(([key]) => key !== to),
+  );
+}
+
+function setQueueDismissed(
+  state: NotificationGroupsState,
+  statusId: string,
+  dismissed: boolean,
+) {
+  for (const list of [state.groups, state.pendingGroups]) {
+    for (const group of list) {
+      if (group.type === 'mention' && group.statusId === statusId) {
+        group.queueDismissed = dismissed;
+      }
+    }
+  }
+}
+
 export const notificationGroupsReducer = createReducer<NotificationGroupsState>(
   initialState,
   (builder) => {
     builder
       .addCase(fetchNotifications.fulfilled, (state, action) => {
+        const requested = action.meta.arg?.filterType;
+        if (requested && state.filterKey && requested !== state.filterKey) return;
+
         state.groups = action.payload.map((json) =>
           json.type === 'gap' ? json : createNotificationGroupFromJSON(json),
         );
@@ -500,23 +565,32 @@ export const notificationGroupsReducer = createReducer<NotificationGroupsState>(
           }
         }
       })
+      .addCase(switchNotificationsFilter, (state, action) => {
+        switchFilter(state, action.payload);
+      })
       .addCase(timelineDelete, (state, action) => {
         removeNotificationsForStatus(state, action.payload.statusId);
+        dropFilterCache(state);
       })
       .addCase(clearNotifications.pending, (state) => {
         state.groups = [];
         state.pendingGroups = [];
+        dropFilterCache(state);
       })
       .addCase(blockAccountSuccess, (state, action) => {
         removeNotificationsForAccounts(state, [action.payload.relationship.id]);
+        dropFilterCache(state);
       })
       .addCase(muteAccountSuccess, (state, action) => {
-        if (action.payload.relationship.muting_notifications)
+        if (action.payload.relationship.muting_notifications) {
           removeNotificationsForAccounts(state, [
             action.payload.relationship.id,
           ]);
+          dropFilterCache(state);
+        }
       })
       .addCase(blockDomainSuccess, (state, action) => {
+        dropFilterCache(state);
         removeNotificationsForAccounts(
           state,
           action.payload.accounts.map((account) => account.id),
@@ -599,9 +673,22 @@ export const notificationGroupsReducer = createReducer<NotificationGroupsState>(
       .addCase(unfocusApp, (state) => {
         state.isTabVisible = false;
       })
+      .addCase(dismissPendingMention.pending, (state, action) => {
+        setQueueDismissed(state, action.meta.arg.statusId, true);
+      })
+      .addCase(dismissPendingMention.rejected, (state, action) => {
+        setQueueDismissed(state, action.meta.arg.statusId, false);
+      })
+      .addCase(restorePendingMention.pending, (state, action) => {
+        setQueueDismissed(state, action.meta.arg.statusId, false);
+      })
+      .addCase(restorePendingMention.rejected, (state, action) => {
+        setQueueDismissed(state, action.meta.arg.statusId, true);
+      })
       .addCase(refreshStaleNotificationGroups.fulfilled, (state, action) => {
         if (action.payload.deferredRefresh)
           state.mergedNotifications = 'needs-reload';
+        dropFilterCache(state);
       })
       .addMatcher(
         isAnyOf(authorizeFollowRequestSuccess, rejectFollowRequestSuccess),
@@ -611,6 +698,7 @@ export const notificationGroupsReducer = createReducer<NotificationGroupsState>(
             [action.payload.id],
             'follow_request',
           );
+          dropFilterCache(state);
         },
       )
       .addMatcher(

@@ -1,16 +1,9 @@
-import logo from '@/images/logos/logo_dark.png';
-import wordmark from '@/images/logos/wordmark_dark.png';
+import wordmark from '@/images/logos/logo_dark.png';
 
 export const WordmarkLogo: React.FC = () => (
-  <img src={wordmark} alt='Mastodon' className='logo logo--wordmark' />
+  <img src={wordmark} alt='' className='logo logo--wordmark' />
 );
 
+export const IconLogo = WordmarkLogo;
 
-export const IconLogo: React.FC = () => (
-  <img src={logo} alt='Mastodon' className='logo logo--icon' />
-);
-
-
-export const SymbolLogo: React.FC = () => (
-  <img src={logo} alt='Mastodon' className='logo logo--icon' />
-);
+export const SymbolLogo = WordmarkLogo;

@@ -5,12 +5,12 @@ import { defineMessages, FormattedMessage, useIntl } from 'react-intl';
 import classNames from 'classnames';
 
 import CloseIcon from '@/material-icons/400-24px/close.svg?react';
-import PhotoIcon from '@/styles/bird-theme-svg/photo.svg?react';
 import SearchIcon from '@/styles/bird-theme-svg/search.svg?react';
 import type { BookmarkNoteFilter } from 'mastodon/api_types/bookmark_folders';
 import { Icon } from 'mastodon/components/icon';
 
 import { AuthorFilter } from './author_filter';
+import { NoteFilter } from './note_filter';
 
 const messages = defineMessages({
   search: { id: 'bookmarks.search.label', defaultMessage: 'Search bookmarks' },
@@ -124,14 +124,6 @@ export const BookmarkFilterBar: React.FC<{
     onOnlyMediaChange(!onlyMedia);
   }, [onlyMedia, onOnlyMediaChange]);
 
-  const handleWithNoteClick = useCallback(() => {
-    onNoteChange(note === 'with' ? undefined : 'with');
-  }, [note, onNoteChange]);
-
-  const handleWithoutNoteClick = useCallback(() => {
-    onNoteChange(note === 'without' ? undefined : 'without');
-  }, [note, onNoteChange]);
-
   const handleSelectClick = useCallback(() => {
     onSelectingChange(!selecting);
   }, [selecting, onSelectingChange]);
@@ -146,70 +138,49 @@ export const BookmarkFilterBar: React.FC<{
       />
 
       <div className='bookmark-filter-bar__chips'>
-        {selecting ? (
-          selectActions
-        ) : (
-          <>
+        <div
+          className={classNames('bookmark-filter-bar__scroller', {
+            'bookmark-filter-bar__scroller--wrap': selecting,
+          })}
+          data-swipe-ignore
+        >
+          {selecting ? (
+            selectActions
+          ) : (
+            <>
+              <button
+                type='button'
+                className={classNames('bookmark-filter-bar__chip', {
+                  'bookmark-filter-bar__chip--active': onlyMedia,
+                })}
+                aria-pressed={onlyMedia}
+                onClick={handleMediaClick}
+              >
+                <FormattedMessage
+                  id='bookmarks.filter.only_media'
+                  defaultMessage='Media'
+                />
+              </button>
+
+              <AuthorFilter accountId={accountId} onChange={onAccountChange} />
+
+              <NoteFilter note={note} onChange={onNoteChange} />
+            </>
+          )}
+
+          {!selecting && filtered && (
             <button
               type='button'
-              className={classNames('bookmark-filter-bar__chip', {
-                'bookmark-filter-bar__chip--active': onlyMedia,
-              })}
-              aria-pressed={onlyMedia}
-              onClick={handleMediaClick}
-            >
-              <Icon id='bookmark-media' icon={PhotoIcon} />
-              <FormattedMessage
-                id='bookmarks.filter.only_media'
-                defaultMessage='Media only'
-              />
-            </button>
-
-            <AuthorFilter accountId={accountId} onChange={onAccountChange} />
-
-            <button
-              type='button'
-              className={classNames('bookmark-filter-bar__chip', {
-                'bookmark-filter-bar__chip--active': note === 'with',
-              })}
-              aria-pressed={note === 'with'}
-              onClick={handleWithNoteClick}
+              className='bookmark-filter-bar__chip bookmark-filter-bar__reset'
+              onClick={onClearAll}
             >
               <FormattedMessage
-                id='bookmarks.filter.with_note'
-                defaultMessage='With note'
+                id='bookmarks.filter.reset'
+                defaultMessage='Reset'
               />
             </button>
-
-            <button
-              type='button'
-              className={classNames('bookmark-filter-bar__chip', {
-                'bookmark-filter-bar__chip--active': note === 'without',
-              })}
-              aria-pressed={note === 'without'}
-              onClick={handleWithoutNoteClick}
-            >
-              <FormattedMessage
-                id='bookmarks.filter.without_note'
-                defaultMessage='Without note'
-              />
-            </button>
-          </>
-        )}
-
-        {!selecting && filtered && (
-          <button
-            type='button'
-            className='bookmark-filter-bar__chip bookmark-filter-bar__reset'
-            onClick={onClearAll}
-          >
-            <Icon id='bookmark-filter-reset' icon={CloseIcon} />
-            <FormattedMessage
-              id='bookmarks.filter.reset'
-              defaultMessage='Reset'
-            />
-          </button>
-        )}
+          )}
+        </div>
 
         <button
           type='button'

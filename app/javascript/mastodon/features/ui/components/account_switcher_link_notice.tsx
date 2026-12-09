@@ -9,7 +9,7 @@ const messages = defineMessages({
   dropped: {
     id: 'account_switcher.link_notice.dropped',
     defaultMessage:
-      'A security update unlinked {count, plural, one {# account} other {# accounts}} saved on this device. Use "Add another account" to add {count, plural, one {it} other {them}} again.',
+      'A security update unlinked {count, plural, one {# account} other {# accounts}} saved on this device. Use "Add an account" to add {count, plural, one {it} other {them}} again.',
   },
   failed: {
     id: 'account_switcher.link_notice.failed',

@@ -17,9 +17,31 @@ RSpec.describe Form::AdminSettings do
       end
     end
 
+    describe 'site_contact_email' do
+      before { Fabricate(:account, username: 'Glorp') }
+
+      it 'saves without an email' do
+        form = described_class.new(site_contact_username: 'Glorp', site_contact_email: '')
+
+        expect(form).to be_valid
+      end
+
+      it 'still requires the username' do
+        form = described_class.new(site_contact_username: '', site_contact_email: 'admin@example.com')
+
+        expect(form).to_not be_valid
+        expect(form.errors).to include(:site_contact_username)
+      end
+    end
+
     describe 'status_length_limit' do
       it { is_expected.to allow_values('500', '1000', '10000').for(:status_length_limit) }
       it { is_expected.to_not allow_values('499', '10001', '', 'abc', '1000.5').for(:status_length_limit) }
+    end
+
+    describe 'site_short_title' do
+      it { is_expected.to allow_values('', '한참', '열두글자까지되는앱이름임').for(:site_short_title) }
+      it { is_expected.to_not allow_value('열세글자부터는안되는앱이름임').for(:site_short_title) }
     end
   end
 

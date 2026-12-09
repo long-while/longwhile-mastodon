@@ -14,4 +14,20 @@ RSpec.describe Themes do
       expect { described_class.instance.path_for('no-such-theme') }.to raise_error(KeyError)
     end
   end
+
+  describe '.color_for' do
+    it 'is light for every -light theme and dark otherwise' do
+      expect(described_class.color_for('mastodon-bird-ui-light')).to eq described_class::THEME_COLORS[:light]
+      expect(described_class.color_for('mastodon-bird-ui-dark')).to eq described_class::THEME_COLORS[:dark]
+    end
+
+    it 'matches the background in each variant palette' do
+      described_class::BACKGROUND_COLORS.each do |name, color|
+        scss = Rails.root.join('app', 'javascript', described_class.instance.path_for(name)).read
+        variable = name.end_with?('-light') ? 'lw-l-bg' : 'lw-d-bg'
+
+        expect(scss[/^\$#{variable}: (#\h+);/, 1]).to eq(color), "#{name}: $#{variable}"
+      end
+    end
+  end
 end

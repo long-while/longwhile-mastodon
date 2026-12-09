@@ -173,7 +173,9 @@ Doorkeeper.configure do
   # so that the user skips the authorization step.
   # For example if dealing with a trusted application.
   skip_authorization do |_resource_owner, client|
-    client.application.superapp?
+    multi_account_client_id = Rails.configuration.x.multi_account[:client_id].to_s
+    client.application.superapp? ||
+      (multi_account_client_id.present? && client.application.uid == multi_account_client_id)
   end
 
   # WWW-Authenticate Realm (default "Doorkeeper").

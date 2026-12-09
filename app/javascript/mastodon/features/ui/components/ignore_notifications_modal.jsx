@@ -92,9 +92,9 @@ export const IgnoreNotificationsModal = ({ filterType }) => {
             <FormattedMessage id='confirmation_modal.cancel' defaultMessage='Cancel' />
           </button>
 
-          <button onClick={handleClick} className='link-button'>
+          <Button onClick={handleClick}>
             <FormattedMessage id='ignore_notifications_modal.ignore' defaultMessage='Ignore notifications' />
-          </button>
+          </Button>
         </div>
       </div>
     </div>

@@ -11,22 +11,26 @@
 
   %h4= t('edit_profile.basic_information')
 
-  .fields-row
-    .fields-row__column.fields-row__column-6
-      .fields-group
-        = f.input :display_name, wrapper: :with_block_label, input_html: { maxlength: Account::DISPLAY_NAME_LENGTH_LIMIT, data: { default: @account.username } }
+  .fields-group
+    = f.input :display_name, wrapper: :with_block_label, input_html: { maxlength: Account::DISPLAY_NAME_LENGTH_LIMIT, data: { default: @account.username } }
 
-      .fields-group
-        = f.input :note, wrapper: :with_block_label, input_html: { maxlength: Account::NOTE_LENGTH_LIMIT }
+  .fields-group
+    = f.input :note, wrapper: :with_block_label, input_html: { maxlength: Account::NOTE_LENGTH_LIMIT }
 
-    .fields-row__column.fields-group.fields-row__column-6
-      .input.with_block_label
-        %label= t('simple_form.labels.defaults.fields')
+  .fields-group
+    .input.with_block_label
+      %label= t('simple_form.labels.defaults.fields')
 
-        = f.simple_fields_for :fields do |fields_f|
-          .row
-            = fields_f.input :name, placeholder: t('simple_form.labels.account.fields.name'), input_html: { maxlength: Account::Field::MAX_CHARACTERS_LOCAL }
-            = fields_f.input :value, placeholder: t('simple_form.labels.account.fields.value'), input_html: { maxlength: Account::Field::MAX_CHARACTERS_LOCAL }
+      %table.settings-fields-table
+        %thead
+          %tr
+            %th{ scope: 'col' }= t('simple_form.labels.account.fields.name')
+            %th{ scope: 'col' }= t('simple_form.labels.account.fields.value')
+        %tbody
+          = f.simple_fields_for :fields do |fields_f|
+            %tr
+              %td= fields_f.text_field :name, maxlength: Account::Field::MAX_CHARACTERS_LOCAL, class: 'settings-fields-table__input', 'aria-label': t('simple_form.labels.account.fields.name')
+              %td= fields_f.text_field :value, maxlength: Account::Field::MAX_CHARACTERS_LOCAL, class: 'settings-fields-table__input', 'aria-label': t('simple_form.labels.account.fields.value')
 
   .image-picker
     .image-picker__item
@@ -61,9 +65,11 @@
     = f.input :private_account,
               as: :boolean,
               wrapper: :with_label,
+              wrapper_html: { class: 'lw-switch' },
               label: t('simple_form.labels.defaults.private_account'),
               hint: t('simple_form.hints.defaults.private_account_html')
 
   = f.simple_fields_for :settings, current_user.settings do |ff|
     .fields-group
-      = ff.input :dm_read_receipts, wrapper: :with_label
+      = ff.input :dm_read_receipts, wrapper_html: { class: 'lw-switch' }, wrapper: :with_label
+

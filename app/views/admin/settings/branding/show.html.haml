@@ -7,10 +7,15 @@
 = simple_form_for @admin_settings, url: admin_settings_branding_path, html: { id: 'edit_admin_settings', method: :patch, data: { unsaved_guard: true } } do |f|
   = render 'shared/error_messages', object: @admin_settings
 
-  .fields-group
-    = f.input :site_title,
-              hint: false,
-              wrapper: :with_label
+  .fields-row
+    .fields-row__column.fields-row__column-6.fields-group
+      = f.input :site_title,
+                hint: false,
+                wrapper: :with_label
+    .fields-row__column.fields-row__column-6.fields-group
+      = f.input :site_short_title,
+                wrapper: :with_label,
+                input_html: { maxlength: Form::AdminSettings::SHORT_TITLE_LIMIT, placeholder: Setting.site_title }
 
   .fields-row
     .fields-row__column.fields-row__column-6.fields-group

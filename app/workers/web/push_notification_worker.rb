@@ -9,6 +9,13 @@ class Web::PushNotificationWorker
   TTL     = 48.hours
   URGENCY = 'normal'
 
+  HIGH_URGENCY = 'high'
+  HIGH_URGENCY_TYPES = %i(mention direct announcement).freeze
+
+  PUSH_LOCALE = :ko
+
+  GONE_RESPONSE_CODES = [404, 410].freeze
+
   # FCM data messages are not end-to-end encrypted: Google sees them in plaintext.
   FCM_REDACTED_DIRECT_BODY  = '새 메시지가 왔습니다'
   FCM_REDACTED_PRIVATE_BODY = '새 글이 있습니다'
@@ -46,7 +53,7 @@ class Web::PushNotificationWorker
   private
 
   def perform_fcm_native_request
-    payload = I18n.with_locale(@subscription.locale.presence || I18n.default_locale) do
+    payload = I18n.with_locale(PUSH_LOCALE) do
       fcm_native_payload.to_json
     end
     data = {
@@ -87,7 +94,7 @@ class Web::PushNotificationWorker
       request.add_headers(
         'Content-Type' => 'application/octet-stream',
         'Ttl' => TTL.to_s,
-        'Urgency' => URGENCY,
+        'Urgency' => urgency,
         'Content-Encoding' => 'aesgcm',
         'Encryption' => "salt=#{Webpush.encode64(payload.fetch(:salt)).delete('=')}",
         'Crypto-Key' => "dh=#{Webpush.encode64(payload.fetch(:server_public_key)).delete('=')};#{web_push_request.crypto_key_header}",
@@ -108,7 +115,7 @@ class Web::PushNotificationWorker
       request.add_headers(
         'Content-Type' => 'application/octet-stream',
         'Ttl' => TTL.to_s,
-        'Urgency' => URGENCY,
+        'Urgency' => urgency,
         'Content-Encoding' => 'aes128gcm',
         'Authorization' => web_push_request.standard_authorization_header,
         'Unsubscribe-URL' => subscription_url,
@@ -121,17 +128,18 @@ class Web::PushNotificationWorker
 
   def send(request)
     request.perform do |response|
-      # If the server responds with an error in the 4xx range
-      # that isn't about rate-limiting or timeouts, we can
-      # assume that the subscription is invalid or expired
-      # and must be removed
-
-      if (400..499).cover?(response.code) && ![408, 429].include?(response.code)
+      if GONE_RESPONSE_CODES.include?(response.code)
         @subscription.destroy!
+      elsif (400..499).cover?(response.code) && ![408, 429].include?(response.code)
+        Rails.logger.warn("Web push rejected with #{response.code} for subscription #{@subscription.id} (notification #{@notification.id}): #{response.body_with_limit(512)}")
       elsif !(200...300).cover?(response.code)
         raise Mastodon::UnexpectedResponseError, response
       end
     end
+  end
+
+  def urgency
+    HIGH_URGENCY_TYPES.include?(@notification.type) ? HIGH_URGENCY : URGENCY
   end
 
   def web_push_request
@@ -139,7 +147,7 @@ class Web::PushNotificationWorker
   end
 
   def push_notification_json
-    I18n.with_locale(@subscription.locale.presence || I18n.default_locale) do
+    I18n.with_locale(PUSH_LOCALE) do
       serialized_notification.to_json
     end
   end

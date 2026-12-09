@@ -260,7 +260,7 @@ export const Account: React.FC<{
               </div>
             )}
 
-            {account?.note && (
+            {!minimal && account?.note && (
               <div className="account__bio" dangerouslySetInnerHTML={{ __html: account.note }} />
             )}
           </div>

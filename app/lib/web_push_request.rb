@@ -82,7 +82,9 @@ class WebPushRequest
   end
 
   def payload_subject
-    [:mailto, contact_email].join(':')
+    return [:mailto, contact_email].join(':') if contact_email.present?
+
+    "https://#{Rails.configuration.x.web_domain}"
   end
 
   def vapid_key

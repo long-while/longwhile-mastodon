@@ -37,11 +37,12 @@ const itemLabels = () =>
   );
 
 describe('<NavigationBar />', () => {
-  it('shows home, awaiting reply, notifications and messages in that order', () => {
+  it('shows home, search, awaiting reply, notifications and messages in that order', () => {
     renderBar('/home');
 
     expect(itemLabels()).toEqual([
       'Home',
+      'Search',
       'Awaiting reply',
       'Notifications',
       'Messages',
@@ -67,5 +68,35 @@ describe('<NavigationBar />', () => {
     expect(
       screen.getByRole('link', { name: 'Home' }).classList.contains('active'),
     ).toBe(true);
+  });
+
+  it('lights up messages on a conversation of my own', () => {
+    renderBar('/messages/12');
+
+    expect(
+      screen
+        .getByRole('link', { name: 'Messages' })
+        .classList.contains('active'),
+    ).toBe(true);
+  });
+
+  it('does not light up messages on the staff-only all-conversations screen', () => {
+    renderBar('/messages/all');
+
+    expect(
+      screen
+        .getByRole('link', { name: 'Messages' })
+        .classList.contains('active'),
+    ).toBe(false);
+  });
+
+  it('does not light up messages on a room of the all-conversations screen', () => {
+    renderBar('/messages/all/7');
+
+    expect(
+      screen
+        .getByRole('link', { name: 'Messages' })
+        .classList.contains('active'),
+    ).toBe(false);
   });
 });

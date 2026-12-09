@@ -25,7 +25,7 @@ RSpec.describe 'Sign-in challenges inside the multi-account flows' do
 
   def open_add_account_popup
     sign_in main_user
-    get '/multi_accounts/entry'
+    get '/multi_accounts/entry', headers: { 'Sec-Fetch-Site' => 'same-origin' }
     entry = response.parsed_body
 
     get entry[:authorize_url]
@@ -66,10 +66,7 @@ RSpec.describe 'Sign-in challenges inside the multi-account flows' do
       expect(response).to redirect_to(request_path_of(entry[:authorize_url]))
 
       get response.location
-      expect(response).to have_http_status(200)
       expect(controller.current_user).to eq inactive_user
-
-      post '/oauth/authorize', params: { client_id: application.uid, redirect_uri: application.redirect_uri, response_type: 'code', scope: 'read write follow push', state: entry[:state] }
 
       expect(response.location).to start_with(application.redirect_uri)
       expect(Rack::Utils.parse_query(URI(response.location).query)).to include('state' => entry[:state], 'code' => be_present)

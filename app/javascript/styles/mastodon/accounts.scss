@@ -76,7 +76,7 @@
       strong {
         font-size: 15px;
         color: $primary-text-color;
-        font-weight: 500;
+        font-weight: 575;
         overflow: hidden;
         text-overflow: ellipsis;
       }
@@ -85,7 +85,7 @@
         display: block;
         font-size: 14px;
         color: $darker-text-color;
-        font-weight: 400;
+        font-weight: 450;
         overflow: hidden;
         text-overflow: ellipsis;
       }
@@ -106,7 +106,7 @@
   .gap {
     font-size: 14px;
     color: $primary-text-color;
-    font-weight: 500;
+    font-weight: 575;
     display: inline-block;
     padding: 6px 10px;
     text-decoration: none;
@@ -164,7 +164,7 @@
   box-shadow: 0 0 15px rgba($base-shadow-color, 0.2);
   color: $light-text-color;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 575;
   text-align: center;
   display: flex;
   justify-content: center;
@@ -194,7 +194,7 @@
   border-radius: 4px;
   font-size: 12px;
   line-height: 12px;
-  font-weight: 500;
+  font-weight: 575;
   color: $ui-secondary-color;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -215,7 +215,7 @@
   padding-inline-end: 8px;
   border: 1px solid var(--color-brand-longwhile, #{$highlight-text-color});
   color: var(--color-brand-longwhile, #{$highlight-text-color});
-  font-weight: 500;
+  font-weight: 575;
   font-size: 12px;
   letter-spacing: 0.5px;
   line-height: 16px;
@@ -231,7 +231,7 @@
   }
 
   &__domain {
-    font-weight: 400;
+    font-weight: 450;
     opacity: 0.75;
     letter-spacing: 0;
   }
@@ -246,9 +246,9 @@
 }
 
 .simple_form .not_recommended {
-  color: lighten($error-red, 12%);
-  background-color: rgba(lighten($error-red, 12%), 0.1);
-  border-color: rgba(lighten($error-red, 12%), 0.5);
+  color: var(--color-brand-longwhile-danger, #{lighten($error-red, 12%)});
+  background-color: color-mix(in srgb, var(--color-brand-longwhile-danger, #{lighten($error-red, 12%)}) 10%, transparent);
+  border-color: color-mix(in srgb, var(--color-brand-longwhile-danger, #{lighten($error-red, 12%)}) 50%, transparent);
 }
 
 .account__header__fields {
@@ -278,7 +278,7 @@
   }
 
   dt {
-    font-weight: 500;
+    font-weight: 575;
     width: 120px;
     flex: 0 0 auto;
     color: $secondary-text-color;
@@ -307,7 +307,7 @@
 
     a {
       color: $valid-value-color;
-      font-weight: 500;
+      font-weight: 575;
     }
 
     &__mark {
@@ -341,11 +341,11 @@
 
     strong {
       color: $primary-text-color;
-      font-weight: 700;
+      font-weight: 675;
     }
 
     .warning-hint {
-      font-weight: normal !important;
+      font-weight: 450 !important;
     }
   }
 

@@ -56,6 +56,38 @@ RSpec.describe OAuth::AuthorizationsController do
           it { is_expected.to have_http_status(:success) }
         end
       end
+
+      context 'when the app is the multi-account app' do
+        around do |example|
+          original = Rails.configuration.x.multi_account.dup
+          Rails.configuration.x.multi_account[:client_id] = app.uid
+          example.run
+        ensure
+          Rails.configuration.x.multi_account = ActiveSupport::HashWithIndifferentAccess.new(original)
+        end
+
+        it 'skips the consent screen and redirects with a code' do
+          subject
+
+          expect(response).to redirect_to(/\A#{Regexp.escape(app.redirect_uri)}\?code=/)
+        end
+      end
+
+      context 'when the multi-account client id is not configured' do
+        around do |example|
+          original = Rails.configuration.x.multi_account.dup
+          Rails.configuration.x.multi_account[:client_id] = ''
+          example.run
+        ensure
+          Rails.configuration.x.multi_account = ActiveSupport::HashWithIndifferentAccess.new(original)
+        end
+
+        it 'still asks for consent' do
+          subject
+
+          expect(response).to have_http_status(200)
+        end
+      end
     end
 
     context 'when not signed in' do

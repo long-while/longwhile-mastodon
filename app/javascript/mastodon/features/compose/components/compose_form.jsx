@@ -8,7 +8,6 @@ import classNames from 'classnames';
 import ImmutablePropTypes from 'react-immutable-proptypes';
 import ImmutablePureComponent from 'react-immutable-pure-component';
 
-import { length } from 'stringz';
 
 import VisibilityIcon from '@/material-icons/400-24px/visibility.svg?react';
 import { IconButton } from 'mastodon/components/icon_button';
@@ -22,6 +21,8 @@ import PollButtonContainer from '../containers/poll_button_container';
 import SpoilerButtonContainer from '../containers/spoiler_button_container';
 import UploadButtonContainer from '../containers/upload_button_container';
 import { countableText } from '../util/counter';
+import { graphemeLength } from '../util/grapheme_length';
+import { measureStatusText, planComposeSplit } from '../util/split_long_text';
 
 import { CharacterCounter } from './character_counter';
 import { EditIndicator } from './edit_indicator';
@@ -33,6 +34,7 @@ import { PollForm } from "./poll_form";
 import { ReplyIndicator } from './reply_indicator';
 import { ScheduleButton } from './schedule_button';
 import { ScheduleIndicator } from './schedule_indicator';
+import { SplitNotice } from './split_notice';
 import { UploadForm } from './upload_form';
 import { Warning } from './warning';
 
@@ -42,6 +44,7 @@ const messages = defineMessages({
   placeholder: { id: 'compose_form.placeholder', defaultMessage: 'What is on your mind?' },
   spoiler_placeholder: { id: 'compose_form.spoiler_placeholder', defaultMessage: 'Content warning (optional)' },
   publish: { id: 'compose_form.publish', defaultMessage: 'Post' },
+  publishSplit: { id: 'compose_form.publish_split', defaultMessage: 'Post all' },
   saveChanges: { id: 'compose_form.save_changes', defaultMessage: 'Update' },
   reply: { id: 'compose_form.reply', defaultMessage: 'Reply' },
   schedule: { id: 'compose_form.schedule', defaultMessage: 'Schedule' },
@@ -153,12 +156,41 @@ class ComposeForm extends ImmutablePureComponent {
     return [this.props.spoiler? this.props.spoilerText: '', countableText(this.replyMentionsPrefix() + this.props.text)].join('');
   };
 
+  getSplitPlan = () => {
+    const { isEditing, isScheduled, isEditingScheduled, text, spoiler, spoilerText, maxChars } = this.props;
+
+    if (isEditing || isScheduled || isEditingScheduled) return undefined;
+
+    const input = { text, replyPrefix: this.replyMentionsPrefix(), spoilerText: spoiler ? spoilerText : '', maxChars };
+    const last = this.splitCache;
+
+    if (last && Object.keys(input).every(key => last.input[key] === input[key])) return last.plan;
+
+    const plan = planComposeSplit(input);
+    this.splitCache = { input, plan };
+    return plan;
+  };
+
   canSubmit = () => {
     const { isSubmitting, isChangingUpload, isUploading, anyMedia, maxChars } = this.props;
     const fulltext = this.getFulltextForCharacterCounting();
     const isOnlyWhitespace = fulltext.length !== 0 && fulltext.trim().length === 0;
+    const tooLong = graphemeLength(fulltext) > maxChars && !Array.isArray(this.getSplitPlan());
 
-    return !(isSubmitting || isUploading || isChangingUpload || length(fulltext) > maxChars || (isOnlyWhitespace && !anyMedia));
+    return !(isSubmitting || isUploading || isChangingUpload || tooLong || (isOnlyWhitespace && !anyMedia));
+  };
+
+  renderCharacterCounter = () => {
+    const { maxChars, spoiler, spoilerText } = this.props;
+    const plan = this.getSplitPlan();
+
+    if (!Array.isArray(plan)) {
+      return <CharacterCounter max={maxChars} text={this.getFulltextForCharacterCounting()} />;
+    }
+
+    const spoilerLength = spoiler ? graphemeLength(spoilerText) : 0;
+
+    return <CharacterCounter max={maxChars - spoilerLength} text={plan[plan.length - 1]} measure={measureStatusText} />;
   };
 
   handleSubmit = (e) => {
@@ -271,13 +303,15 @@ class ComposeForm extends ImmutablePureComponent {
   };
 
   submitLabel = () => {
-    const { isEditing, isEditingScheduled, isScheduled, isInReply } = this.props;
+    const { intl, isEditing, isEditingScheduled, isScheduled, isInReply } = this.props;
+    const plan = this.getSplitPlan();
 
-    if (isEditing) return messages.saveChanges;
-    if (isEditingScheduled) return messages.updateSchedule;
-    if (isScheduled) return isInReply ? messages.scheduleReply : messages.schedule;
+    if (isEditing) return intl.formatMessage(messages.saveChanges);
+    if (isEditingScheduled) return intl.formatMessage(messages.updateSchedule);
+    if (isScheduled) return intl.formatMessage(isInReply ? messages.scheduleReply : messages.schedule);
+    if (Array.isArray(plan)) return intl.formatMessage(messages.publishSplit);
 
-    return isInReply ? messages.reply : messages.publish;
+    return intl.formatMessage(isInReply ? messages.reply : messages.publish);
   };
 
   handleEmojiPick = (data) => {
@@ -289,7 +323,7 @@ class ComposeForm extends ImmutablePureComponent {
   };
 
   render () {
-    const { intl, onPaste, autoFocus, withoutNavigation, maxChars } = this.props;
+    const { intl, onPaste, autoFocus, withoutNavigation } = this.props;
     const { highlighted } = this.state;
     const disabled = this.props.isSubmitting;
 
@@ -392,6 +426,8 @@ class ComposeForm extends ImmutablePureComponent {
           <UploadForm />
           <PollForm />
 
+          {this.getSplitPlan() !== undefined && <SplitNotice parts={this.getSplitPlan()} />}
+
           <div className='compose-form__footer'>
             <div className='compose-form__actions'>
               <div className='compose-form__buttons'>
@@ -412,14 +448,14 @@ class ComposeForm extends ImmutablePureComponent {
                 />
                 {/* Already-published posts cannot be scheduled. */}
                 <ScheduleButton disabled={this.props.isEditing} />
-                <CharacterCounter max={maxChars} text={this.getFulltextForCharacterCounting()} />
+                {this.renderCharacterCounter()}
               </div>
 
               <div className='compose-form__submit'>
                 <Button
                   type='submit'
                   compact
-                  text={intl.formatMessage(this.submitLabel())}
+                  text={this.submitLabel()}
                   disabled={!this.canSubmit()}
                 />
               </div>

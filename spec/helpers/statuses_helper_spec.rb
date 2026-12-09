@@ -23,6 +23,14 @@ RSpec.describe StatusesHelper do
     end
   end
 
+  describe '#status_description' do
+    let(:status) { Fabricate(:status, text: '**굵게** [center]가운데[/center]') }
+
+    it 'uses the plain text without formatting markers' do
+      expect(helper.status_description(status)).to eq "굵게\n가운데"
+    end
+  end
+
   describe '#media_summary' do
     subject { helper.media_summary(status) }
 

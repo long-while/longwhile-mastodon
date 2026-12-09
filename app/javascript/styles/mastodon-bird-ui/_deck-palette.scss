@@ -1,0 +1,20 @@
+@mixin lw-bird-deck-palette($tone) {
+  body.layout-multiple-columns {
+    @if $tone == light {
+      --logo: var(
+        --lw-wordmark-light,
+        url('../images/logos/logo_light.png')
+      );
+      @include lw-bird-icons($lw-l-icon-column-link, $lw-l-brand, $lw-l-dim);
+    } @else {
+      @include lw-bird-icons($lw-d-column-link, $lw-d-brand, $lw-d-dim);
+    }
+
+    --color-outer-space: #{$lw-d-outer-space};
+    --active-header-radial-gradient: radial-gradient(
+      ellipse,
+      rgba(#{$lw-header-glow}, 0.23) 0,
+      rgba(#{$lw-header-glow}, 0) 60%
+    );
+  }
+}

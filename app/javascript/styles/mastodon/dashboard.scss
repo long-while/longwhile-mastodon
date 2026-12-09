@@ -39,7 +39,7 @@
   &__num,
   &__text {
     text-align: center;
-    font-weight: 500;
+    font-weight: 575;
     font-size: 24px;
     color: $primary-text-color;
     margin-bottom: 20px;
@@ -54,7 +54,7 @@
     font-size: 14px;
     color: $darker-text-color;
     text-align: center;
-    font-weight: 500;
+    font-weight: 575;
   }
 }
 
@@ -101,13 +101,13 @@
     }
 
     &.positive {
-      background: lighten($ui-base-color, 4%);
+      background: var(--color-noti-hover, #{lighten($ui-base-color, 4%)});
       color: $valid-value-color;
     }
 
     &.negative {
-      background: lighten($ui-base-color, 4%);
-      color: $error-value-color;
+      background: var(--color-noti-hover, #{lighten($ui-base-color, 4%)});
+      color: var(--color-brand-longwhile-danger, #{$error-value-color});
     }
 
     span {
@@ -115,7 +115,7 @@
     }
 
     strong {
-      font-weight: 700;
+      font-weight: 675;
     }
   }
 }

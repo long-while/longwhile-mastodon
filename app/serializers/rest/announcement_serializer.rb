@@ -8,6 +8,11 @@ class REST::AnnouncementSerializer < ActiveModel::Serializer
 
   attribute :read, if: :current_user?
 
+  attribute :status_id, if: :from_status?
+  attribute :spoiler_text, if: :from_status?
+  attribute :sensitive, if: :from_status?
+  has_one :status_account, key: :account, serializer: REST::AccountSerializer, if: :from_status?
+
   has_many :mentions
   has_many :statuses, serializer: REST::StatusSerializer
   has_many :tags, serializer: REST::StatusSerializer::TagSerializer
@@ -27,7 +32,27 @@ class REST::AnnouncementSerializer < ActiveModel::Serializer
   end
 
   def content
-    linkify(object.text)
+    from_status? ? status_content_format(object.status) : linkify(object.text)
+  end
+
+  def from_status?
+    object.from_status? && object.status.present?
+  end
+
+  def status_id
+    object.status_id.to_s
+  end
+
+  def status_account
+    object.status.account
+  end
+
+  def spoiler_text
+    object.status.spoiler_text.to_s
+  end
+
+  def sensitive
+    object.status.sensitive?
   end
 
   def reactions

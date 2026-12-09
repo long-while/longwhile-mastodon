@@ -10,10 +10,12 @@ import ImmutablePropTypes from 'react-immutable-proptypes';
 import { connect } from 'react-redux';
 
 import ChevronRightIcon from '@/material-icons/400-24px/chevron_right.svg?react';
+import { HighlightQueryContext } from 'mastodon/components/highlight_query_context';
 import { Icon }  from 'mastodon/components/icon';
 import { Poll } from 'mastodon/components/poll';
 import { identityContextPropShape, withIdentity } from 'mastodon/identity_context';
 import { autoPlayGif, languages as preloadedLanguages } from 'mastodon/initial_state';
+import { highlightHtml } from 'mastodon/utils/highlight_html';
 import { carriedOverMentionUrls, stripLeadingMentions } from 'mastodon/utils/strip_leading_mentions';
 
 const MAX_HEIGHT = 706; // 22px * 32 (+ 2px padding at the top)
@@ -77,6 +79,8 @@ const mapStateToProps = (state, { status }) => {
 };
 
 class StatusContent extends PureComponent {
+  static contextType = HighlightQueryContext;
+
   static propTypes = {
     identity: identityContextPropShape,
     status: ImmutablePropTypes.map.isRequired,
@@ -245,7 +249,7 @@ class StatusContent extends PureComponent {
     // every line of a conversation and say nothing the thread does not, so they
     // are dropped from the rendering; see strip_leading_mentions.
     const rawContent = statusContent ?? getStatusContent(status);
-    const content = { __html: stripLeadingMentions(rawContent, carriedOverMentionUrls(status, this.props.parentStatus)) };
+    const content = { __html: highlightHtml(stripLeadingMentions(rawContent, carriedOverMentionUrls(status, this.props.parentStatus)), this.context) };
     const language = status.getIn(['translation', 'language']) || status.get('language');
     const classNames = classnames('status__content', {
       'status__content--with-action': this.props.onClick && this.props.history,

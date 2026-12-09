@@ -1,0 +1,6 @@
+.settings-search{ role: 'search' }
+  %label.settings-search__field
+    %span.sr-only= t('settings.search.label')
+    = tabler_icon('search', class: 'settings-search__icon')
+    %input.settings-search__input{ type: 'search', placeholder: t('settings.search.placeholder'), autocomplete: 'off', enterkeyhint: 'go', data: { settings_search: true }, 'aria-controls': 'settings-overview-list' }
+  %p.settings-search__empty{ hidden: true, role: 'status' }= t('settings.search.empty')

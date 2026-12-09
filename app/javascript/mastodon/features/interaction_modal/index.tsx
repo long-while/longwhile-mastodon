@@ -16,6 +16,7 @@ import { openModal, closeModal } from 'mastodon/actions/modal';
 import { apiRequest } from 'mastodon/api';
 import { Button } from 'mastodon/components/button';
 import { Icon } from 'mastodon/components/icon';
+import { ModalShell } from 'mastodon/components/modal_shell';
 import {
   domain as localDomain,
   registrationsOpen,
@@ -409,7 +410,8 @@ const InteractionModal: React.FC<{
   accountId: string;
   url: string;
   type: 'reply' | 'reblog' | 'favourite' | 'follow' | 'vote';
-}> = ({ accountId, url, type }) => {
+  onClose?: () => void;
+}> = ({ accountId, url, type, onClose }) => {
   const dispatch = useAppDispatch();
   const displayNameHtml = useAppSelector(
     (state) => state.accounts.get(accountId)?.display_name_html ?? '',
@@ -556,13 +558,16 @@ const InteractionModal: React.FC<{
   }
 
   return (
-    <div className='modal-root__modal interaction-modal'>
-      <div className='interaction-modal__lead'>
-        <h3>
+    <ModalShell
+      className='interaction-modal'
+      onClose={onClose}
+      title={
+        <>
           <span className='interaction-modal__icon'>{icon}</span> {title}
-        </h3>
-        <p>{actionPrompt}</p>
-      </div>
+        </>
+      }
+    >
+      <p className='lw-modal__hint'>{actionPrompt}</p>
 
       <LoginForm resourceUrl={url} />
 
@@ -573,7 +578,7 @@ const InteractionModal: React.FC<{
         />{' '}
         {signupButton}
       </p>
-    </div>
+    </ModalShell>
   );
 };
 

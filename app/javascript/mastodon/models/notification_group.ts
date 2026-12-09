@@ -1,6 +1,7 @@
 import type {
   ApiAccountRelationshipSeveranceEventJSON,
   ApiAccountWarningJSON,
+  ApiAnnouncementEventJSON,
   ApiAnnualReportEventJSON,
   BaseNotificationGroupJSON,
   ApiNotificationGroupJSON,
@@ -25,6 +26,7 @@ interface BaseNotificationWithStatus<Type extends NotificationWithStatusType>
   type: Type;
   statusId: string | undefined;
   visibility?: 'public' | 'unlisted' | 'private' | 'direct';
+  queueDismissed?: boolean;
 }
 
 interface BaseNotification<Type extends NotificationType>
@@ -74,6 +76,12 @@ export interface NotificationGroupAnnualReport
   annualReport: AnnualReportEvent;
 }
 
+export interface NotificationGroupAnnouncement
+  extends BaseNotification<'announcement'> {
+  statusId: string | undefined;
+  announcement: ApiAnnouncementEventJSON;
+}
+
 interface Report extends Omit<ApiReportJSON, 'target_account'> {
   targetAccountId: string;
 }
@@ -96,7 +104,8 @@ export type NotificationGroup =
   | NotificationGroupSeveredRelationships
   | NotificationGroupAdminSignUp
   | NotificationGroupAdminReport
-  | NotificationGroupAnnualReport;
+  | NotificationGroupAnnualReport
+  | NotificationGroupAnnouncement;
 
 function createReportFromJSON(reportJSON: ApiReportJSON): Report {
   const { target_account, ...report } = reportJSON;
@@ -140,10 +149,16 @@ export function createNotificationGroupFromJSON(
     case 'mention':
     case 'poll':
     case 'update': {
-      const { status_id: statusId, status_visibility, ...groupWithoutStatus } = group;
+      const {
+        status_id: statusId,
+        status_visibility,
+        queue_dismissed,
+        ...groupWithoutStatus
+      } = group;
       return {
         statusId: statusId ?? undefined,
         visibility: status_visibility,
+        queueDismissed: queue_dismissed ?? false,
         sampleAccountIds,
         partial: false,
         ...groupWithoutStatus,
@@ -180,6 +195,16 @@ export function createNotificationGroupFromJSON(
         ...groupWithoutAnnualReport,
         partial: false,
         annualReport: createAnnualReportEventFromJSON(annual_report),
+        sampleAccountIds,
+      };
+    }
+    case 'announcement': {
+      const { status_id, announcement, ...groupWithoutAnnouncement } = group;
+      return {
+        ...groupWithoutAnnouncement,
+        partial: false,
+        statusId: status_id ?? undefined,
+        announcement,
         sampleAccountIds,
       };
     }
@@ -240,6 +265,13 @@ export function createNotificationGroupFromNotificationJSON(
         moderationWarning: createAccountWarningFromJSON(
           notification.moderation_warning,
         ),
+      };
+    case 'announcement':
+      return {
+        ...group,
+        type: notification.type,
+        statusId: notification.status?.id,
+        announcement: notification.announcement,
       };
     default:
       return {

@@ -11,10 +11,10 @@ import classNames from 'classnames';
 import { Helmet } from 'react-helmet';
 import { NavLink, useHistory } from 'react-router-dom';
 
-import DotsIcon from '@/images/action-bar-dots.svg?react';
-import NotificationsActiveIcon from '@/images/bell-fill.svg?react';
-import NotificationsIcon from '@/images/bell.svg?react';
-import ChatIcon from '@/images/envelope.svg?react';
+import DotsIcon from '@/styles/bird-theme-svg/action-bar-dots.svg?react';
+import NotificationsActiveIcon from '@/styles/bird-theme-svg/bell-fill.svg?react';
+import NotificationsIcon from '@/styles/bird-theme-svg/bell.svg?react';
+import ChatIcon from '@/styles/bird-theme-svg/envelope.svg?react';
 import CheckIcon from '@/material-icons/400-24px/check.svg?react';
 import LockIcon from '@/styles/bird-theme-svg/lock-fill.svg?react';
 import {
@@ -46,6 +46,7 @@ import { FollowButton } from 'mastodon/components/follow_button';
 import { FormattedDateWrapper } from 'mastodon/components/formatted_date';
 import { Icon } from 'mastodon/components/icon';
 import { IconButton } from 'mastodon/components/icon_button';
+import { MENU_ICONS } from 'mastodon/components/menu_icons';
 import { ShortNumber } from 'mastodon/components/short_number';
 import { DomainPill } from 'mastodon/features/account/components/domain_pill';
 import AccountNoteContainer from 'mastodon/features/account/containers/account_note_container';
@@ -114,25 +115,15 @@ const messages = defineMessages({
     id: 'account.disable_notifications',
     defaultMessage: 'Stop notifying me when @{name} posts',
   },
-  preferences: {
-    id: 'navigation_bar.preferences',
-    defaultMessage: 'Preferences',
-  },
   follow_requests: {
     id: 'navigation_bar.follow_requests',
     defaultMessage: 'Follow requests',
   },
-  favourites: { id: 'navigation_bar.favourites', defaultMessage: 'Favorites' },
-  lists: { id: 'navigation_bar.lists', defaultMessage: 'Lists' },
-  followed_tags: {
-    id: 'navigation_bar.followed_tags',
-    defaultMessage: 'Followed hashtags',
+  follow_cleanup: {
+    id: 'follow_cleanup.title',
+    defaultMessage: 'Clean up follows',
   },
   blocks: { id: 'navigation_bar.blocks', defaultMessage: 'Blocked users' },
-  domain_blocks: {
-    id: 'navigation_bar.domain_blocks',
-    defaultMessage: 'Blocked domains',
-  },
   mutes: { id: 'navigation_bar.mutes', defaultMessage: 'Muted users' },
   add_or_remove_from_list: {
     id: 'account.add_or_remove_from_list',
@@ -223,6 +214,10 @@ export const AccountHeader: React.FC<{
 
     dispatch(mentionCompose(account));
   }, [dispatch, account]);
+
+  const handleEditProfile = useCallback(() => {
+    dispatch(openModal({ modalType: 'PROFILE_EDIT', modalProps: {} }));
+  }, [dispatch]);
 
   const handleReport = useCallback(() => {
     if (!account) {
@@ -409,32 +404,29 @@ export const AccountHeader: React.FC<{
     if (account.id === me) {
       arr.push({
         text: intl.formatMessage(messages.edit_profile),
-        href: '/settings/profile',
+        action: handleEditProfile,
+        icon: MENU_ICONS.editProfile,
       });
-      arr.push({
-        text: intl.formatMessage(messages.preferences),
-        href: '/settings/preferences',
-      });
-      arr.push(null);
       arr.push({
         text: intl.formatMessage(messages.follow_requests),
         to: '/follow_requests',
+        icon: MENU_ICONS.followRequests,
       });
       arr.push({
-        text: intl.formatMessage(messages.favourites),
-        to: '/favourites',
-      });
-      arr.push({ text: intl.formatMessage(messages.lists), to: '/lists' });
-      arr.push({
-        text: intl.formatMessage(messages.followed_tags),
-        to: '/followed_tags',
+        text: intl.formatMessage(messages.follow_cleanup),
+        to: '/follow_cleanup',
+        icon: MENU_ICONS.followCleanup,
       });
       arr.push(null);
-      arr.push({ text: intl.formatMessage(messages.mutes), to: '/mutes' });
-      arr.push({ text: intl.formatMessage(messages.blocks), to: '/blocks' });
       arr.push({
-        text: intl.formatMessage(messages.domain_blocks),
-        to: '/domain_blocks',
+        text: intl.formatMessage(messages.mutes),
+        to: '/mutes',
+        icon: MENU_ICONS.mute,
+      });
+      arr.push({
+        text: intl.formatMessage(messages.blocks),
+        to: '/blocks',
+        icon: MENU_ICONS.block,
       });
     } else if (signedIn) {
       if (relationship?.following) {
@@ -494,7 +486,6 @@ export const AccountHeader: React.FC<{
             name: account.username,
           }),
           action: handleRemoveFromFollowers,
-          dangerous: true,
         });
       }
 
@@ -511,7 +502,6 @@ export const AccountHeader: React.FC<{
             name: account.username,
           }),
           action: handleMute,
-          dangerous: true,
         });
       }
 
@@ -528,7 +518,6 @@ export const AccountHeader: React.FC<{
             name: account.username,
           }),
           action: handleBlock,
-          dangerous: true,
         });
       }
 
@@ -559,7 +548,6 @@ export const AccountHeader: React.FC<{
             domain: remoteDomain,
           }),
           action: handleBlockDomain,
-          dangerous: true,
         });
       }
     }
@@ -608,6 +596,7 @@ export const AccountHeader: React.FC<{
     handleAddToList,
     handleBlock,
     handleBlockDomain,
+    handleEditProfile,
     handleMention,
     handleMute,
     handleReblogToggle,

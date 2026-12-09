@@ -11,8 +11,8 @@ import PencilIcon from '@/styles/bird-theme-svg/pencil.svg?react';
 import TrashIcon from '@/styles/bird-theme-svg/trash.svg?react';
 import { renameBookmarkFolder } from 'mastodon/actions/bookmark_folders';
 import type { ApiBookmarkFolderJSON } from 'mastodon/api_types/bookmark_folders';
-import { Button } from 'mastodon/components/button';
 import { IconButton } from 'mastodon/components/icon_button';
+import { ModalButton } from 'mastodon/components/modal_shell';
 import { useAppDispatch } from 'mastodon/store';
 
 import { FOLDER_NAME_MAX } from './new_folder_form';
@@ -96,7 +96,9 @@ const RenameForm: React.FC<{
         // eslint-disable-next-line jsx-a11y/no-autofocus
         autoFocus
       />
-      <Button text={intl.formatMessage(messages.save)} type='submit' />
+      <ModalButton type='submit'>
+        {intl.formatMessage(messages.save)}
+      </ModalButton>
       <IconButton
         icon='times'
         iconComponent={CloseIcon}

@@ -16,7 +16,7 @@ RSpec.describe 'Statuses' do
 
       get "/@#{account.username}/#{status.id}"
 
-      expect(head_link_icons.size).to eq(3) # Three favicons with sizes
+      expect(head_link_icons.size).to eq(1)
 
       expect(head_meta_content('og:title')).to match "#{display_name(account)} (#{acct(account)})"
       expect(head_meta_content('og:type')).to eq 'article'

@@ -14,7 +14,7 @@ class PlainTextFormatter
 
   def to_s
     if local?
-      text
+      TextFormatter.plain_text(text)
     else
       begin
         node = Nokogiri::HTML5.fragment(insert_newlines)

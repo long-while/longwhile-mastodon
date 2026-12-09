@@ -45,6 +45,27 @@ describe('previewText', () => {
     );
   });
 
+  it('separates aligned blocks from the text around them', () => {
+    const html =
+      '<p>앞<br><span style="display: block; text-align: center;">가운데</span>뒤</p>';
+
+    expect(previewText(source({ content: html }), labels)).toBe('앞 가운데 뒤');
+  });
+
+  it('separates paragraphs and quotes', () => {
+    const html = '<p>첫째</p><p>둘째</p><blockquote><p>인용</p></blockquote>';
+
+    expect(previewText(source({ content: html }), labels)).toBe(
+      '첫째 둘째 인용',
+    );
+  });
+
+  it('does not add spaces inside inline formatting', () => {
+    const html = '<p>가<strong>나</strong>다</p>';
+
+    expect(previewText(source({ content: html }), labels)).toBe('가나다');
+  });
+
   it('collapses newlines into spaces', () => {
     expect(
       previewText(source({ content: '<p>첫 줄<br>둘째 줄</p>' }), labels),

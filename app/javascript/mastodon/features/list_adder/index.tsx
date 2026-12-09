@@ -4,7 +4,6 @@ import { FormattedMessage, useIntl, defineMessages } from 'react-intl';
 
 import { isFulfilled } from '@reduxjs/toolkit';
 
-import CloseIcon from '@/material-icons/400-24px/close.svg?react';
 import ListAltIcon from '@/material-icons/400-24px/list_alt.svg?react';
 import { fetchLists } from 'mastodon/actions/lists';
 import { createList } from 'mastodon/actions/lists_typed';
@@ -14,10 +13,9 @@ import {
   apiRemoveAccountFromList,
 } from 'mastodon/api/lists';
 import type { ApiListJSON } from 'mastodon/api_types/lists';
-import { Button } from 'mastodon/components/button';
 import { CheckBox } from 'mastodon/components/check_box';
 import { Icon } from 'mastodon/components/icon';
-import { IconButton } from 'mastodon/components/icon_button';
+import { ModalButton, ModalShell } from 'mastodon/components/modal_shell';
 import { getOrderedLists } from 'mastodon/selectors/lists';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
 
@@ -29,10 +27,6 @@ const messages = defineMessages({
   createList: {
     id: 'lists.create',
     defaultMessage: 'Create',
-  },
-  close: {
-    id: 'lightbox.close',
-    defaultMessage: 'Close',
   },
 });
 
@@ -106,7 +100,9 @@ const NewListItem: React.FC<{
         />
       </label>
 
-      <Button text={intl.formatMessage(messages.createList)} type='submit' />
+      <ModalButton type='submit'>
+        {intl.formatMessage(messages.createList)}
+      </ModalButton>
     </form>
   );
 };
@@ -115,7 +111,6 @@ const ListAdder: React.FC<{
   accountId: string;
   onClose: () => void;
 }> = ({ accountId, onClose }) => {
-  const intl = useIntl();
   const dispatch = useAppDispatch();
   const account = useAppSelector((state) => state.accounts.get(accountId));
   const lists = useAppSelector((state) => getOrderedLists(state));
@@ -171,41 +166,32 @@ const ListAdder: React.FC<{
   );
 
   return (
-    <div className='modal-root__modal dialog-modal'>
-      <div className='dialog-modal__header'>
-        <IconButton
-          className='dialog-modal__header__close'
-          title={intl.formatMessage(messages.close)}
-          icon='times'
-          iconComponent={CloseIcon}
-          onClick={onClose}
+    <ModalShell
+      className='list-adder-modal'
+      flush
+      onClose={onClose}
+      title={
+        <FormattedMessage
+          id='lists.add_to_lists'
+          defaultMessage='Add {name} to lists'
+          values={{ name: <strong>@{account?.acct}</strong> }}
         />
+      }
+    >
+      <div className='lists-scrollable'>
+        <NewListItem onCreate={handleCreate} />
 
-        <span className='dialog-modal__header__title'>
-          <FormattedMessage
-            id='lists.add_to_lists'
-            defaultMessage='Add {name} to lists'
-            values={{ name: <strong>@{account?.acct}</strong> }}
+        {lists.map((list) => (
+          <ListItem
+            key={list.id}
+            id={list.id}
+            title={list.title}
+            checked={listIds.includes(list.id)}
+            onChange={handleToggle}
           />
-        </span>
+        ))}
       </div>
-
-      <div className='dialog-modal__content'>
-        <div className='lists-scrollable'>
-          <NewListItem onCreate={handleCreate} />
-
-          {lists.map((list) => (
-            <ListItem
-              key={list.id}
-              id={list.id}
-              title={list.title}
-              checked={listIds.includes(list.id)}
-              onChange={handleToggle}
-            />
-          ))}
-        </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 };
 

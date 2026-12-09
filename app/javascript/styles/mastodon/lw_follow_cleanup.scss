@@ -1,0 +1,224 @@
+@use 'variables' as *;
+
+$follow-cleanup-navigation-bar-height: 54px;
+
+.follow-cleanup-tabs {
+  background: var(--color-column, transparent);
+
+  &__count {
+    margin-inline-start: 4px;
+    color: var(--color-dim, #{$darker-text-color});
+    font-weight: 450;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.follow-cleanup-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px 0;
+  border-bottom: 1px solid var(--color-border, var(--background-border-color));
+
+  &__hint {
+    margin: 0;
+    color: var(--color-dim, #{$darker-text-color});
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  &__select-all {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    color: $primary-text-color;
+    font-size: 14px;
+    font-weight: 575;
+    cursor: pointer;
+    user-select: none;
+
+    &:has(input:disabled) {
+      cursor: default;
+    }
+  }
+
+  &__select-all-label {
+    flex: 1 1 auto;
+  }
+
+  &__total {
+    color: var(--color-dim, #{$darker-text-color});
+    font-weight: 450;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+body .item-list.follow-cleanup-list > article {
+  &,
+  &:focus,
+  &:hover {
+    background-color: transparent;
+  }
+}
+
+.follow-cleanup-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--color-border, var(--background-border-color));
+  cursor: pointer;
+  user-select: none;
+
+  &__checkbox {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--color-brand-longwhile, #{$ui-highlight-color});
+    cursor: inherit;
+  }
+
+  &__avatar {
+    flex: 0 0 auto;
+  }
+
+  &__name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 15px;
+    line-height: 20px;
+
+    .display-name {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .display-name__html,
+    .display-name__account {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .display-name__account {
+      color: var(--color-dim, #{$darker-text-color});
+      font-size: 14px;
+    }
+  }
+
+  &:has(.follow-cleanup-row__checkbox:disabled) {
+    cursor: default;
+  }
+}
+
+body .follow-cleanup-row:has(.follow-cleanup-row__checkbox:checked),
+body .follow-cleanup-row:has(:focus-visible) {
+  background: var(--color-noti-hover, rgba($ui-highlight-color, 0.06));
+}
+
+@media (hover: hover) {
+  body .follow-cleanup-row:hover {
+    background: var(--color-noti-hover, rgba($ui-highlight-color, 0.06));
+  }
+}
+
+.follow-cleanup-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.follow-cleanup-truncated {
+  margin: 0;
+  padding: 16px;
+  color: var(--color-dim, #{$darker-text-color});
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+}
+
+.follow-cleanup-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 60px;
+  padding: 10px calc(16px + env(safe-area-inset-right, 0px)) 10px
+    calc(16px + env(safe-area-inset-left, 0px));
+  border-top: 1px solid var(--color-border, var(--background-border-color));
+  background: var(--color-bg, var(--background-color));
+  box-shadow: 0 -2px 8px rgba($base-shadow-color, 0.12);
+
+  @media screen and (max-width: $mobile-breakpoint) {
+    bottom: calc(
+      #{$follow-cleanup-navigation-bar-height} +
+        env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  &__count {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: $primary-text-color;
+    font-size: 15px;
+    font-weight: 675;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  &__actions {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 8px;
+  }
+
+  &__button {
+    min-height: 38px;
+    padding: 0 16px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--color-brand-longwhile, $ui-highlight-color);
+    color: var(--color-on-brand, $white);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 675;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--color-brand-longwhile-hover, $ui-highlight-color);
+    }
+
+    &:focus-visible {
+      outline: $ui-button-focus-outline;
+      outline-offset: 2px;
+    }
+
+    &--danger {
+      border-color: var(--color-brand-longwhile-danger, #{$error-value-color});
+      background: transparent;
+      color: var(--color-brand-longwhile-danger, #{$error-value-color});
+
+      &:hover {
+        background: color-mix(
+          in srgb,
+          var(--color-brand-longwhile-danger, #{$error-value-color}) 10%,
+          transparent
+        );
+      }
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+}

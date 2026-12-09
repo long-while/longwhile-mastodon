@@ -25,7 +25,10 @@ class Admin::AnnouncementsController < Admin::BaseController
     @announcement = Announcement.new(resource_params)
 
     if @announcement.save
-      PublishScheduledAnnouncementWorker.perform_async(@announcement.id) if @announcement.published?
+      if @announcement.published?
+        PublishScheduledAnnouncementWorker.perform_async(@announcement.id)
+        @announcement.notify_later!
+      end
       log_action :create, @announcement
       redirect_to admin_announcements_path, notice: @announcement.published? ? I18n.t('admin.announcements.published_msg') : I18n.t('admin.announcements.scheduled_msg')
     else
@@ -49,6 +52,7 @@ class Admin::AnnouncementsController < Admin::BaseController
     authorize :announcement, :update?
     @announcement.publish!
     PublishScheduledAnnouncementWorker.perform_async(@announcement.id)
+    @announcement.notify_later!
     log_action :update, @announcement
     redirect_to admin_announcements_path, notice: I18n.t('admin.announcements.published_msg')
   end

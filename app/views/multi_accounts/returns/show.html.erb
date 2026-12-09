@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <title><%= site_hostname %></title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <script nonce="<%= content_security_policy_nonce %>">
+    (function() {
+      var PENDING_KEY = 'MA_PENDING_ADD';
+      var TTL_MS = <%= MultiAccounts::StateStore::RESTORE_TTL.in_milliseconds.to_i %>;
+
+      function goHome() {
+        window.location.replace('/home');
+      }
+
+      function readPending() {
+        try {
+          var raw = window.localStorage.getItem(PENDING_KEY);
+          window.localStorage.removeItem(PENDING_KEY);
+          if (!raw) return null;
+
+          var pending = JSON.parse(raw);
+          if (!pending || pending.mode !== 'redirect') return null;
+          if (typeof pending.state !== 'string' || typeof pending.nonce !== 'string') return null;
+          if (typeof pending.startedAt !== 'number' || Date.now() - pending.startedAt > TTL_MS) return null;
+
+          return pending;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      var pending = readPending();
+
+      if (!pending || !window.fetch) {
+        goHome();
+        return;
+      }
+
+      window.fetch('/multi_accounts/session/restore', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ payload: { state: pending.state, nonce: pending.nonce } })
+      }).catch(function() {
+        return null;
+      }).then(goHome);
+    })();
+  </script>
+</head>
+<body style="margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;font:16px system-ui,sans-serif;color:#666;">
+  <p>원래 계정으로 돌아가는 중…</p>
+  <noscript>
+    <p><a href='/home'><%= site_hostname %>(으)로 돌아가기</a></p>
+  </noscript>
+</body>
+</html>

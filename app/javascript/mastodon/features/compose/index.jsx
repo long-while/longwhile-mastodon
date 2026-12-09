@@ -21,10 +21,9 @@ import Column from 'mastodon/components/column';
 import { ColumnHeader } from 'mastodon/components/column_header';
 import { Icon }  from 'mastodon/components/icon';
 
-import elephantUIPlane from '../../../images/elephant_ui_plane.svg';
 import { changeComposing, mountCompose, unmountCompose } from '../../actions/compose';
-import { mascot } from '../../initial_state';
 import { isMobile } from '../../is_mobile';
+import { DeckDrawerResizer } from '../ui/components/deck_drawer_resizer';
 
 import { Search } from './components/search';
 import ComposeFormContainer from './containers/compose_form_container';
@@ -115,12 +114,10 @@ class Compose extends PureComponent {
           <div className='drawer__pager'>
             <div className='drawer__inner' onFocus={this.onFocus}>
               <ComposeFormContainer autoFocus={!isMobile(window.innerWidth)} />
-
-              <div className='drawer__inner__mastodon'>
-                <img alt='' draggable='false' src={mascot || elephantUIPlane} />
-              </div>
             </div>
           </div>
+
+          <DeckDrawerResizer />
         </div>
       );
     }
@@ -129,7 +126,7 @@ class Compose extends PureComponent {
       <Column onFocus={this.onFocus}>
         {this.props.isMobileLayout && <ColumnHeader showBackButton />}
 
-        <ComposeFormContainer />
+        <ComposeFormContainer autoFocus />
 
         <Helmet>
           <meta name='robots' content='noindex' />

@@ -2,7 +2,7 @@
   "all": {
     "sourceCodeDir": "app/javascript",
     "additionalEntrypoints": [
-      "~/{fonts,icons,images}/**/*",
+      "~/{fonts,images}/**/*",
       "~/styles/entrypoints/*.scss"
     ],
     "watchAdditionalPaths": []

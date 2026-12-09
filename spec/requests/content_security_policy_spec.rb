@@ -47,7 +47,7 @@ RSpec.describe 'Content-Security-Policy' do
       default-src 'none'
       font-src 'self' #{local_domain}
       form-action 'none'
-      frame-ancestors 'none'
+      frame-ancestors 'self'
       frame-src 'self' https:
       img-src 'self' data: blob: #{local_domain}
       manifest-src 'self' #{local_domain}

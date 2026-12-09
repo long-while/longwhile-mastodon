@@ -4,7 +4,6 @@ import { defineMessages, FormattedMessage, useIntl } from 'react-intl';
 
 import { isFulfilled } from '@reduxjs/toolkit';
 
-import CloseIcon from '@/material-icons/400-24px/close.svg?react';
 import {
   deleteBookmarkFolder,
   fetchBookmarkFolders,
@@ -12,7 +11,7 @@ import {
 } from 'mastodon/actions/bookmark_folders';
 import { openModal } from 'mastodon/actions/modal';
 import type { ApiBookmarkFolderJSON } from 'mastodon/api_types/bookmark_folders';
-import { IconButton } from 'mastodon/components/icon_button';
+import { ModalShell } from 'mastodon/components/modal_shell';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
 
 import type { FolderRowFocus } from './folder_row';
@@ -20,7 +19,6 @@ import { FolderRow } from './folder_row';
 import { NewFolderForm } from './new_folder_form';
 
 const messages = defineMessages({
-  close: { id: 'lightbox.close', defaultMessage: 'Close' },
   deleteTitle: {
     id: 'bookmark_folders.delete_confirm.title',
     defaultMessage: 'Delete this folder?',
@@ -132,7 +130,6 @@ const useFolderActions = () => {
 export const BookmarkFolderManagerModal: React.FC<{ onClose: () => void }> = ({
   onClose,
 }) => {
-  const intl = useIntl();
   const dispatch = useAppDispatch();
   const newInputRef = useRef<HTMLInputElement>(null);
   const {
@@ -154,52 +151,43 @@ export const BookmarkFolderManagerModal: React.FC<{ onClose: () => void }> = ({
   }, [pendingFocus, handleFocusHandled]);
 
   return (
-    <div className='modal-root__modal dialog-modal bookmark-modal'>
-      <div className='dialog-modal__header'>
-        <IconButton
-          className='dialog-modal__header__close'
-          title={intl.formatMessage(messages.close)}
-          icon='times'
-          iconComponent={CloseIcon}
-          onClick={onClose}
+    <ModalShell
+      className='bookmark-folders-modal'
+      flush
+      onClose={onClose}
+      title={
+        <FormattedMessage
+          id='bookmark_folders.manager.title'
+          defaultMessage='Manage bookmark folders'
         />
+      }
+    >
+      <div className='lists-scrollable'>
+        <NewFolderForm folderCount={folders.length} inputRef={newInputRef} />
 
-        <span className='dialog-modal__header__title'>
-          <FormattedMessage
-            id='bookmark_folders.manager.title'
-            defaultMessage='Manage bookmark folders'
-          />
-        </span>
-      </div>
-
-      <div className='dialog-modal__content'>
-        <div className='lists-scrollable'>
-          <NewFolderForm folderCount={folders.length} inputRef={newInputRef} />
-
-          {folders.length === 0 && (
-            <p className='bookmark-folders__hint'>
-              <FormattedMessage
-                id='bookmark_folders.manager.empty'
-                defaultMessage='You have no folders yet.'
-              />
-            </p>
-          )}
-
-          {folders.map((folder, index) => (
-            <FolderRow
-              key={folder.id}
-              folder={folder}
-              index={index}
-              count={folders.length}
-              focusKind={focusFor(pendingFocus, folder.id)}
-              onFocusHandled={handleFocusHandled}
-              onMove={handleMove}
-              onDelete={handleDelete}
+        {folders.length === 0 && (
+          <p className='bookmark-folders__hint bookmark-folders__hint--empty'>
+            <FormattedMessage
+              id='bookmark_folders.manager.empty'
+              defaultMessage='You have no folders yet.'
             />
-          ))}
-        </div>
+          </p>
+        )}
+
+        {folders.map((folder, index) => (
+          <FolderRow
+            key={folder.id}
+            folder={folder}
+            index={index}
+            count={folders.length}
+            focusKind={focusFor(pendingFocus, folder.id)}
+            onFocusHandled={handleFocusHandled}
+            onMove={handleMove}
+            onDelete={handleDelete}
+          />
+        ))}
       </div>
-    </div>
+    </ModalShell>
   );
 };
 

@@ -23,10 +23,22 @@ RSpec.describe StatusPolicy, '#show?' do
     expect(described_class.new(viewer, announcement).show?).to be false
   end
 
-  it 'keeps follower-only statuses of the announcement account follower-only' do
+  it 'lets any logged-in account open a follower-only status of the announcement account' do
     followers_only = Fabricate(:status, account: announcer, visibility: :private)
 
-    expect(described_class.new(viewer, followers_only).show?).to be false
+    expect(described_class.new(viewer, followers_only).show?).to be true
+  end
+
+  it 'does not let a logged-out visitor open a follower-only status of the announcement account' do
+    followers_only = Fabricate(:status, account: announcer, visibility: :private)
+
+    expect(described_class.new(nil, followers_only).show?).to be false
+  end
+
+  it 'keeps direct messages of the announcement account to their recipients' do
+    direct = Fabricate(:status, account: announcer, visibility: :direct)
+
+    expect(described_class.new(viewer, direct).show?).to be false
   end
 
   it 'keeps unlisted statuses of other accounts follower-only' do

@@ -22,7 +22,7 @@ import {
   fetchFollowers,
   expandFollowers,
 } from '../../actions/accounts';
-import { ColumnBackButton } from '../../components/column_back_button';
+import { AccountColumnBackButton } from '../../components/account_column_back_button';
 import { LoadingIndicator } from '../../components/loading_indicator';
 import ScrollableList from '../../components/scrollable_list';
 import { LimitedAccountHint } from '../account_timeline/components/limited_account_hint';
@@ -161,7 +161,7 @@ class Followers extends ImmutablePureComponent {
 
     return (
       <Column>
-        <ColumnBackButton />
+        <AccountColumnBackButton accountId={accountId} section='followers' />
 
         <ScrollableList
           scrollKey='followers'

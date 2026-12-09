@@ -11,6 +11,7 @@
                 as: :boolean,
                 hint: t('statuses_cleanup.enabled_hint'),
                 label: t('statuses_cleanup.enabled'),
+                wrapper_html: { class: 'lw-switch' },
                 wrapper: :with_label
     .fields-row__column.fields-row__column-6.fields-group
       = f.input :min_status_age,
@@ -31,14 +32,17 @@
               disabled: !@policy.enabled?,
               hint: false,
               label: t('statuses_cleanup.keep_pinned'),
+              wrapper_html: { class: 'lw-switch' },
               wrapper: :with_label
     = f.input :keep_direct,
               disabled: !@policy.enabled?,
               hint: false,
               label: t('statuses_cleanup.keep_direct'),
+              wrapper_html: { class: 'lw-switch' },
               wrapper: :with_label
     = f.input :keep_media,
               disabled: !@policy.enabled?,
               hint: false,
               label: t('statuses_cleanup.keep_media'),
+              wrapper_html: { class: 'lw-switch' },
               wrapper: :with_label

@@ -4,6 +4,7 @@ import ImmutablePureComponent from 'react-immutable-pure-component';
 import { connect } from 'react-redux';
 
 import { fetchServer } from 'mastodon/actions/server';
+import { ModalShell } from 'mastodon/components/modal_shell';
 import { domain } from 'mastodon/initial_state';
 
 const mapStateToProps = state => ({
@@ -40,16 +41,17 @@ class ClosedRegistrationsModal extends ImmutablePureComponent {
     }
 
     return (
-      <div className='modal-root__modal interaction-modal'>
-        <div className='interaction-modal__lead'>
-          <h3><FormattedMessage id='closed_registrations_modal.title' defaultMessage='Signing up on Mastodon' /></h3>
-          <p>
-            <FormattedMessage
-              id='closed_registrations_modal.preamble'
-              defaultMessage='Mastodon is decentralized, so no matter where you create your account, you will be able to follow and interact with anyone on this server. You can even self-host it!'
-            />
-          </p>
-        </div>
+      <ModalShell
+        className='interaction-modal'
+        onClose={this.props.onClose}
+        title={<FormattedMessage id='closed_registrations_modal.title' defaultMessage='Signing up on Mastodon' />}
+      >
+        <p className='lw-modal__hint'>
+          <FormattedMessage
+            id='closed_registrations_modal.preamble'
+            defaultMessage='Mastodon is decentralized, so no matter where you create your account, you will be able to follow and interact with anyone on this server. You can even self-host it!'
+          />
+        </p>
 
         <div className='interaction-modal__choices'>
           <div className='interaction-modal__choices__choice'>
@@ -68,7 +70,7 @@ class ClosedRegistrationsModal extends ImmutablePureComponent {
             <a href='https://joinmastodon.org/servers' className='button button--block'><FormattedMessage id='closed_registrations_modal.find_another_server' defaultMessage='Find another server' /></a>
           </div>
         </div>
-      </div>
+      </ModalShell>
     );
   }
 

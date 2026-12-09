@@ -8,7 +8,7 @@ class Settings::SessionsController < Settings::BaseController
 
   def destroy
     @session.destroy!
-    redirect_to edit_user_registration_path, notice: t('sessions.revoke_success')
+    redirect_to settings_login_activities_path, notice: t('sessions.revoke_success')
   end
 
   private

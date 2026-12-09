@@ -102,6 +102,10 @@ export function FollowedTags() {
   return import('../../followed_tags');
 }
 
+export function FollowCleanup() {
+  return import('../../follow_cleanup');
+}
+
 export function BookmarkedStatuses() {
   return import('../../bookmarked_statuses');
 }
@@ -118,12 +122,28 @@ export function AdminMessages() {
   return import('../../messages/admin');
 }
 
+export function SettingsFrame() {
+  return import('../../settings_frame');
+}
+
 export function DmRecipientModal() {
   return import('../../messages/recipient_modal');
 }
 
 export function DmMemberModal() {
   return import('../../messages/member_modal');
+}
+
+export function DmCategoryPickerModal() {
+  return import('../../messages/category_picker_modal');
+}
+
+export function DmCategoryManagerModal() {
+  return import('../../messages/category_manager_modal');
+}
+
+export function DmCategoryMoveModal() {
+  return import('../../messages/category_move_modal');
 }
 
 export function ReplyRecipientsModal() {
@@ -196,6 +216,18 @@ export function BookmarkNoteModal() {
 
 export function BookmarkMoveModal() {
   return import('../../bookmarked_statuses/move_modal');
+}
+
+export function InstallGuideModal() {
+  return import('../../pwa/components/install_guide_modal');
+}
+
+export function ProfileEditModal() {
+  return import('../../profile_edit');
+}
+
+export function ThreadCaptureModal() {
+  return import('../../thread_capture');
 }
 
 export function ListAdder() {

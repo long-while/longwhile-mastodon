@@ -106,6 +106,24 @@ RSpec.describe ThemeHelper do
           )
       end
     end
+
+    context 'when using a fork light theme' do
+      let(:theme) { 'mastodon-bird-ui-light' }
+
+      it 'returns the light colour' do
+        expect(html_theme_colors.first.attributes.symbolize_keys)
+          .to include(content: have_attributes(value: Themes::THEME_COLORS[:light]))
+      end
+    end
+
+    context 'when using a fork dark theme' do
+      let(:theme) { 'mastodon-bird-ui-dark' }
+
+      it 'returns the dark colour' do
+        expect(html_theme_colors.first.attributes.symbolize_keys)
+          .to include(content: have_attributes(value: Themes::THEME_COLORS[:dark]))
+      end
+    end
   end
 
   describe '#custom_stylesheet' do

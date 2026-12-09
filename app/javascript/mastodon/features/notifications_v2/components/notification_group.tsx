@@ -9,6 +9,7 @@ import { useAppSelector, useAppDispatch } from 'mastodon/store';
 
 import { NotificationAdminReport } from './notification_admin_report';
 import { NotificationAdminSignUp } from './notification_admin_sign_up';
+import { NotificationAnnouncement } from './notification_announcement';
 import { NotificationAnnualReport } from './notification_annual_report';
 import { NotificationFavourite } from './notification_favourite';
 import { NotificationFollow } from './notification_follow';
@@ -147,6 +148,14 @@ export const NotificationGroup: React.FC<{
     case 'annual_report':
       content = (
         <NotificationAnnualReport
+          unread={unread}
+          notification={notificationGroup}
+        />
+      );
+      break;
+    case 'announcement':
+      content = (
+        <NotificationAnnouncement
           unread={unread}
           notification={notificationGroup}
         />

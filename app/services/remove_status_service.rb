@@ -23,6 +23,8 @@ class RemoveStatusService < BaseService
       @status.discard_with_reblogs
 
       StatusPin.find_by(status: @status)&.destroy
+      UnannounceStatusService.new.call(@status)
+      AnnouncementNotificationService.remove_for('Status', @status.id)
 
       remove_from_self if @account.local?
       remove_from_followers

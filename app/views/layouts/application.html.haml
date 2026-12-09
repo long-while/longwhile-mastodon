@@ -11,21 +11,25 @@
     - if storage_host?
       %link{ rel: 'dns-prefetch', href: storage_host }/
 
-    - SiteUpload::FAVICON_SIZES.each do |size|
-      %link{ rel: 'icon', sizes: "#{size}x#{size}", href: favicon_path(size.to_i) || frontend_asset_path("icons/favicon-#{size}x#{size}.png"), type: 'image/png' }/
+    - if favicon_path
+      - SiteUpload::FAVICON_SIZES.each do |size|
+        %link{ rel: 'icon', sizes: "#{size}x#{size}", href: favicon_path(size), type: 'image/png' }/
+    - else
+      %link{ rel: 'icon', sizes: '48x48', href: default_favicon_path, type: 'image/png' }/
 
     - SiteUpload::APPLE_ICON_SIZES.each do |size|
-      %link{ rel: 'apple-touch-icon', sizes: "#{size}x#{size}", href: app_icon_path(size.to_i) || frontend_asset_path("icons/apple-touch-icon-#{size}x#{size}.png") }/
+      %link{ rel: 'apple-touch-icon', sizes: "#{size}x#{size}", href: app_icon_path(size) || default_app_icon_path(size) }/
 
-    - if use_mask_icon?
-      %link{ rel: 'mask-icon', href: frontend_asset_path('images/logo-symbol-icon.svg'), color: '#6364FF' }/
     %link{ rel: 'manifest', href: manifest_path(format: :json) }/
     = theme_color_tags current_theme
     %meta{ name: 'mobile-web-app-capable', content: 'yes' }/
+    %meta{ name: 'apple-mobile-web-app-title', content: instance_presenter.short_title }/
+    %meta{ name: 'apple-mobile-web-app-status-bar-style', content: 'default' }/
 
     %title= html_title
 
-    = theme_style_tags current_theme
+    - unless content_for?(:styles_after_splash)
+      = theme_style_tags current_theme
     = vite_client_tag
     = vite_react_refresh_tag
     = vite_polyfills_tag
@@ -37,8 +41,9 @@
     = csrf_meta_tags unless skip_csrf_meta_tags?
     %meta{ name: 'style-nonce', content: request.content_security_policy_nonce, property: 'csp-nonce', nonce: request.content_security_policy_nonce }
 
-    = custom_wordmark_tag
-    = custom_stylesheet
+    - unless content_for?(:styles_after_splash)
+      = custom_wordmark_tag
+      = custom_stylesheet
 
     = yield :header_tags
 

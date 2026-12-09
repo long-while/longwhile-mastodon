@@ -55,4 +55,22 @@ export const selectSettingsNotificationsMinimizeFilteredBanner = (
 export const selectSettingsNotificationsGroupFollows = (state: RootState) =>
   state.settings.getIn(['notifications', 'group', 'follow']) as boolean;
 
+
+export const selectPendingMentionDismissAction = (state: RootState) => {
+  const value = state.settings.getIn([
+    'pendingMentions',
+    'dismissAction',
+  ]) as unknown;
+
+  return value === 'favourite' || value === 'plain' ? value : null;
+};
+
+export const selectHasPinnedColumn = (state: RootState, columnType: string) =>
+  (
+    state.settings.get('columns') as
+      | Immutable.List<Immutable.Map<string, unknown>>
+      | undefined
+  )?.some((column) => column.get('id') === columnType) ?? false;
+
 /* eslint-enable @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access */
+

@@ -5,6 +5,7 @@ export const SOCKET_CLOSED = 3;
 export const MIN_RETRY_MS = 1_000;
 export const MAX_RETRY_MS = 30_000;
 export const STALE_AFTER_HIDDEN_MS = 60_000;
+export const CONNECT_TIMEOUT_MS = 10_000;
 
 const APPLICATION_CLOSE_CODE = 3000;
 
@@ -42,6 +43,7 @@ export class ReconnectingSocket {
   private socket: WebSocket | null = null;
   private attempt = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
+  private connectTimer: ReturnType<typeof setTimeout> | null = null;
   private closedByCaller = false;
   private downReported = false;
   private readonly createSocket: WebSocketFactory;
@@ -104,8 +106,10 @@ export class ReconnectingSocket {
     }
 
     this.socket = socket;
+    this.startConnectTimer(socket);
 
     socket.onopen = () => {
+      this.clearConnectTimer();
       this.attempt = 0;
       this.downReported = false;
       this.callbacks.onOpen();
@@ -118,6 +122,7 @@ export class ReconnectingSocket {
     socket.onclose = (event: CloseEvent) => {
       if (this.socket !== socket) return;
 
+      this.clearConnectTimer();
       this.socket = null;
       this.reportDown();
 
@@ -125,6 +130,26 @@ export class ReconnectingSocket {
 
       this.scheduleRetry();
     };
+  }
+
+  private startConnectTimer(socket: WebSocket) {
+    this.clearConnectTimer();
+    this.connectTimer = setTimeout(() => {
+      this.connectTimer = null;
+
+      if (this.socket !== socket || socket.readyState === SOCKET_OPEN) return;
+
+      this.dropSocket();
+      this.reportDown();
+      if (!this.closedByCaller) this.scheduleRetry();
+    }, CONNECT_TIMEOUT_MS);
+  }
+
+  private clearConnectTimer() {
+    if (this.connectTimer === null) return;
+
+    clearTimeout(this.connectTimer);
+    this.connectTimer = null;
   }
 
   private scheduleRetry() {
@@ -149,6 +174,7 @@ export class ReconnectingSocket {
   private dropSocket() {
     const socket = this.socket;
 
+    this.clearConnectTimer();
     if (!socket) return;
 
     this.socket = null;
@@ -207,7 +233,7 @@ export const installWakeHandlers = (
   };
 
   const handleOnline = () => {
-    wake(false);
+    wake(true);
   };
 
   const handlePageShow = (event: PageTransitionEvent) => {

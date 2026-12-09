@@ -350,6 +350,8 @@ ko:
       edit:
         title: 공지사항 편집
       empty: 공지를 찾을 수 없습니다.
+      from_status_html: "%{link}에서 올린 공지입니다. 본문은 그 게시물을 따르므로, 바꾸려면 게시물을 수정하세요."
+      from_status_link: "%{name} 님의 게시물"
       live: 진행 중
       new:
         create: 공지사항 생성
@@ -1071,8 +1073,8 @@ ko:
           title: 이미지가 쓰이는 곳
           wordmark:
             mobile: '모바일 웹: 화면 위쪽 메뉴 바 가운데에 들어갑니다.'
-            name: 워드마크
-            pc: 'PC 웹: 홈 화면 왼쪽 상단에 들어갑니다.'
+            name: 로고
+            pc: 'PC 웹: 홈 화면 왼쪽 상단과 설정·관리 화면 왼쪽 위에 들어갑니다.'
             where: 가로 형태를 가진 서버의 로고입니다.
         sizes:
           app_icon: 1024×1024px
@@ -1404,7 +1406,7 @@ ko:
       subject: "%{instance}에 대해 새 마스토돈 버전이 사용 가능합니다!"
   appearance:
     advanced_settings: 고급 설정
-    advanced_web_interface_hint: 화면을 여러 칼럼으로 나눠 보여줍니다.
+    advanced_web_interface_hint: 여러 칼럼을 나란히 보여주는 화면입니다.
     boosting_preferences: 부스팅 설정
     boosting_preferences_info_html: "<strong>팁:</strong> 설정에 관계 없이 %{icon}을 <kbd>시프트</kbd>+<kbd>클릭</kbd>하여 곧바로 부스트할 수 있습니다."
     discovery: 발견하기
@@ -1614,16 +1616,25 @@ ko:
       your_appeal_approved: 소명이 받아들여졌습니다
       your_appeal_pending: 소명을 제출했습니다
       your_appeal_rejected: 소명이 기각되었습니다
+  dm_room_categories:
+    errors:
+      blank_name: 분류 이름을 적어 주세요.
+      duplicate_name: 같은 이름의 분류가 이미 있습니다.
+      limit: 분류는 %{limit}개까지 만들 수 있습니다.
+      name_too_long: 분류 이름은 %{max}자를 넘을 수 없습니다.
+      unknown_category: 없는 분류입니다.
   dm_rooms:
     errors:
       blocked_member: 차단한 사람이 있는 대화에는 초대할 수 없습니다. 차단을 풀거나 새 대화를 시작해 주세요.
       last_members: 대화에는 두 명 이상이 남아 있어야 합니다.
       nickname_too_long: 별명은 %{max}자를 넘을 수 없습니다.
       no_recipients: 메시지를 보낼 상대를 한 명 이상 선택해 주세요.
+      no_rooms: 옮길 대화를 하나 이상 선택해 주세요.
       reserved_spoiler_text: 이 내용 경고 문구는 대화 안내문 전용이라 쓸 수 없습니다.
       room_exists: 그 조합의 대화가 이미 있습니다. 그 대화를 열어 주세요.
       title_too_long: 대화 제목은 %{max}자를 넘을 수 없습니다.
       too_many_recipients: 한 대화에는 최대 %{max}명까지 초대할 수 있습니다.
+      too_many_rooms: 대화는 한 번에 %{max}개까지 옮길 수 있습니다.
       unknown_recipients: 선택한 계정 중 찾을 수 없는 계정이 있습니다.
       unknown_status: 이 대화에 없는 메시지입니다.
     member_added: "%{name} 님이 %{targets} 님을 초대했습니다."
@@ -1691,6 +1702,11 @@ ko:
       title: 이 페이지는 잘못되었습니다
     '503': 이 페이지는 임시적인 서버 문제로 인해 제공 될 수 없습니다.
     go_home: 홈으로 돌아가기
+    maintenance:
+      content: 서버를 업데이트하고 있습니다. 잠시 후 이 화면이 저절로 다시 열립니다.
+      retry: 다시 시도
+      title: 서버 점검 중입니다
+    loading: 불러오는 중…
     noscript_html: 마스토돈을 사용하기 위해서는 자바스크립트를 켜 주십시오. 아니면 <a href="%{apps_path}">네이티브 앱</a> 중 하나를 사용할 수 있습니다.
   existing_username_validator:
     not_found: 해당 사용자명에 대한 로컬 유저를 찾을 수 없습니다
@@ -1754,6 +1770,12 @@ ko:
       index:
         hint: 이 필터는 다른 기준에 관계 없이 선택된 개별적인 게시물들에 적용됩니다. 웹 인터페이스에서 더 많은 게시물들을 이 필터에 추가할 수 있습니다.
         title: 필터링된 게시물
+  follow_cleanup:
+    errors:
+      invalid_account_ids: 계정 목록의 형식이 올바르지 않습니다.
+      invalid_filter: 목록은 맞팔·팔로워만·팔로잉만 중 하나여야 합니다.
+      invalid_operation: 동작은 언팔로우·팔로워에서 삭제·서로 끊기 중 하나여야 합니다.
+      too_many_accounts: 한 번에 %{limit}명까지 정리할 수 있습니다.
   generic:
     all: 모두
     all_items_on_page_selected_html:
@@ -1938,6 +1960,7 @@ ko:
     copy_account_note_text: '이 사용자는 %{acct}로부터 이동하였습니다. 당신의 이전 노트는 이렇습니다:'
   multi_accounts:
     actions: 작업
+    cancel_add: 계정 추가를 그만두고 원래 계정으로 돌아가기
     description: 다른 기기에서 "다른 계정 추가" 로 저장해 둔 계정 전환 연결입니다. 모르는 연결이 있으면 해지하세요. 해지한 기기에서는 "다른 계정 추가" 로 계정을 다시 추가해야 전환할 수 있습니다.
     empty: 저장된 계정 전환 연결이 없습니다.
     ip: 최근 IP
@@ -1964,6 +1987,8 @@ ko:
       title_and_others_html:
         other: "%{name} 님 외 %{count} 명이 가입했습니다"
       title_html: "%{name} 님이 가입했습니다"
+    announcement:
+      title: 공지
     collection_update:
       title_html: "%{name} 님이 내가 있는 컬렉션을 수정했습니다"
     generic:
@@ -1976,11 +2001,21 @@ ko:
       summary_html: "%{from}의 관리자가 %{target}를 정지했기 때문에 더이상 새로운 정보를 받아보거나 상호작용할 수 없습니다. %{link}를 통해 잃어버린 관계 목록을 받아볼 수 있습니다."
       title: "%{name} 님과의 연결이 끊어졌습니다"
   notification_mailer:
+    added_to_collection:
+      subject: "%{name} 님이 나를 컬렉션에 추가했습니다"
     admin:
       report:
         subject: "%{name} 님이 신고를 제출했습니다"
       sign_up:
         subject: "%{name} 님이 가입했습니다"
+    announcement:
+      subject: 공지
+    annual_report:
+      subject: 올해의 결산이 준비되었습니다
+    collection_update:
+      subject: "%{name} 님이 내가 있는 컬렉션을 수정했습니다"
+    direct:
+      subject: "%{name} 님의 메시지"
     favourite:
       body: '당신의 게시물을 %{name} 님이 마음에 들어했습니다:'
       subject: "%{name} 님이 내 게시물을 마음에 들어했습니다"
@@ -2023,8 +2058,34 @@ ko:
     administration_emails: 관리자 이메일 알림
     email_events: 메일로 받을 것
     moderation_emails: 중재 이메일 알림
-    policy_title: 모르는 사람의 알림
-    web_column_hint: 알림 목록에 어떤 종류를 보일지는 알림 화면의 톱니바퀴에서 정합니다.
+    policy_hint: 한참 에디션은 폐쇄형 서버로, 타인이 가입할 일이 없으므로 모두 ON으로 유지하는 것을 권장합니다.
+    policy_labels:
+      for_new_accounts: 새 계정
+      for_not_followers: 나를 팔로우하지 않는 계정
+      for_not_following: 내가 팔로우하지 않는 계정
+    policy_title: 다음 계정의 알림
+    push_alerts:
+      announcement: 공지
+      follow: 새 팔로워
+      follow_request: 새 팔로우 요청
+      mention: 멘션·DM
+    push_alerts_title: 종류별 푸시 알림
+    push_enable_desktop: 데스크탑 푸시 알림 켜기
+    push_enable_webapp: 웹앱 푸시 알림 켜기
+    push_status:
+      checking: 이 기기의 푸시 알림 상태를 확인하고 있습니다.
+      denied: 브라우저에서 이 사이트의 알림 권한을 막아 두었습니다. 브라우저(또는 기기) 설정에서 알림을 허용한 뒤 다시 시도하세요.
+      failed: 푸시 알림을 바꾸지 못했습니다. 잠시 뒤 다시 시도하세요.
+      ios_tab: iPhone·iPad 에서는 홈 화면에 추가한 웹앱에서만 푸시 알림을 받을 수 있습니다.
+      no_key: 서버에 푸시 알림 키가 설정되어 있지 않습니다. 운영진에게 알려 주세요.
+      no_worker: 이 기기에서 아직 웹 화면을 연 적이 없습니다. 홈 화면을 한 번 연 뒤 다시 시도하세요.
+      'on': 이 기기로 푸시 알림을 보냅니다.
+      unsupported: 이 브라우저는 푸시 알림을 지원하지 않습니다.
+      working: 바꾸는 중입니다…
+    push_suppress_label: 앱을 보고 있는 동안에는 푸시 알림을 띄우지 않기
+    push_title: 푸시 알림
+    sound_label: 웹에 접속해 있는 동안 알림음 듣기
+    sound_title: 알림음
   number:
     human:
       decimal_units:
@@ -2049,6 +2110,9 @@ ko:
     older: 이전
     prev: 이전
     truncate_html: "&hellip;"
+  pending_mentions:
+    errors:
+      not_mentioned: 나를 멘션한 게시물만 대기열에서 뺄 수 있습니다.
   polls:
     errors:
       already_voted: 이미 참여한 설문
@@ -2156,7 +2220,7 @@ ko:
     current_session: 현재 세션
     date: 날짜
     description: "%{platform}의 %{browser}"
-    explanation: 내 마스토돈 계정에 로그인되어 있는 웹 브라우저 목록입니다.
+    explanation: 이 계정에 로그인되어 있는 브라우저입니다. 모르는 기기가 있으면 로그아웃하고 비밀번호를 바꾸세요.
     ip: IP
     platforms:
       adobe_air: 어도비 Air
@@ -2172,20 +2236,35 @@ ko:
       windows: 윈도우
       windows_mobile: 윈도우 모바일
       windows_phone: 윈도우 폰
-    revoke: 삭제
-    revoke_success: 세션을 성공적으로 취소하였습니다
+    revoke: 로그아웃
+    revoke_success: 그 기기에서 로그아웃했습니다
     title: 로그인 중인 기기
     view_authentication_history: 로그인 기록 보기
   settings:
     account: 계정
     account_settings: 계정 설정
-    back: 마스토돈으로 돌아가기
+    back: 앱으로 돌아가기
     delete: 계정 삭제
     development: 개발
     export: 데이터 내려받기
+    follow_cleanup: 팔로우 정리
+    login_devices: 로그인 기기와 기록
+    menu:
+      back: 뒤로
+      logout_confirm: 정말 로그아웃하시겠습니까?
+      pick: 왼쪽 목록에서 바꿀 설정을 고르세요.
+      title: 설정
+    mobile_bar:
+      app: 앱으로
+    multi_accounts: 계정 전환
     notifications: 알림
+    overview: 환경설정
     preferences: 화면
     profile: 프로필
+    search:
+      empty: 찾는 설정이 없어요. 다른 말로 찾아보세요.
+      label: 설정 검색
+      placeholder: 설정 검색
     statuses_cleanup: 오래된 게시물 자동 삭제
     strikes: 중재 기록
     two_factor_authentication: 2단계 인증
@@ -2231,6 +2310,13 @@ ko:
       nobody: 나만
       public: 누구나
     quote_post_author: 인용된 %{acct} 님의 게시물
+    text_search:
+      errors:
+        invalid_filter: 필터는 전체·멘션·DM·내 툿 중 하나여야 합니다.
+        invalid_source: 검색 범위는 전체·북마크·마음에 들어요 중 하나여야 합니다.
+        timeout: 검색이 너무 오래 걸렸습니다. 검색어를 더 길게 적어 보세요.
+        too_long: 검색어는 %{count}자까지 입력할 수 있습니다.
+        too_short: 검색어를 %{count}자 이상 입력해 주세요.
     title: '%{name}: "%{quote}"'
     visibilities:
       direct: DM

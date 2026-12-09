@@ -5,23 +5,20 @@ import { defineMessages, FormattedMessage, useIntl } from 'react-intl';
 import { isFulfilled } from '@reduxjs/toolkit';
 
 import BookmarksIcon from '@/material-icons/400-24px/bookmarks.svg?react';
-import CloseIcon from '@/material-icons/400-24px/close.svg?react';
 import {
   fetchBookmarkFolders,
   setStatusBookmarkFolders,
 } from 'mastodon/actions/bookmark_folders';
 import { apiGetStatusBookmarkFolders } from 'mastodon/api/bookmark_folders';
 import type { ApiBookmarkFolderJSON } from 'mastodon/api_types/bookmark_folders';
-import { Button } from 'mastodon/components/button';
 import { CheckBox } from 'mastodon/components/check_box';
 import { Icon } from 'mastodon/components/icon';
-import { IconButton } from 'mastodon/components/icon_button';
+import { ModalButton, ModalShell } from 'mastodon/components/modal_shell';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
 
 import { NewFolderForm } from './new_folder_form';
 
 const messages = defineMessages({
-  close: { id: 'lightbox.close', defaultMessage: 'Close' },
   retry: { id: 'bookmark_folders.retry', defaultMessage: 'Try again' },
 });
 
@@ -39,7 +36,6 @@ const FolderItem: React.FC<{
   );
 
   return (
-    // eslint-disable-next-line jsx-a11y/label-has-associated-control
     <label className='lists__item'>
       <div className='lists__item__title'>
         <Icon id='bookmarks' icon={BookmarksIcon} />
@@ -126,7 +122,9 @@ const LoadError: React.FC<{ onRetry: () => void }> = ({ onRetry }) => {
           defaultMessage='Could not load the folders.'
         />
       </p>
-      <Button text={intl.formatMessage(messages.retry)} onClick={onRetry} />
+      <ModalButton onClick={onRetry}>
+        {intl.formatMessage(messages.retry)}
+      </ModalButton>
     </div>
   );
 };
@@ -135,7 +133,6 @@ export const BookmarkFolderAdderModal: React.FC<{
   statusId: string;
   onClose: () => void;
 }> = ({ statusId, onClose }) => {
-  const intl = useIntl();
   const dispatch = useAppDispatch();
   const folders = useAppSelector((state) => state.bookmarkFolders.items);
   const foldersLoaded = useAppSelector((state) => state.bookmarkFolders.loaded);
@@ -176,61 +173,51 @@ export const BookmarkFolderAdderModal: React.FC<{
   );
 
   return (
-    <div className='modal-root__modal dialog-modal bookmark-modal'>
-      <div className='dialog-modal__header'>
-        <IconButton
-          className='dialog-modal__header__close'
-          title={intl.formatMessage(messages.close)}
-          icon='times'
-          iconComponent={CloseIcon}
-          onClick={onClose}
+    <ModalShell
+      className='bookmark-folders-modal'
+      flush
+      onClose={onClose}
+      title={
+        <FormattedMessage
+          id='bookmark_folders.adder.title'
+          defaultMessage='Add to bookmark folder'
         />
+      }
+    >
+      <p className='bookmark-folders__hint'>
+        <FormattedMessage
+          id='bookmark_folders.adder.hint'
+          defaultMessage='Adding a post to a folder bookmarks it automatically. Removing it from every folder keeps the bookmark.'
+        />
+      </p>
 
-        <span className='dialog-modal__header__title'>
-          <FormattedMessage
-            id='bookmark_folders.adder.title'
-            defaultMessage='Add to bookmark folder'
-          />
-        </span>
-      </div>
+      {loadFailed && <LoadError onRetry={handleRetry} />}
 
-      <div className='dialog-modal__content'>
-        <p className='bookmark-folders__hint'>
-          <FormattedMessage
-            id='bookmark_folders.adder.hint'
-            defaultMessage='Adding a post to a folder bookmarks it automatically. Removing it from every folder keeps the bookmark.'
-          />
-        </p>
+      <div className='lists-scrollable'>
+        <NewFolderForm folderCount={folders.length} onCreate={handleCreate} />
 
-        {loadFailed && <LoadError onRetry={handleRetry} />}
-
-        <div className='lists-scrollable'>
-          <NewFolderForm folderCount={folders.length} onCreate={handleCreate} />
-
-          {foldersLoaded && folders.length === 0 && (
-            <p className='bookmark-folders__hint'>
-              <FormattedMessage
-                id='bookmark_folders.adder.empty'
-                defaultMessage='You have no folders yet. Type a name to create your first one.'
-              />
-            </p>
-          )}
-
-          {folders.map((folder) => (
-            <FolderItem
-              key={folder.id}
-              folder={folder}
-              checked={
-                !!selected?.includes(folder.id) ||
-                pendingAdds.includes(folder.id)
-              }
-              disabled={selected === null}
-              onToggle={handleToggle}
+        {foldersLoaded && folders.length === 0 && (
+          <p className='bookmark-folders__hint bookmark-folders__hint--empty'>
+            <FormattedMessage
+              id='bookmark_folders.adder.empty'
+              defaultMessage='You have no folders yet. Type a name to create your first one.'
             />
-          ))}
-        </div>
+          </p>
+        )}
+
+        {folders.map((folder) => (
+          <FolderItem
+            key={folder.id}
+            folder={folder}
+            checked={
+              !!selected?.includes(folder.id) || pendingAdds.includes(folder.id)
+            }
+            disabled={selected === null}
+            onToggle={handleToggle}
+          />
+        ))}
       </div>
-    </div>
+    </ModalShell>
   );
 };
 

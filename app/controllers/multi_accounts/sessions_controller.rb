@@ -2,6 +2,7 @@
 
 class MultiAccounts::SessionsController < ApplicationController
   include MultiAccountSameOriginConcern
+  include MultiAccountFlowResidueConcern
 
   skip_before_action :verify_authenticity_token
   before_action :require_same_origin!
@@ -11,7 +12,7 @@ class MultiAccounts::SessionsController < ApplicationController
 
     # consume! validates the nonce in constant time and deletes the state from Redis,
     # so a captured (state, nonce) pair cannot be replayed to re-issue a session.
-    data = MultiAccounts::StateStore.consume!(payload[:state], payload[:nonce])
+    data = MultiAccounts::StateStore.consume_for_restore!(payload[:state], payload[:nonce])
 
     user = User.find_by(id: data[:user_id])
 
@@ -26,6 +27,7 @@ class MultiAccounts::SessionsController < ApplicationController
     end
 
     sign_in(:user, user)
+    clear_multi_account_flow_residue!
 
     head :ok
   rescue MultiAccounts::StateStore::InvalidStateError

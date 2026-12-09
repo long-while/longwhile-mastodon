@@ -10,6 +10,7 @@ import {
   updateReaction as updateAnnouncementsReaction,
   deleteAnnouncement,
 } from './announcements';
+import { catchUpWithServer, installResumeCatchUp } from './catch_up';
 import { updateConversations } from './conversations';
 import { createFallbackPoller } from '../features/messages/util/fallback_poller';
 
@@ -43,6 +44,7 @@ const randomUpTo = max =>
  * @param {Object} options
  * @param {function(Function, Function): Promise<void>} [options.fallback]
  * @param {function(): void} [options.fillGaps]
+ * @param {function(): void} [options.onReconnect]
  * @param {function(import('../api_types/statuses').ApiStatusJSON): boolean} [options.accept]
  * @param {boolean} [options.updatesOnly]
  * @returns {function(): void}
@@ -55,6 +57,7 @@ export const connectTimelineStream = (timelineId, channelName, params = {}, opti
 
     // @ts-expect-error
     let pollingId;
+    let connectedBefore = false;
 
     /**
      * @param {function(Function, Function): Promise<void>} fallback
@@ -86,6 +89,11 @@ export const connectTimelineStream = (timelineId, channelName, params = {}, opti
         if (options.fillGaps) {
           dispatch(options.fillGaps());
         }
+
+        if (connectedBefore && options.onReconnect) {
+          options.onReconnect();
+        }
+        connectedBefore = true;
       },
 
       onDisconnect() {
@@ -140,7 +148,8 @@ export const connectTimelineStream = (timelineId, channelName, params = {}, opti
           if (dmChatEnabled) {
             dispatch(dmChatStreamUpdate());
 
-            if (conversation?.last_status?.account?.id !== me) {
+            const dmSound = getState().getIn(['settings', 'notifications', 'sounds', 'mention'], true);
+            if (dmSound && conversation?.last_status?.account?.id !== me) {
               dispatch(dmMessageReceived());
             }
           }
@@ -193,19 +202,26 @@ const managedConnections = new Set();
  * @returns {(dispatch: Function, getState: Function) => () => void}
  */
 export const connectUserStream = () => (dispatch, getState) => {
-  const disconnect = dispatch(
-    connectTimelineStream('home', 'user', {}, { fallback: refreshHomeTimelineAndNotification, fillGaps: fillHomeTimelineGaps }),
+  const catchUpOptions = { skipDmRooms: isDmFallbackPolling };
+  const disconnectStream = dispatch(
+    connectTimelineStream('home', 'user', {}, {
+      fallback: refreshHomeTimelineAndNotification,
+      fillGaps: fillHomeTimelineGaps,
+      onReconnect: () => dispatch(catchUpWithServer({ ...catchUpOptions, force: true })),
+    }),
   );
+  const removeResume = installResumeCatchUp(/** @type {import('../store').AppDispatch} */ (dispatch), catchUpOptions);
 
-  if (typeof disconnect === 'function') {
-    managedConnections.add(disconnect);
-  }
+  const disconnect = () => {
+    removeResume();
+    if (typeof disconnectStream === 'function') disconnectStream();
+  };
+
+  managedConnections.add(disconnect);
 
   return () => {
-    if (typeof disconnect === 'function') {
-      managedConnections.delete(disconnect);
-      disconnect();
-    }
+    managedConnections.delete(disconnect);
+    disconnect();
   };
 };
 

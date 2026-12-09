@@ -13,14 +13,19 @@ import { changeSetting } from 'mastodon/actions/settings';
 import { connectPublicStream, connectCommunityStream } from 'mastodon/actions/streaming';
 import { expandPublicTimeline, expandCommunityTimeline } from 'mastodon/actions/timelines';
 import { DismissableBanner } from 'mastodon/components/dismissable_banner';
+import { NewPostsPill } from 'mastodon/components/new_posts_pill';
 import { domain } from 'mastodon/initial_state';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
 
 import Column from '../../components/column';
 import ColumnHeader from '../../components/column_header';
+import { AnnouncementsButton, AnnouncementsPanel, useFetchAnnouncementsOnMount } from '../getting_started/components/announcements_toggle';
 import SettingToggle from '../notifications/components/setting_toggle';
 import { TimelineTabs } from '../ui/components/timeline_tabs';
 import StatusListContainer from '../ui/containers/status_list_container';
+import { useTabPaneHidden } from '../ui/util/tab_pane_context';
+
+const REFRESH_AFTER_HIDDEN_MS = 60 * 1000;
 
 const messages = defineMessages({
   title: { id: 'column.firehose', defaultMessage: 'Live feeds' },
@@ -57,7 +62,8 @@ const Firehose = ({ feedType, multiColumn }) => {
   const columnRef = useRef(null);
 
   const onlyMedia = useAppSelector((state) => state.getIn(['settings', 'firehose', 'onlyMedia'], false));
-  const hasUnread = useAppSelector((state) => state.getIn(['timelines', `${feedType}${onlyMedia ? ':media' : ''}`, 'unread'], 0) > 0);
+  const timelineId = `${feedType}${onlyMedia ? ':media' : ''}`;
+  const hasUnread = useAppSelector((state) => state.getIn(['timelines', timelineId, 'unread'], 0) > 0);
 
   const handlePin = useCallback(
     () => {
@@ -94,6 +100,23 @@ const Firehose = ({ feedType, multiColumn }) => {
   );
 
   const handleHeaderClick = useCallback(() => columnRef.current?.scrollTop(), []);
+
+  const hidden = useTabPaneHidden();
+  const hiddenAtRef = useRef(null);
+
+  useEffect(() => {
+    if (hidden) {
+      hiddenAtRef.current = Date.now();
+      return;
+    }
+
+    const hiddenAt = hiddenAtRef.current;
+    hiddenAtRef.current = null;
+
+    if (hiddenAt !== null && Date.now() - hiddenAt >= REFRESH_AFTER_HIDDEN_MS) {
+      dispatch(expandPublicTimeline({ onlyMedia }));
+    }
+  }, [dispatch, hidden, onlyMedia]);
 
   useEffect(() => {
     let disconnect;
@@ -147,24 +170,36 @@ const Firehose = ({ feedType, multiColumn }) => {
   const remembersPosition = feedType === 'public' && !multiColumn;
   const showsTimelineTabs = remembersPosition && signedIn;
 
+  const showsAnnouncements = feedType === 'public' && signedIn;
+  useFetchAnnouncementsOnMount(showsAnnouncements);
+
   return (
     <Column bindToDocument={!multiColumn} ref={columnRef} label={intl.formatMessage(messages.title)}>
-      <ColumnHeader
-        icon='globe'
-        iconComponent={PublicIcon}
-        active={hasUnread}
-        title={intl.formatMessage(messages.title)}
-        onPin={handlePin}
-        onClick={handleHeaderClick}
-        multiColumn={multiColumn}
-        tabs={showsTimelineTabs && <TimelineTabs onActiveClick={handleHeaderClick} />}
-      >
-        <ColumnSettings />
-      </ColumnHeader>
+      {!hidden && (
+        <ColumnHeader
+          icon='globe'
+          iconComponent={PublicIcon}
+          active={hasUnread}
+          title={intl.formatMessage(messages.title)}
+          onPin={handlePin}
+          onClick={handleHeaderClick}
+          multiColumn={multiColumn}
+          tabs={showsTimelineTabs && <TimelineTabs onActiveClick={handleHeaderClick} />}
+          extraButton={showsAnnouncements && <AnnouncementsButton />}
+          appendContent={
+            <>
+              {showsAnnouncements && <AnnouncementsPanel />}
+              {showsTimelineTabs && <NewPostsPill timelineId={timelineId} onScrollToTop={handleHeaderClick} />}
+            </>
+          }
+        >
+          <ColumnSettings />
+        </ColumnHeader>
+      )}
 
       <StatusListContainer
         prepend={prependBanner}
-        timelineId={`${feedType}${onlyMedia ? ':media' : ''}`}
+        timelineId={timelineId}
         onLoadMore={handleLoadMore}
         trackScroll
         scrollKey='firehose'
@@ -174,10 +209,12 @@ const Firehose = ({ feedType, multiColumn }) => {
         threadPreview={signedIn}
       />
 
-      <Helmet>
-        <title>{intl.formatMessage(messages.title)}</title>
-        <meta name='robots' content='noindex' />
-      </Helmet>
+      {!hidden && (
+        <Helmet>
+          <title>{intl.formatMessage(messages.title)}</title>
+          <meta name='robots' content='noindex' />
+        </Helmet>
+      )}
     </Column>
   );
 };

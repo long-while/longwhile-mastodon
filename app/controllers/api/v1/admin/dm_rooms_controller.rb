@@ -19,18 +19,25 @@ class Api::V1::Admin::DmRoomsController < Api::BaseController
     @rooms = paginated_rooms
     Admin::DirectMessageViewLog.log_list_view!(current_account)
 
-    render json: @rooms, each_serializer: REST::Admin::DmRoomSerializer
+    reveal = first_page?
+    Admin::DirectMessageViewLog.log_room_views!(current_account, @rooms) if reveal
+
+    render json: @rooms, each_serializer: REST::Admin::DmRoomSerializer, reveal_last_status: reveal
   end
 
   def show
     log_room_view
-    render json: @room, serializer: REST::Admin::DmRoomSerializer
+    render json: @room, serializer: REST::Admin::DmRoomSerializer, reveal_last_status: true
   end
 
   private
 
   def require_dm_admin!
     authorize [:admin, :direct_message], :index?
+  end
+
+  def first_page?
+    params.slice(:max_id, :since_id, :min_id).values.all?(&:blank?)
   end
 
   def log_room_view
@@ -41,7 +48,8 @@ class Api::V1::Admin::DmRoomsController < Api::BaseController
 
   def paginated_rooms
     DmRoom.where.not(last_status_id: nil)
-      .includes(members: [:account_stat, { user: :role }], last_status: [{ account: [:account_stat, { user: :role }] }])
+      .where.not(id: DmRoomMember.where(account_id: current_account.id).select(:dm_room_id))
+      .includes(members: [:account_stat, { user: :role }], last_status: [:media_attachments, { account: [:account_stat, { user: :role }] }])
       .to_a_paginated_by_last_status_id(limit_param(LIMIT), params_slice(:max_id, :since_id, :min_id))
   end
 

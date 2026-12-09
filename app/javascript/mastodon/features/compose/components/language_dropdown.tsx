@@ -94,7 +94,10 @@ const LanguageDropdownMenu: React.FC<{
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
-      if (!listNodeRef.current) {
+      // eslint-disable-next-line @typescript-eslint/no-deprecated
+      const composing = e.nativeEvent.isComposing || e.which === 229;
+
+      if (!listNodeRef.current || composing) {
         return;
       }
 

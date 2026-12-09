@@ -17,6 +17,9 @@ import ReplyIcon from '@/material-icons/400-24px/reply.svg?react';
 import ReplyAllIcon from '@/material-icons/400-24px/reply_all.svg?react';
 import StarIcon from '@/material-icons/400-24px/star-fill.svg?react';
 import StarBorderIcon from '@/material-icons/400-24px/star.svg?react';
+import ChevronLeftIcon from '@/styles/bird-theme-svg/chevron-left.svg?react';
+import ChevronRightIcon from '@/styles/bird-theme-svg/chevron-right.svg?react';
+import MessageCircleXIcon from '@/styles/bird-theme-svg/message-circle-x.svg?react';
 import PencilFillIcon from '@/styles/bird-theme-svg/pencil-fill.svg?react';
 import PencilIcon from '@/styles/bird-theme-svg/pencil.svg?react';
 import RepeatActiveIcon from '@/svg-icons/repeat_active.svg?react';
@@ -24,22 +27,27 @@ import RepeatDisabledIcon from '@/svg-icons/repeat_disabled.svg?react';
 import RepeatPrivateIcon from '@/svg-icons/repeat_private.svg?react';
 import RepeatPrivateActiveIcon from '@/svg-icons/repeat_private_active.svg?react';
 import { identityContextPropShape, withIdentity } from 'mastodon/identity_context';
-import { PERMISSION_MANAGE_USERS, PERMISSION_MANAGE_FEDERATION } from 'mastodon/permissions';
+import { PERMISSION_MANAGE_USERS, PERMISSION_MANAGE_FEDERATION, canAnnounceStatuses } from 'mastodon/permissions';
 import { WithRouterPropTypes } from 'mastodon/utils/react_router';
 
-import { openModal } from 'mastodon/actions/modal';
+import { toggleStatusAnnouncement } from 'mastodon/actions/announcements';
+import { requestPendingMentionDismissal } from 'mastodon/actions/pending_mentions';
 import { Dropdown } from 'mastodon/components/dropdown_menu';
+import { ShareStatusButton } from 'mastodon/components/share_status_button';
+import { MENU_ICONS } from 'mastodon/components/menu_icons';
 import { BookmarkContext } from 'mastodon/features/bookmarked_statuses/bookmark_context';
+import { AnnouncementNavContext } from 'mastodon/features/getting_started/announcement_nav_context';
+import { PendingMentionsContext } from 'mastodon/features/pending-mentions/pending_mentions_context';
 import { me } from '../initial_state';
 
 import { IconButton } from './icon_button';
 
 const messages = defineMessages({
+  previous: { id: 'lightbox.previous', defaultMessage: 'Previous' },
+  next: { id: 'lightbox.next', defaultMessage: 'Next' },
   delete: { id: 'status.delete', defaultMessage: 'Delete' },
   redraft: { id: 'status.redraft', defaultMessage: 'Delete & re-draft' },
   edit: { id: 'status.edit', defaultMessage: 'Edit' },
-  direct: { id: 'status.direct', defaultMessage: 'Privately mention @{name}' },
-  mention: { id: 'status.mention', defaultMessage: 'Mention @{name}' },
   mute: { id: 'account.mute', defaultMessage: 'Mute @{name}' },
   block: { id: 'account.block', defaultMessage: 'Block @{name}' },
   reply: { id: 'status.reply', defaultMessage: 'Reply' },
@@ -58,19 +66,19 @@ const messages = defineMessages({
   unmuteConversation: { id: 'status.unmute_conversation', defaultMessage: 'Unmute conversation' },
   pin: { id: 'status.pin', defaultMessage: 'Pin on profile' },
   unpin: { id: 'status.unpin', defaultMessage: 'Unpin from profile' },
-  bookmarkFolders: { id: 'status.bookmark_folders', defaultMessage: 'Add to bookmark folder' },
+  dismissPendingMention: { id: 'status.dismiss_pending_mention', defaultMessage: 'Stop waiting' },
+  announce: { id: 'status.announce', defaultMessage: 'Pin to announcements' },
+  unannounce: { id: 'status.unannounce', defaultMessage: 'Remove from announcements' },
   addBookmarkNote: { id: 'bookmark_note.add', defaultMessage: 'Add note' },
   editBookmarkNote: { id: 'bookmark_note.edit', defaultMessage: 'Edit note' },
   removeFromBookmarkFolder: { id: 'bookmark_folders.remove_from_folder', defaultMessage: 'Remove from this folder' },
   admin_account: { id: 'status.admin_account', defaultMessage: 'Open moderation interface for @{name}' },
   admin_status: { id: 'status.admin_status', defaultMessage: 'Open this post in the moderation interface' },
   admin_domain: { id: 'status.admin_domain', defaultMessage: 'Open moderation interface for {domain}' },
-  copy: { id: 'status.copy', defaultMessage: 'Copy link to post' },
   blockDomain: { id: 'account.block_domain', defaultMessage: 'Block domain {domain}' },
   unblockDomain: { id: 'account.unblock_domain', defaultMessage: 'Unblock domain {domain}' },
   unmute: { id: 'account.unmute', defaultMessage: 'Unmute @{name}' },
   unblock: { id: 'account.unblock', defaultMessage: 'Unblock @{name}' },
-  filter: { id: 'status.filter', defaultMessage: 'Filter this post' },
   openOriginalPage: { id: 'account.open_original_page', defaultMessage: 'Open original page' },
 });
 
@@ -171,27 +179,20 @@ class StatusActionBar extends ImmutablePureComponent {
     this.props.onPin(this.props.status);
   };
 
+  handlePendingDismissClick = () => {
+    this.props.dispatch(requestPendingMentionDismissal({ status: this.props.status }));
+  };
+
+  handleAnnounceClick = () => {
+    this.props.dispatch(toggleStatusAnnouncement(this.props.status));
+  };
+
   handleBookmarkNoteClick = () => {
     this.context?.onEditNote(this.props.status.get('id'));
   };
 
   handleRemoveFromBookmarkFolderClick = () => {
     this.context?.onRemoveFromFolder(this.props.status.get('id'));
-  };
-
-  handleBookmarkFoldersClick = () => {
-    this.props.dispatch(openModal({
-      modalType: 'BOOKMARK_FOLDER_ADDER',
-      modalProps: { statusId: this.props.status.get('id') },
-    }));
-  };
-
-  handleMentionClick = () => {
-    this.props.onMention(this.props.status.get('account'));
-  };
-
-  handleDirectClick = () => {
-    this.props.onDirect(this.props.status.get('account'));
   };
 
   handleMuteClick = () => {
@@ -238,15 +239,6 @@ class StatusActionBar extends ImmutablePureComponent {
     this.props.onMuteConversation(this.props.status);
   };
 
-  handleFilterClick = () => {
-    this.props.onAddFilter(this.props.status);
-  };
-
-  handleCopy = () => {
-    const url = this.props.status.get('url');
-    navigator.clipboard.writeText(url);
-  };
-
   render () {
     const { status, relationship, intl, withDismiss, scrollKey } = this.props;
     const { signedIn, permissions } = this.props.identity;
@@ -261,62 +253,55 @@ class StatusActionBar extends ImmutablePureComponent {
     let menu = [];
 
     if (publicStatus && isRemote) {
-      menu.push({ text: intl.formatMessage(messages.openOriginalPage), href: status.get('url') });
+      menu.push({ text: intl.formatMessage(messages.openOriginalPage), href: status.get('url'), icon: MENU_ICONS.openOriginal });
     }
-
-    menu.push({ text: intl.formatMessage(messages.copy), action: this.handleCopy });
 
     if (signedIn) {
       menu.push(null);
-      menu.push({ text: intl.formatMessage(messages.bookmarkFolders), action: this.handleBookmarkFoldersClick });
 
       if (this.context) {
         const hasNote = !!this.context.details[status.get('id')]?.note;
-        menu.push({ text: intl.formatMessage(hasNote ? messages.editBookmarkNote : messages.addBookmarkNote), action: this.handleBookmarkNoteClick });
+        menu.push({ text: intl.formatMessage(hasNote ? messages.editBookmarkNote : messages.addBookmarkNote), action: this.handleBookmarkNoteClick, icon: MENU_ICONS.bookmarkNote });
 
         if (this.context.folderId) {
-          menu.push({ text: intl.formatMessage(messages.removeFromBookmarkFolder), action: this.handleRemoveFromBookmarkFolderClick });
+          menu.push({ text: intl.formatMessage(messages.removeFromBookmarkFolder), action: this.handleRemoveFromBookmarkFolderClick, icon: MENU_ICONS.removeFromFolder });
         }
       }
 
       if (writtenByMe && pinnableStatus) {
-        menu.push({ text: intl.formatMessage(status.get('pinned') ? messages.unpin : messages.pin), action: this.handlePinClick });
+        menu.push({ text: intl.formatMessage(status.get('pinned') ? messages.unpin : messages.pin), action: this.handlePinClick, icon: status.get('pinned') ? MENU_ICONS.unpin : MENU_ICONS.pin });
+
+        if (canAnnounceStatuses(permissions)) {
+          menu.push({ text: intl.formatMessage(status.get('announced') ? messages.unannounce : messages.announce), action: this.handleAnnounceClick, icon: status.get('announced') ? MENU_ICONS.unannounce : MENU_ICONS.announce });
+        }
+
         menu.push(null);
       }
 
       if (writtenByMe || withDismiss) {
-        menu.push({ text: intl.formatMessage(mutingConversation ? messages.unmuteConversation : messages.muteConversation), action: this.handleConversationMuteClick });
+        menu.push({ text: intl.formatMessage(mutingConversation ? messages.unmuteConversation : messages.muteConversation), action: this.handleConversationMuteClick, icon: MENU_ICONS.mute });
         menu.push(null);
       }
 
       if (writtenByMe) {
-        menu.push({ text: intl.formatMessage(messages.edit), action: this.handleEditClick });
-        menu.push({ text: intl.formatMessage(messages.delete), action: this.handleDeleteClick, dangerous: true });
-        menu.push({ text: intl.formatMessage(messages.redraft), action: this.handleRedraftClick, dangerous: true });
+        menu.push({ text: intl.formatMessage(messages.edit), action: this.handleEditClick, icon: MENU_ICONS.edit });
+        menu.push({ text: intl.formatMessage(messages.delete), action: this.handleDeleteClick, dangerous: true, icon: MENU_ICONS.delete });
+        menu.push({ text: intl.formatMessage(messages.redraft), action: this.handleRedraftClick, dangerous: true, icon: MENU_ICONS.redraft });
       } else {
-        menu.push({ text: intl.formatMessage(messages.mention, { name: account.get('username') }), action: this.handleMentionClick });
-        menu.push({ text: intl.formatMessage(messages.direct, { name: account.get('username') }), action: this.handleDirectClick });
-        menu.push(null);
-
         if (relationship && relationship.get('muting')) {
-          menu.push({ text: intl.formatMessage(messages.unmute, { name: account.get('username') }), action: this.handleMuteClick });
+          menu.push({ text: intl.formatMessage(messages.unmute, { name: account.get('username') }), action: this.handleMuteClick, icon: MENU_ICONS.mute });
         } else {
-          menu.push({ text: intl.formatMessage(messages.mute, { name: account.get('username') }), action: this.handleMuteClick, dangerous: true });
+          menu.push({ text: intl.formatMessage(messages.mute, { name: account.get('username') }), action: this.handleMuteClick, icon: MENU_ICONS.mute });
         }
 
         if (relationship && relationship.get('blocking')) {
-          menu.push({ text: intl.formatMessage(messages.unblock, { name: account.get('username') }), action: this.handleBlockClick });
+          menu.push({ text: intl.formatMessage(messages.unblock, { name: account.get('username') }), action: this.handleBlockClick, icon: MENU_ICONS.block });
         } else {
-          menu.push({ text: intl.formatMessage(messages.block, { name: account.get('username') }), action: this.handleBlockClick, dangerous: true });
+          menu.push({ text: intl.formatMessage(messages.block, { name: account.get('username') }), action: this.handleBlockClick, icon: MENU_ICONS.block });
         }
 
-        if (!this.props.onFilter) {
-          menu.push(null);
-          menu.push({ text: intl.formatMessage(messages.filter), action: this.handleFilterClick, dangerous: true });
-          menu.push(null);
-        }
-
-        menu.push({ text: intl.formatMessage(messages.report, { name: account.get('username') }), action: this.handleReport, dangerous: true });
+        menu.push(null);
+        menu.push({ text: intl.formatMessage(messages.report, { name: account.get('username') }), action: this.handleReport, dangerous: true, icon: MENU_ICONS.report });
 
         if (account.get('acct') !== account.get('username')) {
           const domain = account.get('acct').split('@')[1];
@@ -324,21 +309,21 @@ class StatusActionBar extends ImmutablePureComponent {
           menu.push(null);
 
           if (relationship && relationship.get('domain_blocking')) {
-            menu.push({ text: intl.formatMessage(messages.unblockDomain, { domain }), action: this.handleUnblockDomain });
+            menu.push({ text: intl.formatMessage(messages.unblockDomain, { domain }), action: this.handleUnblockDomain, icon: MENU_ICONS.block });
           } else {
-            menu.push({ text: intl.formatMessage(messages.blockDomain, { domain }), action: this.handleBlockDomain, dangerous: true });
+            menu.push({ text: intl.formatMessage(messages.blockDomain, { domain }), action: this.handleBlockDomain, icon: MENU_ICONS.block });
           }
         }
 
         if ((permissions & PERMISSION_MANAGE_USERS) === PERMISSION_MANAGE_USERS || (isRemote && (permissions & PERMISSION_MANAGE_FEDERATION) === PERMISSION_MANAGE_FEDERATION)) {
           menu.push(null);
           if ((permissions & PERMISSION_MANAGE_USERS) === PERMISSION_MANAGE_USERS) {
-            menu.push({ text: intl.formatMessage(messages.admin_account, { name: account.get('username') }), href: `/admin/accounts/${status.getIn(['account', 'id'])}` });
-            menu.push({ text: intl.formatMessage(messages.admin_status), href: `/admin/accounts/${status.getIn(['account', 'id'])}/statuses/${status.get('id')}` });
+            menu.push({ text: intl.formatMessage(messages.admin_account, { name: account.get('username') }), href: `/admin/accounts/${status.getIn(['account', 'id'])}`, icon: MENU_ICONS.moderation });
+            menu.push({ text: intl.formatMessage(messages.admin_status), href: `/admin/accounts/${status.getIn(['account', 'id'])}/statuses/${status.get('id')}`, icon: MENU_ICONS.moderation });
           }
           if (isRemote && (permissions & PERMISSION_MANAGE_FEDERATION) === PERMISSION_MANAGE_FEDERATION) {
             const domain = account.get('acct').split('@')[1];
-            menu.push({ text: intl.formatMessage(messages.admin_domain, { domain: domain }), href: `/admin/instances/${domain}` });
+            menu.push({ text: intl.formatMessage(messages.admin_domain, { domain: domain }), href: `/admin/instances/${domain}`, icon: MENU_ICONS.moderation });
           }
         }
       }
@@ -404,21 +389,46 @@ class StatusActionBar extends ImmutablePureComponent {
         <div className='status__action-bar__button-wrapper'>
           <IconButton className='status__action-bar__button star-icon' animate active={status.get('favourited')} title={favouriteTitle} icon='star' iconComponent={status.get('favourited') ? StarIcon : StarBorderIcon} onClick={this.handleFavouriteClick} counter={countOrNone(status.get('favourites_count'))} />
         </div>
-        <div className='status__action-bar__button-wrapper'>
-          <IconButton className='status__action-bar__button bookmark-icon' disabled={!signedIn} active={status.get('bookmarked')} title={bookmarkTitle} icon='bookmark' iconComponent={status.get('bookmarked') ? BookmarkIcon : BookmarkBorderIcon} onClick={this.handleBookmarkClick} />
-        </div>
-        {bookmarkNoteButton}
-        <div className='status__action-bar__button-wrapper'>
-          <Dropdown
-            scrollKey={scrollKey}
-            status={status}
-            items={menu}
-            icon='ellipsis-h'
-            iconComponent={MoreHorizIcon}
-            direction='right'
-            title={intl.formatMessage(messages.more)}
-          />
-        </div>
+        <AnnouncementNavContext.Consumer>
+          {(announcementNav) => announcementNav ? (
+            <>
+              <div className='status__action-bar__button-wrapper'>
+                <IconButton className='status__action-bar__button announcement-nav-icon' disabled={announcementNav.disabled} title={intl.formatMessage(messages.previous)} icon='chevron-left' iconComponent={ChevronLeftIcon} onClick={announcementNav.onPrev} />
+              </div>
+              <div className='status__action-bar__button-wrapper'>
+                <IconButton className='status__action-bar__button announcement-nav-icon' disabled={announcementNav.disabled} title={intl.formatMessage(messages.next)} icon='chevron-right' iconComponent={ChevronRightIcon} onClick={announcementNav.onNext} />
+              </div>
+            </>
+          ) : (
+            <>
+              <div className='status__action-bar__button-wrapper'>
+                <IconButton className='status__action-bar__button bookmark-icon' disabled={!signedIn} active={status.get('bookmarked')} title={bookmarkTitle} icon='bookmark' iconComponent={status.get('bookmarked') ? BookmarkIcon : BookmarkBorderIcon} onClick={this.handleBookmarkClick} />
+              </div>
+              {bookmarkNoteButton}
+              <PendingMentionsContext.Consumer>
+                {(inPendingMentions) => signedIn && inPendingMentions && (
+                  <div className='status__action-bar__button-wrapper'>
+                    <IconButton className='status__action-bar__button pending-dismiss-icon' title={intl.formatMessage(messages.dismissPendingMention)} icon='message-circle-x' iconComponent={MessageCircleXIcon} onClick={this.handlePendingDismissClick} />
+                  </div>
+                )}
+              </PendingMentionsContext.Consumer>
+              <div className='status__action-bar__button-wrapper status__action-bar__share'>
+                <ShareStatusButton status={status} scrollKey={scrollKey} />
+              </div>
+              <div className='status__action-bar__button-wrapper status__action-bar__more'>
+                <Dropdown
+                  scrollKey={scrollKey}
+                  status={status}
+                  items={menu}
+                  icon='ellipsis-h'
+                  iconComponent={MoreHorizIcon}
+                  direction='right'
+                  title={intl.formatMessage(messages.more)}
+                />
+              </div>
+            </>
+          )}
+        </AnnouncementNavContext.Consumer>
       </div>
     );
   }

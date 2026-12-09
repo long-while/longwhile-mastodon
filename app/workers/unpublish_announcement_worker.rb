@@ -5,6 +5,8 @@ class UnpublishAnnouncementWorker
   include Redisable
 
   def perform(announcement_id)
+    AnnouncementNotificationService.remove_for('Announcement', announcement_id)
+
     payload = { event: :'announcement.delete', payload: announcement_id.to_s }.to_json
 
     FeedManager.instance.with_active_accounts do |account|

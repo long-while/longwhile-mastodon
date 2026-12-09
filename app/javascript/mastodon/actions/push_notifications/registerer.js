@@ -1,19 +1,15 @@
 import api from '../../api';
 import { me } from '../../initial_state';
 import { pushNotificationsSetting } from '../../settings';
-import { decode as decodeBase64 } from '../../utils/base64';
+import {
+  buildSubscriptionParams,
+  subscribeBrowser,
+  supportsPushNotifications as browserSupportsPush,
+  unsubscribeBrowser,
+  usesServerKey,
+} from '../../utils/web_push';
 
-import { setBrowserSupport, setSubscription, clearSubscription } from './setter';
-
-// Taken from https://www.npmjs.com/package/web-push
-const urlBase64ToUint8Array = (base64String) => {
-  const padding = '='.repeat((4 - base64String.length % 4) % 4);
-  const base64 = (base64String + padding)
-    .replace(/-/g, '+')
-    .replace(/_/g, '/');
-
-  return decodeBase64(base64);
-};
+import { setBrowserSupport, setSubscription, clearSubscription, setPushError } from './setter';
 
 const getApplicationServerKey = () => document.querySelector('[name="applicationServerKey"]').getAttribute('content');
 
@@ -23,30 +19,26 @@ const getPushSubscription = (registration) =>
   registration.pushManager.getSubscription()
     .then(subscription => ({ registration, subscription }));
 
-const subscribe = (registration) =>
-  registration.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: urlBase64ToUint8Array(getApplicationServerKey()),
-  });
+const subscribe = (registration) => subscribeBrowser(registration, getApplicationServerKey());
 
-const unsubscribe = ({ registration, subscription }) =>
-  subscription ? subscription.unsubscribe().then(() => registration) : registration;
+const unsubscribe = ({ registration }) => unsubscribeBrowser(registration);
 
 const sendSubscriptionToBackend = (subscription) => {
-  const params = { subscription: { ...subscription.toJSON(), standard: true } };
-
-  if (me) {
-    const data = pushNotificationsSetting.get(me);
-    if (data) {
-      params.data = data;
-    }
-  }
+  const params = buildSubscriptionParams(subscription, me ? pushNotificationsSetting.get(me) : null);
 
   return api().post('/api/web/push_subscriptions', params).then(response => response.data);
 };
 
-// Last one checks for payload support: https://web-push-book.gauntface.com/chapter-06/01-non-standards-browsers/#no-payload
-const supportsPushNotifications = ('serviceWorker' in navigator && 'PushManager' in window && 'getKey' in PushSubscription.prototype);
+export const classifyPushError = (error) => {
+  if (typeof Notification !== 'undefined' && Notification.permission === 'denied') return 'denied';
+  if (error?.name === 'NotAllowedError') return 'denied';
+  if (error?.name === 'NotSupportedError') return 'unsupported';
+  if (error?.isAxiosError || error?.response || error?.name === 'InvalidCharacterError') return 'server';
+
+  return 'failed';
+};
+
+const supportsPushNotifications = browserSupportsPush();
 
 export function register () {
   return (dispatch, getState) => {
@@ -55,6 +47,7 @@ export function register () {
     if (supportsPushNotifications) {
       if (!getApplicationServerKey()) {
         console.error('The VAPID public key is not set. You will not be able to receive Web Push Notifications.');
+        dispatch(setPushError('server'));
         return;
       }
 
@@ -63,13 +56,11 @@ export function register () {
         .then(({ registration, subscription }) => {
           if (subscription !== null) {
             // We have a subscription, check if it is still valid
-            const currentServerKey = (new Uint8Array(subscription.options.applicationServerKey)).toString();
-            const subscriptionServerKey = urlBase64ToUint8Array(getApplicationServerKey()).toString();
             const serverEndpoint = getState().getIn(['push_notifications', 'subscription', 'endpoint']);
 
             // If the VAPID public key did not change and the endpoint corresponds
             // to the endpoint saved in the backend, the subscription is valid
-            if (subscriptionServerKey === currentServerKey && subscription.endpoint === serverEndpoint) {
+            if (usesServerKey(subscription, getApplicationServerKey()) && subscription.endpoint === serverEndpoint) {
               return subscription;
             } else {
               // Something went wrong, try to subscribe again
@@ -90,6 +81,8 @@ export function register () {
             if (me) {
               pushNotificationsSetting.set(me, { alerts: subscription.alerts });
             }
+          } else {
+            dispatch(setPushError(null));
           }
         })
         .catch(error => {
@@ -101,6 +94,7 @@ export function register () {
 
           // Clear alerts and hide UI settings
           dispatch(clearSubscription());
+          dispatch(setPushError(classifyPushError(error)));
           if (me) {
             pushNotificationsSetting.remove(me);
           }
@@ -112,6 +106,7 @@ export function register () {
         .catch(console.warn);
     } else {
       console.warn('Your browser does not support Web Push Notifications.');
+      dispatch(setPushError('unsupported'));
     }
   };
 }

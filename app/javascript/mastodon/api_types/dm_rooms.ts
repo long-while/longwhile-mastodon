@@ -20,6 +20,13 @@ export interface ApiDmRoomJSON {
   creator_id?: string | null;
 
   nicknames?: Record<string, string>;
+
+  category_id?: string | null;
+}
+
+export interface ApiDmRoomCategoryJSON {
+  id: string;
+  name: string;
 }
 
 export interface ApiDmReadStateJSON {

@@ -1,4 +1,5 @@
 @use 'sass:color';
+@use '../mastodon-bird-ui/palette' as lw;
 
 @use '../mastodon/functions' with ($darken-multiplier: 1,
   $lighten-multiplier: -1);
@@ -6,26 +7,33 @@
 $black: #000000; // Black
 $white: #ffffff; // White
 
-$longwhile-600: #0d86d6;
-$longwhile-500: #1d9bf0;
-$longwhile-400: #1d9bf0; // focus visible
-$longwhile-300: #1d9bf0;
+$longwhile-600: lw.$lw-l-link !default;
+$longwhile-500: lw.$lw-l-brand !default;
+$longwhile-400: lw.$lw-l-brand !default; // focus visible
+$longwhile-300: lw.$lw-l-brand !default;
 
-$grey-600: hsl(215, 10%, 63%); // Trout
-$grey-100: hsl(209, 41%, 90%); // Topaz
+$grey-600: hsl(215, 10%, 63%) !default; // Trout
+$grey-100: hsl(209, 41%, 90%) !default; // Topaz
 
-$classic-base-color: #212126;
+$classic-base-color: lw.$lw-l-text !default;
 
-$classic-secondary-color: #ffffff;
+$classic-secondary-color: lw.$lw-l-bg !default;
 
 $classic-highlight-color: $longwhile-500;
 
-@use '../mastodon/variables' with ($success-green: #1d9bf0,
+$classic-success-color: $longwhile-500 !default;
+$classic-lighter-color: lw.$lw-l-button-border !default;
+$classic-dark-text-color: lw.$lw-l-dim !default;
+$classic-action-button-color: lw.$lw-l-dim !default;
+
+@use '../mastodon/variables' with ($success-green: $classic-success-color,
+  $red-500: lw.$lw-l-danger,
+  $red-600: lw.$lw-l-danger-hover,
   $base-overlay-background: $white,
 
   $ui-base-color: $classic-secondary-color,
 
-  $ui-base-lighter-color: hsl(206, 41%, 85%),
+  $ui-base-lighter-color: $classic-lighter-color,
 
   $ui-secondary-color: $classic-base-color,
 
@@ -43,15 +51,16 @@ $classic-highlight-color: $longwhile-500;
   $ui-button-tertiary-border-color: $longwhile-500,
 
   $account-switcher-add-text-color: $longwhile-500,
+  $settings-accent-color: $longwhile-500,
 
-  $primary-text-color: $black,
+  $primary-text-color: lw.$lw-l-fg,
   $darker-text-color: $classic-base-color,
   $lighter-text-color: $classic-base-color,
   $highlight-text-color: $classic-highlight-color,
-  $dark-text-color: hsl(240deg, 16%, 32%),
-  $light-text-color: hsl(240deg, 16%, 32%),
+  $dark-text-color: $classic-dark-text-color,
+  $light-text-color: $classic-dark-text-color,
   $inverted-text-color: $black,
 
-  $action-button-color: hsl(240deg, 16%, 45%),
+  $action-button-color: $classic-action-button-color,
   $emojis-requiring-inversion: 'chains'
 );

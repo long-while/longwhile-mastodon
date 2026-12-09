@@ -4,6 +4,7 @@ import {
   applyTextColor,
   clearFormatting,
   getActiveMarks,
+  starMarkBlocked,
   toggleMark,
 } from '../text_formatting';
 import { changedRange } from '../textarea_selection';
@@ -101,6 +102,53 @@ describe('toggleMark', () => {
     expect(mark('«[u]a[/u] b [u]c[/u]»', 'underline')).toBe(
       '[u]«[u]a[/u] b [u]c[/u]»[/u]',
     );
+  });
+});
+
+describe('toggleMark over a selection that already holds stars', () => {
+  it('peels inner emphasis before wrapping', () => {
+    expect(mark('«가 **나** 다»', 'bold')).toBe('**«가 나 다»**');
+    expect(mark('«가 *나* 다»', 'bold')).toBe('**«가 나 다»**');
+    expect(mark('«가 **나** 다»', 'italic')).toBe('*«가 나 다»*');
+    expect(mark('«**가** 나 **다**»', 'bold')).toBe('**«가 나 다»**');
+  });
+
+  it('peels inside an existing star wrapper too', () => {
+    expect(mark('*«가 **나** 다»*', 'bold')).toBe('***«가 나 다»***');
+  });
+
+  it('peels per line', () => {
+    expect(mark('«a **b** c\nd»', 'bold')).toBe('**«a b c**\n**d»**');
+  });
+
+  it('leaves the text alone when a lone asterisk would remain', () => {
+    expect(mark('«2*3»', 'bold')).toBe('«2*3»');
+    expect(mark('«a *b»', 'italic')).toBe('«a *b»');
+  });
+
+  it('keeps inner stars untouched for non-star marks', () => {
+    expect(mark('«가 **나** 다»', 'underline')).toBe('[u]«가 **나** 다»[/u]');
+  });
+});
+
+describe('starMarkBlocked', () => {
+  const blocked = (marked: string, which: 'bold' | 'italic') => {
+    const { text, start, end } = parse(marked);
+    return starMarkBlocked(text, start, end, which);
+  };
+
+  it('blocks a stray asterisk the server could not read', () => {
+    expect(blocked('«2*3»', 'bold')).toBe(true);
+    expect(blocked('«a\n2*3»', 'italic')).toBe(true);
+  });
+
+  it('allows peelable emphasis and plain text', () => {
+    expect(blocked('«가 **나** 다»', 'bold')).toBe(false);
+    expect(blocked('«abc»', 'italic')).toBe(false);
+  });
+
+  it('never blocks turning a mark off', () => {
+    expect(blocked('**«a»**', 'bold')).toBe(false);
   });
 });
 

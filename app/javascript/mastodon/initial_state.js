@@ -25,7 +25,6 @@
  * @property {boolean=} expand_spoilers
  * @property {boolean} limited_federation_mode
  * @property {string} locale
- * @property {string | null} mascot
  * @property {string=} me
  * @property {string=} moved_to_account_id
  * @property {string=} owner
@@ -45,6 +44,7 @@
  * @property {boolean} use_blurhash
  * @property {boolean=} use_pending_items
  * @property {string} version
+ * @property {string|null=} client_build
  * @property {string} sso_redirect
  * @property {string} status_page_url
  * @property {boolean} terms_of_service_enabled
@@ -76,14 +76,6 @@ const element = document.getElementById('initial-state');
 /** @type {InitialState | undefined} */
 const initialState = element?.textContent && JSON.parse(element.textContent);
 
-/** @type {string} */
-const initialPath = document.querySelector("head meta[name=initialPath]")?.getAttribute("content") ?? '';
-/** @type {boolean} */
-export const hasMultiColumnPath = initialPath === '/'
-  || initialPath === '/getting-started'
-  || initialPath === '/home'
-  || initialPath.startsWith('/deck');
-
 /**
  * @template {keyof InitialStateMeta} K
  * @param {K} prop
@@ -107,7 +99,6 @@ export const domain = getMeta('domain');
 export const expandSpoilers = getMeta('expand_spoilers');
 export const forceSingleColumn = !getMeta('advanced_layout');
 export const limitedFederationMode = getMeta('limited_federation_mode');
-export const mascot = getMeta('mascot');
 export const maxCharacters = getMeta('max_characters') ?? 1000;
 export const me = getMeta('me');
 export const movedToAccountId = getMeta('moved_to_account_id');
@@ -127,6 +118,7 @@ export const trendsAsLanding = getMeta('trends_as_landing_page');
 export const useBlurhash = getMeta('use_blurhash');
 export const usePendingItems = getMeta('use_pending_items');
 export const version = getMeta('version');
+export const clientBuild = getMeta('client_build') ?? null;
 export const criticalUpdatesPending = initialState?.critical_updates_pending;
 export const statusPageUrl = getMeta('status_page_url');
 export const sso_redirect = getMeta('sso_redirect');

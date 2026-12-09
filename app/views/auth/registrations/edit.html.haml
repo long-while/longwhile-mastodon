@@ -50,27 +50,3 @@
     = link_to t('users.go_to_sso_account_settings'), sso_account_settings
   - else
     %p.hint= t('users.seamless_external_login')
-
-%hr.spacer/
-
-%h3= t('auth.security')
-
-= render partial: 'sessions', object: @sessions
-
-.muted-hint
-  %ul
-    %li= link_to t('settings.two_factor_authentication'), settings_two_factor_authentication_methods_path
-    %li= link_to t('login_activities.title'), settings_login_activities_path
-    %li= link_to t('settings.development'), settings_applications_path
-
-- unless current_account.suspended? || self_destruct?
-  %hr.spacer/
-
-  %h3= t('auth.my_data')
-
-  .muted-hint
-    %ul
-      %li= link_to t('settings.statuses_cleanup'), statuses_cleanup_path
-      %li= link_to t('settings.export'), settings_export_path
-
-  %p.muted-hint= t('auth.delete_account_html', path: settings_delete_path)

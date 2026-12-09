@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
 class MultiAccounts::EntriesController < ApplicationController
+  include MultiAccountSameOriginConcern
+
   before_action :authenticate_user!
+  before_action :require_same_origin_navigation!
   before_action :require_multi_account_client!
 
   def show
@@ -9,12 +12,17 @@ class MultiAccounts::EntriesController < ApplicationController
     nonce = SecureRandom.uuid
     config = Rails.configuration.x.multi_account
 
+    mode = MultiAccounts::StateStore::MODES.include?(params[:mode]) ? params[:mode] : MultiAccounts::StateStore::DEFAULT_MODE
+
     MultiAccounts::StateStore.store!(
       state: state,
       nonce: nonce,
       user_id: current_user.id,
-      redirect_uri: config[:redirect_uri]
+      redirect_uri: config[:redirect_uri],
+      mode: mode
     )
+
+    session[MultiAccounts::StateStore::SESSION_BINDING_KEY] = state
 
     force_login = ActiveModel::Type::Boolean.new.cast(params.fetch(:force_login, true))
 
@@ -33,6 +41,7 @@ class MultiAccounts::EntriesController < ApplicationController
       authorize_url: authorization_url,
       state: state,
       nonce: nonce,
+      mode: mode,
     }
   end
 

@@ -17,7 +17,7 @@ class OEmbedSerializer < ActiveModel::Serializer
       color: #1C1A25;
       display: flex;
       flex-direction: column;
-      font-family: 'kopubworld-dotum', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Oxygen, Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', Roboto, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Oxygen, Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', Roboto, sans-serif;
       font-size: 14px;
       justify-content: center;
       letter-spacing: 0.25px;

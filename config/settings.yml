@@ -3,6 +3,7 @@
 
 defaults: &defaults
   site_title: Mastodon
+  site_short_title: ''
   status_length_limit: 1000
   text_color_palette:
     - { name: '회색 텍스트', hex: '7d7a75' }

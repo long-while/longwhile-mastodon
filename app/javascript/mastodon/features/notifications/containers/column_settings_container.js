@@ -24,6 +24,7 @@ const mapStateToProps = state => ({
   alertsEnabled: state.getIn(['settings', 'notifications', 'alerts']).includes(true),
   browserSupport: state.getIn(['notifications', 'browserSupport']),
   browserPermission: state.getIn(['notifications', 'browserPermission']),
+  pushSupported: 'serviceWorker' in navigator && 'PushManager' in window,
 });
 
 const mapDispatchToProps = (dispatch) => ({
@@ -70,6 +71,10 @@ const mapDispatchToProps = (dispatch) => ({
   },
 
   onRequestNotificationPermission () {
+    dispatch(requestBrowserPermission());
+  },
+
+  onRetryPush () {
     dispatch(requestBrowserPermission());
   },
 

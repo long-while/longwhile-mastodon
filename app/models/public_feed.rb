@@ -2,6 +2,7 @@
 
 class PublicFeed
   ANNOUNCEMENT_USERNAME = 'longwhile'
+  ANNOUNCEMENT_VISIBILITIES = %w(unlisted private).freeze
 
   # @param [Account] account
   # @param [Hash] options
@@ -171,7 +172,8 @@ class PublicFeed
     condition = "#{table}.account_id IN (#{visible_author_ids_sql})"
     return condition if announcement_account_id.nil?
 
-    announcement = "#{table}.account_id = #{announcement_account_id.to_i} AND #{table}.visibility = #{Status.visibilities.fetch('unlisted')}"
+    visibilities = ANNOUNCEMENT_VISIBILITIES.map { |name| Status.visibilities.fetch(name) }.join(', ')
+    announcement = "#{table}.account_id = #{announcement_account_id.to_i} AND #{table}.visibility IN (#{visibilities})"
 
     "(#{condition} OR (#{announcement}))"
   end

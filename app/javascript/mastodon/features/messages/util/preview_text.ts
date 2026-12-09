@@ -18,6 +18,9 @@ export interface PreviewLabels {
   empty: string;
 }
 
+const BLOCK_SELECTOR =
+  'p, div, li, blockquote, pre, h1, h2, h3, h4, h5, h6, span[style*="display: block"], span[style*="display:block"]';
+
 const stripLeadingMentionNodes = (html: string) => {
   const document = new DOMParser().parseFromString(html, 'text/html');
   const root     = document.body.firstElementChild ?? document.body;
@@ -44,6 +47,11 @@ const stripLeadingMentionNodes = (html: string) => {
 
   document.body.querySelectorAll('br').forEach((br) => {
     br.replaceWith(document.createTextNode(' '));
+  });
+
+  document.body.querySelectorAll(BLOCK_SELECTOR).forEach((block) => {
+    block.before(' ');
+    block.after(' ');
   });
 
   return Array.from(document.body.childNodes)

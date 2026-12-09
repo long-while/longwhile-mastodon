@@ -61,4 +61,7 @@ namespace :settings do
 
   resources :sessions, only: [:destroy]
   resources :login_activities, only: [:index]
+
+  get :account, to: 'menus#account', as: :account_menu
+  get :admin, to: 'menus#admin', as: :admin_menu
 end

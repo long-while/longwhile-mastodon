@@ -44,7 +44,7 @@
       content: '';
       width: 24px;
       height: 20px;
-      mask-image: url('../images/quote.svg');
+      mask-image: url('./bird-theme-svg/quote.svg');
       background-color: var(--rich-text-decorations-color);
       position: absolute;
       inset-inline-start: 0;
@@ -77,7 +77,7 @@
 
   b,
   strong {
-    font-weight: 700;
+    font-weight: 675;
   }
 
   em,

@@ -2,8 +2,6 @@ import { useCallback, useEffect } from 'react';
 
 import { useIntl, defineMessages } from 'react-intl';
 
-import classNames from 'classnames';
-
 import { useIdentity } from '@/mastodon/identity_context';
 import { fetchRelationships, followAccount } from 'mastodon/actions/accounts';
 import { openModal } from 'mastodon/actions/modal';
@@ -49,6 +47,11 @@ export const FollowButton: React.FC<{
   }, [dispatch, accountId, signedIn]);
 
   const handleClick = useCallback(() => {
+    if (accountId && accountId === me) {
+      dispatch(openModal({ modalType: 'PROFILE_EDIT', modalProps: {} }));
+      return;
+    }
+
     if (!signedIn) {
       dispatch(
         openModal({
@@ -64,9 +67,7 @@ export const FollowButton: React.FC<{
 
     if (!relationship || !accountId) return;
 
-    if (accountId === me) {
-      return;
-    } else if (account && (relationship.following || relationship.requested)) {
+    if (account && (relationship.following || relationship.requested)) {
       dispatch(
         openModal({ modalType: 'CONFIRM_UNFOLLOW', modalProps: { account } }),
       );
@@ -104,16 +105,9 @@ export const FollowButton: React.FC<{
 
   if (accountId === me) {
     return (
-      <a
-        href='/settings/profile'
-        target='_blank'
-        rel='noopener'
-        className={classNames('button button-secondary', {
-          'button--compact': compact,
-        })}
-      >
+      <Button onClick={handleClick} secondary compact={compact}>
         {label}
-      </a>
+      </Button>
     );
   }
 

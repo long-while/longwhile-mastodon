@@ -90,6 +90,14 @@ export default class Mastodon extends PureComponent {
       return false;
     }
 
+    const prevLocation = prevRouterProps?.location;
+    if (
+      prevLocation?.pathname === location.pathname &&
+      (location.state?.mastodonDrawerKey ?? null) !== (prevLocation?.state?.mastodonDrawerKey ?? null)
+    ) {
+      return false;
+    }
+
     return !(location.state?.mastodonModalKey && location.state?.mastodonModalKey !== prevRouterProps?.location?.state?.mastodonModalKey);
   }
 

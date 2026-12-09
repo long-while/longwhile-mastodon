@@ -16,6 +16,7 @@ class DeleteAccountService < BaseService
     conversation_mutes
     conversations
     custom_filters
+    dm_room_categories
     domain_blocks
     featured_tags
     follow_requests
@@ -45,6 +46,7 @@ class DeleteAccountService < BaseService
     conversation_mutes
     conversations
     custom_filters
+    dm_room_categories
     domain_blocks
     featured_tags
     follow_requests

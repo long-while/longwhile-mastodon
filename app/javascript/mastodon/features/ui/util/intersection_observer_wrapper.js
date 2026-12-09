@@ -10,6 +10,8 @@ class IntersectionObserverWrapper {
   callbacks = {};
   observerBacklog = [];
   observer = null;
+  nodes = new Map();
+  paused = false;
 
   connect (options) {
     const onIntersection = (entries) => {
@@ -33,20 +35,38 @@ class IntersectionObserverWrapper {
       this.observerBacklog.push([ id, node, callback ]);
     } else {
       this.callbacks[id] = callback;
-      this.observer.observe(node);
+      this.nodes.set(id, node);
+      if (!this.paused) this.observer.observe(node);
     }
   }
 
   unobserve (id, node) {
     if (this.observer) {
       delete this.callbacks[id];
+      this.nodes.delete(id);
       this.observer.unobserve(node);
     }
+  }
+
+  pause () {
+    if (!this.observer || this.paused) return;
+
+    this.paused = true;
+    this.observer.disconnect();
+  }
+
+  resume () {
+    if (!this.observer || !this.paused) return;
+
+    this.paused = false;
+    this.nodes.forEach(node => this.observer.observe(node));
   }
 
   disconnect () {
     if (this.observer) {
       this.callbacks = {};
+      this.nodes.clear();
+      this.paused = false;
       this.observer.disconnect();
       this.observer = null;
     }

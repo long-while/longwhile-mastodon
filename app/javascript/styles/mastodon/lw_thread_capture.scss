@@ -1,0 +1,108 @@
+@use 'variables' as *;
+
+body .lw-modal .thread-capture-modal__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+body .lw-modal .thread-capture-modal__legend {
+  margin: 0 0 4px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 675;
+  line-height: 20px;
+  color: var(--color-dim, #{$darker-text-color});
+}
+
+body .lw-modal .thread-capture-modal__choice,
+body .lw-modal .thread-capture-modal__pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  font-size: 15px;
+  line-height: 20px;
+  cursor: pointer;
+
+  input {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--color-brand-longwhile, $highlight-text-color);
+  }
+}
+
+body .lw-modal .thread-capture-modal__picks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 200px;
+  overflow-y: auto;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border, var(--background-border-color));
+  border-radius: 12px;
+}
+
+body .lw-modal .thread-capture-modal__pick-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+body .lw-modal .thread-capture-modal__warning,
+body .lw-modal .thread-capture-modal__error {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-brand-longwhile-danger, $error-value-color);
+}
+
+body .lw-modal .thread-capture-modal__preview {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--color-border, var(--background-border-color));
+  border-radius: 12px;
+}
+
+body .lw-modal .thread-capture-modal__frame {
+  display: block;
+  border: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+body .lw-modal .thread-capture-modal__result {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+body .lw-modal .thread-capture-modal__result-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--color-border, var(--background-border-color));
+  border-radius: 12px;
+
+  -webkit-touch-callout: default;
+  user-select: auto;
+}
+
+body .lw-modal .thread-capture-modal__result-link {
+  font-size: 15px;
+  font-weight: 675;
+  color: var(--color-brand-longwhile-links, $highlight-text-color);
+}
+
+body .lw-modal .thread-capture-modal__group,
+body .lw-modal .thread-capture-modal__picks,
+body .lw-modal .thread-capture-modal__preview {
+  flex-shrink: 0;
+}

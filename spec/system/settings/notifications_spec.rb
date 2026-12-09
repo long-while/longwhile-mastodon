@@ -15,18 +15,14 @@ RSpec.describe 'Settings notifications page' do
       .and have_title(I18n.t('settings.notifications'))
   end
 
-  it 'Saves the notification policy even though the form has no user fields' do
+  it 'Saves an account switch even though the form has no user fields' do
     visit settings_notifications_path
 
-    select I18n.t('simple_form.labels.notification_policy.policies.drop'), from: not_following_field
+    uncheck I18n.t('notifications.policy_labels.for_not_following')
 
     expect { click_on submit_button }
-      .to change { NotificationPolicy.find_by(account: user.account)&.for_not_following }.to('drop')
+      .to change { NotificationPolicy.find_by(account: user.account)&.for_not_following }.to('filter')
     expect(page)
       .to have_title(I18n.t('settings.notifications'))
-  end
-
-  def not_following_field
-    I18n.t('simple_form.labels.notification_policy.for_not_following')
   end
 end

@@ -117,7 +117,6 @@ export const HashtagMenuController: React.FC = () => {
           hashtag,
         }),
         href: '/filters',
-        dangerous: true,
       },
     ],
     [intl, hashtag, account],

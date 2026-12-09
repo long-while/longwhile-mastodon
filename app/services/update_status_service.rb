@@ -145,6 +145,7 @@ class UpdateStatusService < BaseService
   def broadcast_updates!
     DistributionWorker.perform_async(@status.id, { 'update' => true })
     ActivityPub::StatusUpdateDistributionWorker.perform_async(@status.id)
+    Announcement.find_by(status_id: @status.id)&.refresh_from_status!
   end
 
   def queue_poll_notifications!

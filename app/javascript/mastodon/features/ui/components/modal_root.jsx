@@ -16,6 +16,7 @@ import {
   BookmarkFolderManager,
   BookmarkNoteModal,
   BookmarkMoveModal,
+  InstallGuideModal,
   CompareHistoryModal,
   FilterModal,
   InteractionModal,
@@ -26,7 +27,12 @@ import {
   ScheduleModal,
   DmRecipientModal,
   DmMemberModal,
+  DmCategoryPickerModal,
+  DmCategoryManagerModal,
+  DmCategoryMoveModal,
   ReplyRecipientsModal,
+  ThreadCaptureModal,
+  ProfileEditModal,
 } from 'mastodon/features/ui/util/async-components';
 
 import BundleContainer from '../containers/bundle_container';
@@ -45,6 +51,7 @@ import {
   ConfirmLogOutModal,
   ConfirmFollowToListModal,
   ConfirmMissingAltTextModal,
+  ConfirmDismissPendingMentionModal,
 } from './confirmation_modals';
 import { ImageModal } from './image_modal';
 import MediaModal from './media_modal';
@@ -65,6 +72,7 @@ export const MODAL_COMPONENTS = {
   'CONFIRM_UNFOLLOW': () => Promise.resolve({ default: ConfirmUnfollowModal }),
   'CONFIRM_CLEAR_NOTIFICATIONS': () => Promise.resolve({ default: ConfirmClearNotificationsModal }),
   'CONFIRM_LOG_OUT': () => Promise.resolve({ default: ConfirmLogOutModal }),
+  'CONFIRM_DISMISS_PENDING_MENTION': () => Promise.resolve({ default: ConfirmDismissPendingMentionModal }),
   'CONFIRM_FOLLOW_TO_LIST': () => Promise.resolve({ default: ConfirmFollowToListModal }),
   'CONFIRM_MISSING_ALT_TEXT': () => Promise.resolve({ default: ConfirmMissingAltTextModal }),
   'MUTE': MuteModal,
@@ -85,11 +93,17 @@ export const MODAL_COMPONENTS = {
   'SCHEDULE': ScheduleModal,
   'DM_RECIPIENT': DmRecipientModal,
   'DM_MEMBERS': DmMemberModal,
+  'DM_CATEGORY_PICKER': DmCategoryPickerModal,
+  'DM_CATEGORY_MANAGER': DmCategoryManagerModal,
+  'DM_CATEGORY_MOVE': DmCategoryMoveModal,
   'REPLY_RECIPIENTS': ReplyRecipientsModal,
   'BOOKMARK_FOLDER_ADDER': BookmarkFolderAdder,
   'BOOKMARK_FOLDER_MANAGER': BookmarkFolderManager,
   'BOOKMARK_NOTE': BookmarkNoteModal,
   'BOOKMARK_MOVE': BookmarkMoveModal,
+  'INSTALL_GUIDE': InstallGuideModal,
+  'THREAD_CAPTURE': ThreadCaptureModal,
+  'PROFILE_EDIT': ProfileEditModal,
 };
 
 const SCROLL_UNLOCKED_MODALS = ['SCHEDULE'];

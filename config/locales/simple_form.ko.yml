@@ -42,17 +42,17 @@ ko:
         irreversible: 필터링 된 게시물은 나중에 필터가 사라지더라도 돌아오지 않게 됩니다
         password: 최소 8글자
         phrase: 게시물 내용이나 열람주의 내용 안에서 대소문자 구분 없이 매칭 됩니다
-        private_account_html: 끄면 누구나 나를 팔로우할 수 있습니다.
+        private_account_html: "<strong>잠깐!</strong> 한참 에디션은 폐쇄형 서버이므로 운영진이 지시하지 않았다면 이 항목을 수정하지 마세요. 트위터의 프로텍트 설정과 동일한 설정입니다."
         scopes: 애플리케이션에 허용할 API들입니다. 최상위 스코프를 선택하면 개별적인 것은 선택하지 않아도 됩니다.
-        setting_advanced_layout: 마스토돈을 멀티컬럼으로 보여주어 타임라인, 알림, 그리고 내가 원하는 컬럼을 한 번에 볼 수 있도록 합니다. 작은 화면에선 추천하지 않습니다.
+        setting_advanced_layout: 여러 칼럼을 나란히 보여주는 화면입니다.
         setting_aggregate_reblogs: 최근에 재게시 됐던 게시물은 새로 재게시 되어도 보여주지 않기 (새로 받은 재게시에만 적용됩니다)
         setting_boost_modal: 활성화하면 부스트하기 전에 부스트의 공개설정을 바꿀 수 있는 확인창이 먼저 뜨게 됩니다.
         setting_default_quote_policy_private: 마스토돈에서 작성된 팔로워 전용 게시물은 다른 사용자가 인용할 수 없습니다.
         setting_default_quote_policy_unlisted: 사람들에게 인용된 경우, 인용한 게시물도 유행 타임라인에서 감추게 됩니다.
         setting_default_sensitive: 민감한 미디어는 기본적으로 가려져 있으며 클릭해서 볼 수 있습니다
-        setting_display_media_default: 민감함으로 설정된 미디어를 보여주기 전에 경고하기
-        setting_display_media_hide_all: 모든 미디어를 보여주기 전 경고
-        setting_display_media_show_all: 민감함으로 표시된 미디어를 포함하여 모든 미디어를 경고 없이 보여줍니다
+        setting_display_media_default: 민감함으로 설정된 미디어를 보여주기 전에만 경고하기
+        setting_display_media_hide_all: 모든 미디어를 보여주기 전에 경고하기
+        setting_display_media_show_all: 모든 미디어를 경고 없이 보여주기
         setting_emoji_style: 에모지 표현 방식. "자동"은 시스템 기본 에모지를 적용하고 오래된 브라우저의 경우 트웨모지를 사용합니다.
         setting_quick_boosting_html: 활성화하면 %{boost_icon}부스트 아이콘을 클릭했을 때 부스트/인용 드롭다운 메뉴가 뜨지 않고 바로 부스트하게 됩니다. 인용은 %{options_icon} (옵션) 메뉴 안으로 이동합니다.
         username: 문자, 숫자, 밑줄을 사용할 수 있습니다
@@ -92,6 +92,7 @@ ko:
         site_extended_description: 방문자와 사용자에게 유용할 수 있는 추가정보들. 마크다운 문법을 사용할 수 있습니다.
         site_short_description: 이 서버를 특별하게 구분할 수 있는 짧은 설명. 누가 운영하고, 누구를 위한 것인가요?
         site_terms: 자신만의 개인정보처리방침을 사용하거나 비워두는 것으로 기본값을 사용할 수 있습니다. 마크다운 문법을 사용할 수 있습니다.
+        site_short_title: 최대 12자, 웹앱을 홈 화면에 추가했을 때의 아이콘 이름
         site_title: 사람들이 이 서버를 도메인 네임 대신에 부를 이름.
         status_page_url: 이 서버가 중단된 동안 사람들이 서버의 상태를 볼 수 있는 페이지 URL
         theme: 로그인 하지 않은 사용자나 새로운 사용자가 보게 될 테마.
@@ -218,7 +219,7 @@ ko:
         password: 암호
         phrase: 키워드 또는 문장
         private_account: 팔로우를 직접 승인하기
-        setting_advanced_layout: 고급 웹 인터페이스 활성화
+        setting_advanced_layout: PC 덱 화면
         setting_aggregate_reblogs: 타임라인의 재게시를 그룹화
         setting_auto_play_gif: 애니메이션 GIF를 자동 재생
         setting_color_scheme: 색상 구성
@@ -288,6 +289,7 @@ ko:
         site_extended_description: 확장된 설명
         site_short_description: 서버 설명
         site_terms: 개인정보처리방침
+        site_short_title: 앱 이름
         site_title: 서버 이름
         status_length_limit: 글자 수 제한
         status_page_url: 상태 페이지 URL
@@ -296,8 +298,8 @@ ko:
         thumbnail_description: 썸네일 대체 텍스트
         trendable_by_default: 사전 리뷰 없이 트렌드에 오르는 것을 허용
         trends: 유행 활성화
-        wordmark_dark: 다크 테마 워드마크
-        wordmark_light: 라이트 테마 워드마크
+        wordmark_dark: 다크 테마 로고
+        wordmark_light: 라이트 테마 로고
         wrapstodon: 랩스토돈 활성화
       form_email_subscriptions_confirmation:
         agreement_email_volume: 이 기능을 활성화하면 발송되는 이메일의 양이 크게 증가할 수 있으며 이에 대한 책임은 전적으로 본인에게 있음을 이해했습니다.

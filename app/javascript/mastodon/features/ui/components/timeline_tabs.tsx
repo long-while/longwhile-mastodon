@@ -1,11 +1,21 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 
 import { defineMessages, useIntl } from 'react-intl';
 
-import classNames from 'classnames';
-import { Link, useLocation } from 'react-router-dom';
+import { useHistory, useLocation } from 'react-router-dom';
 
+import HomeIcon from '@/images/tabler/home.svg?react';
+import WorldIcon from '@/images/tabler/world.svg?react';
+import {
+  expandHomeTimeline,
+  expandPublicTimeline,
+  loadPending,
+} from 'mastodon/actions/timelines';
+import { SwipeTabs } from 'mastodon/components/swipe_tabs';
 import { useHideOnScroll } from 'mastodon/hooks/useHideOnScroll';
+import { usePullRefresh } from 'mastodon/hooks/usePullRefresh';
+import { useAppDispatch, useAppSelector } from 'mastodon/store';
+import { peekSourceFor } from 'mastodon/utils/tab_panes';
 
 const messages = defineMessages({
   label: { id: 'timeline_tabs.label', defaultMessage: 'Timelines' },
@@ -14,9 +24,23 @@ const messages = defineMessages({
 });
 
 const TABS = [
-  { to: '/home', paths: ['/home', '/timelines/home'], message: messages.home },
-  { to: '/public', paths: ['/public'], message: messages.public },
+  {
+    key: 'home',
+    to: '/home',
+    paths: ['/home', '/timelines/home'],
+    message: messages.home,
+    icon: HomeIcon,
+  },
+  {
+    key: 'public',
+    to: '/public',
+    paths: ['/public'],
+    message: messages.public,
+    icon: WorldIcon,
+  },
 ] as const;
+
+export const timelinePaneId = (key: string): string => `timeline:${key}`;
 
 export const TIMELINE_TAB_PATHS: string[] = TABS.flatMap(({ paths }) => paths);
 
@@ -26,42 +50,70 @@ interface Props {
 
 export const TimelineTabs: React.FC<Props> = ({ onActiveClick }) => {
   const intl = useIntl();
+  const history = useHistory();
   const { pathname } = useLocation();
   const ref = useRef<HTMLSpanElement>(null);
 
   useHideOnScroll(ref, true);
 
-  const handleActiveClick = useCallback(
-    (e: React.MouseEvent) => {
-      e.preventDefault();
-      onActiveClick?.();
+  const dispatch = useAppDispatch();
+  const onlyMedia = useAppSelector(
+    (state) =>
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call
+      state.settings.getIn(['firehose', 'onlyMedia'], false) as boolean,
+  );
+  const onPublic = pathname === '/public';
+  usePullRefresh(async () => {
+    if (onPublic) {
+      await dispatch(expandPublicTimeline({ onlyMedia }));
+      dispatch(loadPending(onlyMedia ? 'public:media' : 'public'));
+      return;
+    }
+    await dispatch(expandHomeTimeline());
+    dispatch(loadPending('home'));
+  });
+
+  const tabs = useMemo(
+    () =>
+      TABS.map(({ key, message, icon }) => ({
+        key,
+        icon,
+        label: intl.formatMessage(message),
+      })),
+    [intl],
+  );
+  const active = Math.max(
+    0,
+    TABS.findIndex(({ paths }) => (paths as readonly string[]).includes(pathname)),
+  );
+
+  const peekFor = useCallback((index: number) => {
+    const tab = TABS[index];
+
+    return tab ? peekSourceFor(timelinePaneId(tab.key)) : null;
+  }, []);
+
+  const handleSelect = useCallback(
+    (index: number) => {
+      const tab = TABS[index];
+      if (tab) history.replace(tab.to);
     },
-    [onActiveClick],
+    [history],
   );
 
   return (
-    <span
-      ref={ref}
-      role='navigation'
-      className='column-header__tabs'
-      aria-label={intl.formatMessage(messages.label)}
-    >
-      {TABS.map(({ to, paths, message }) => {
-        const active = (paths as readonly string[]).includes(pathname);
-
-        return (
-          <Link
-            key={to}
-            to={to}
-            replace
-            className={classNames('column-header__tab', { active })}
-            aria-current={active ? 'page' : undefined}
-            onClick={active ? handleActiveClick : undefined}
-          >
-            <span>{intl.formatMessage(message)}</span>
-          </Link>
-        );
-      })}
+    <span ref={ref} className='column-header__tabs'>
+      <SwipeTabs
+        as='span'
+        tabs={tabs}
+        active={active}
+        onSelect={handleSelect}
+        onActiveClick={onActiveClick}
+        label={intl.formatMessage(messages.label)}
+        swipeable
+        rememberKey='timeline'
+        peekFor={peekFor}
+      />
     </span>
   );
 };

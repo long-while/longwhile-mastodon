@@ -1,10 +1,11 @@
-import { length } from 'stringz';
+import { graphemeLength } from '../util/grapheme_length';
 
 export const CharacterCounter: React.FC<{
   text: string;
   max: number;
-}> = ({ text, max }) => {
-  const diff = max - length(text);
+  measure?: (text: string) => number;
+}> = ({ text, max, measure = graphemeLength }) => {
+  const diff = max - measure(text);
 
   if (diff < 0) {
     return (

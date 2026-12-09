@@ -4,8 +4,7 @@ import { defineMessages, useIntl } from 'react-intl';
 
 import classNames from 'classnames';
 
-import ChevronDownIcon from '@/styles/bird-theme-svg/chevron-down.svg?react';
-import UserCircleIcon from '@/styles/bird-theme-svg/user-circle.svg?react';
+import ExpandMoreIcon from '@/material-icons/400-24px/expand_more.svg?react';
 import { importFetchedAccounts } from 'mastodon/actions/importer';
 import { apiGetBookmarkAuthors } from 'mastodon/api/bookmark_folders';
 import { Avatar } from 'mastodon/components/avatar';
@@ -38,7 +37,6 @@ const AuthorLabel: React.FC<{ accountId?: string; avatarSize?: number }> = ({
   if (!account) {
     return (
       <span className='bookmark-author-filter__label'>
-        <Icon id='bookmark-author' icon={UserCircleIcon} />
         <span className='bookmark-author-filter__name'>
           {intl.formatMessage(messages.allAuthors)}
         </span>
@@ -150,7 +148,11 @@ export const AuthorFilter: React.FC<{
         title={intl.formatMessage(messages.label)}
       >
         <AuthorLabel accountId={accountId} />
-        <Icon id='bookmark-author-caret' icon={ChevronDownIcon} />
+        <Icon
+          id='bookmark-author-chevron'
+          icon={ExpandMoreIcon}
+          className='bookmark-filter-bar__chevron'
+        />
       </button>
     </Dropdown>
   );

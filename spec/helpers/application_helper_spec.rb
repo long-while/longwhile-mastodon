@@ -102,6 +102,23 @@ RSpec.describe ApplicationHelper do
     end
   end
 
+  describe '#tabler_icon' do
+    it 'returns the outline svg, hidden from screen readers next to its label' do
+      expect(helper.tabler_icon('lock', class: :test))
+        .to match('<svg.*/svg>')
+        .and match('class="icon tabler-icon tabler-lock test"')
+        .and match('aria-hidden="true"')
+        .and match('stroke="currentColor"')
+    end
+
+    it 'has a file for every icon the settings menu uses' do
+      names = Rails.root.join('config', 'navigation.rb').read.scan(/tabler_icon\('([a-z0-9-]+)'\)/).flatten.uniq
+
+      expect(names).to_not be_empty
+      names.each { |name| expect(Rails.root.join('app', 'javascript', 'images', 'tabler', "#{name}.svg")).to exist }
+    end
+  end
+
   describe 'open_registrations?' do
     it 'returns true when open for registrations' do
       allow(Setting).to receive(:[]).with('registrations_mode').and_return('open')

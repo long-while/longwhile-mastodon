@@ -125,6 +125,48 @@ RSpec.describe Rack::Attack, type: :request do
     end
   end
 
+  describe 'throttle excessive status search requests by account' do
+    let(:throttle) { 'throttle_status_search/account' }
+    let(:limit) { 120 }
+    let(:period) { 5.minutes }
+    let(:user) { Fabricate(:user) }
+    let(:token) { Fabricate(:accessible_access_token, resource_owner_id: user.id, scopes: 'read:statuses') }
+    let(:discriminator) { user.id }
+    let(:request) { -> { get path, headers: { 'REMOTE_ADDR' => remote_ip, 'Authorization' => "Bearer #{token.token}" }, params: { q: '검색어' } } }
+
+    context 'with exact path' do
+      let(:path) { '/api/v1/statuses/search' }
+
+      it_behaves_like 'throttled endpoint'
+    end
+
+    context 'with doubled slashes' do
+      let(:path) { '/api//v1/statuses//search' }
+
+      it_behaves_like 'throttled endpoint'
+    end
+  end
+
+  describe 'throttle excessive short status search requests by account' do
+    let(:throttle) { 'throttle_status_search_short/account' }
+    let(:limit) { 15 }
+    let(:period) { 1.minute }
+    let(:user) { Fabricate(:user) }
+    let(:token) { Fabricate(:accessible_access_token, resource_owner_id: user.id, scopes: 'read:statuses') }
+    let(:discriminator) { user.id }
+    let(:path) { '/api/v1/statuses/search' }
+    let(:request) { -> { get path, headers: { 'REMOTE_ADDR' => remote_ip, 'Authorization' => "Bearer #{token.token}" }, params: { q: ' 안녕 ' } } }
+
+    it_behaves_like 'throttled endpoint'
+
+    it 'does not count queries long enough for the index' do
+      key = "#{(Time.now.to_i / period.seconds).to_i}:#{throttle}:#{discriminator}"
+
+      expect { get path, headers: { 'Authorization' => "Bearer #{token.token}" }, params: { q: '안녕하' } }
+        .to_not(change { described_class.cache.read(key) })
+    end
+  end
+
   describe 'throttle excessive sign-up requests by IP address' do
     context 'when accessed through the website' do
       let(:throttle) { 'throttle_sign_up_attempts/ip' }
@@ -261,5 +303,43 @@ RSpec.describe Rack::Attack, type: :request do
     end
 
     it_behaves_like 'throttled endpoint'
+  end
+
+  describe 'throttle excessive multi-account session requests by IP address' do
+    let(:throttle) { 'throttle_multi_account_session/ip' }
+    let(:limit)  { 25 }
+    let(:period) { 5.minutes }
+    let(:request) { -> { post path, headers: { 'REMOTE_ADDR' => remote_ip } } }
+
+    context 'with the session restore' do
+      let(:path) { '/multi_accounts/session/restore' }
+
+      it_behaves_like 'throttled endpoint'
+    end
+
+    context 'with the consume' do
+      let(:path) { '/api/v1/multi_accounts/consume' }
+
+      it_behaves_like 'throttled endpoint'
+    end
+  end
+
+  describe 'throttle excessive multi-account flow requests by IP address' do
+    let(:throttle) { 'throttle_multi_account_flow/ip' }
+    let(:limit)  { 50 }
+    let(:period) { 5.minutes }
+    let(:request) { -> { get path, headers: { 'REMOTE_ADDR' => remote_ip } } }
+
+    context 'with the entry' do
+      let(:path) { '/multi_accounts/entry' }
+
+      it_behaves_like 'throttled endpoint'
+    end
+
+    context 'with the callback' do
+      let(:path) { '/multi_accounts/callback' }
+
+      it_behaves_like 'throttled endpoint'
+    end
   end
 end

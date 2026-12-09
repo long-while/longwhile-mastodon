@@ -14,12 +14,14 @@ import HomeActiveIcon from '@/styles/bird-theme-svg/home-fill.svg?react';
 import HomeIcon from '@/styles/bird-theme-svg/home.svg?react';
 import PendingMentionsActiveIcon from '@/styles/bird-theme-svg/messages-fill.svg?react';
 import PendingMentionsIcon from '@/styles/bird-theme-svg/messages.svg?react';
+import SearchIcon from '@/styles/bird-theme-svg/search-outline.svg?react';
 import { Icon } from 'mastodon/components/icon';
 import { IconWithBadge } from 'mastodon/components/icon_with_badge';
 import { useDimOnScroll } from 'mastodon/hooks/useHideOnScroll';
 import { useIdentity } from 'mastodon/identity_context';
 import { selectUnreadNotificationGroupsCount } from 'mastodon/selectors/notifications';
 import { useAppSelector } from 'mastodon/store';
+import { isAdminMessagesPath } from 'mastodon/utils/bottom_bar_routes';
 
 import { TIMELINE_TAB_PATHS } from './timeline_tabs';
 
@@ -31,6 +33,7 @@ const messages = defineMessages({
     defaultMessage: 'Notifications',
   },
   messages: { id: 'navigation_bar.messages', defaultMessage: 'Messages' },
+  search: { id: 'navigation_bar.search', defaultMessage: 'Search' },
   pendingMentions: {
     id: 'navigation_bar.pending-mentions',
     defaultMessage: 'Awaiting reply',
@@ -44,6 +47,7 @@ const NavItem = ({
   label,
   exact = true,
   activePaths,
+  isExcluded,
 }: {
   to: string;
   icon: React.ReactNode;
@@ -51,15 +55,18 @@ const NavItem = ({
   label: string;
   exact?: boolean;
   activePaths?: string[];
+  isExcluded?: (pathname: string) => boolean;
 }) => {
   const location = useLocation();
-  const isActive = Boolean(
-    matchPath(location.pathname, {
-      path: activePaths ?? to,
-      exact,
-      strict: false,
-    }),
-  );
+  const isActive =
+    !isExcluded?.(location.pathname) &&
+    Boolean(
+      matchPath(location.pathname, {
+        path: activePaths ?? to,
+        exact,
+        strict: false,
+      }),
+    );
   const matchesActive = useCallback(() => isActive, [isActive]);
 
   return (
@@ -157,6 +164,13 @@ export const NavigationBar: React.FC = () => {
           />
 
           <NavItem
+            to='/search'
+            exact={false}
+            icon={<Icon id='' icon={SearchIcon} />}
+            label={intl.formatMessage(messages.search)}
+          />
+
+          <NavItem
             to='/pending-mentions'
             icon={<Icon id='' icon={PendingMentionsIcon} />}
             activeIcon={<Icon id='' icon={PendingMentionsActiveIcon} />}
@@ -168,6 +182,7 @@ export const NavigationBar: React.FC = () => {
           <NavItem
             to='/messages'
             exact={false}
+            isExcluded={isAdminMessagesPath}
             icon={<Icon id='' icon={MessagesIcon} />}
             activeIcon={<Icon id='' icon={MessagesActiveIcon} />}
             label={intl.formatMessage(messages.messages)}

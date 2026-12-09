@@ -243,10 +243,25 @@ RSpec.describe NotifyService do
 
       before { allow(Web::PushNotificationWorker).to receive(:push_bulk) }
 
-      it 'pushes to the app and not to the browser' do
+      it 'pushes to the app and to the browser' do
         subject
 
-        expect(Web::PushNotificationWorker).to have_received(:push_bulk).with([app_subscription])
+        expect(Web::PushNotificationWorker).to have_received(:push_bulk).with(contain_exactly(app_subscription, browser_subscription))
+      end
+
+      context 'when the message is a member change notice' do
+        let(:status) { Fabricate(:status, account: unknown, visibility: :direct, spoiler_text: DmRoom::MEMBER_EVENT_PREFIX, text: 'A 님이 B 님을 초대했습니다.') }
+
+        it 'still creates the notification and streams it' do
+          expect { subject }.to change(Notification, :count).by(1)
+          expect(redis).to have_received(:publish).with("timeline:#{recipient.id}:notifications", anything)
+        end
+
+        it 'does not push it' do
+          subject
+
+          expect(Web::PushNotificationWorker).to_not have_received(:push_bulk)
+        end
       end
 
       it 'skips subscriptions that turned the mention alert off' do

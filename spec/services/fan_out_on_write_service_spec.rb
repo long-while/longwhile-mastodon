@@ -108,6 +108,40 @@ RSpec.describe FanOutOnWriteService do
     end
   end
 
+  context 'when the announcement account posts' do
+    let(:visibility) { 'private' }
+    let(:announcer) do
+      user = Fabricate(:user, current_sign_in_at: last_active_at)
+      user.account.update_column(:username, PublicFeed::ANNOUNCEMENT_USERNAME)
+      user.account.reload
+    end
+    let(:status) { Fabricate(:status, account: announcer, visibility: visibility, text: 'Hello') }
+
+    %w(private unlisted).each do |announcement_visibility|
+      context "with #{announcement_visibility} visibility" do
+        let(:visibility) { announcement_visibility }
+
+        it 'adds the status to the home feed of accounts that do not follow it', :inline_jobs do
+          subject.call(status)
+
+          expect(status.id)
+            .to be_in(home_feed_of(bob))
+            .and be_in(home_feed_of(eve))
+        end
+      end
+    end
+
+    context 'with a direct message' do
+      let(:visibility) { 'direct' }
+
+      it 'does not add it to any home feed', :inline_jobs do
+        subject.call(status)
+
+        expect(status.id).to_not be_in(home_feed_of(bob))
+      end
+    end
+  end
+
   context 'when status is direct' do
     let(:visibility) { 'direct' }
 

@@ -2,10 +2,14 @@ import api, {
   apiRequest,
   apiRequestGet,
   apiRequestPost,
+  apiRequestPut,
   apiRequestDelete,
   getLinks,
 } from 'mastodon/api';
-import type { ApiDmRoomJSON } from 'mastodon/api_types/dm_rooms';
+import type {
+  ApiDmRoomCategoryJSON,
+  ApiDmRoomJSON,
+} from 'mastodon/api_types/dm_rooms';
 import type { ApiStatusJSON } from 'mastodon/api_types/statuses';
 
 export const apiGetDmRooms = async (url?: string) => {
@@ -86,6 +90,42 @@ export const apiSetDmRoomNickname = (
     `v1/dm_rooms/${roomId}/members/${accountId}/nickname`,
     { data: { nickname } },
   );
+
+export const apiGetDmRoomCategories = () =>
+  apiRequestGet<ApiDmRoomCategoryJSON[]>('v1/dm_room_categories');
+
+export const apiCreateDmRoomCategory = (name: string) =>
+  apiRequestPost<ApiDmRoomCategoryJSON>('v1/dm_room_categories', { name });
+
+export const apiRenameDmRoomCategory = (id: string, name: string) =>
+  apiRequestPut<ApiDmRoomCategoryJSON>(`v1/dm_room_categories/${id}`, {
+    name,
+  });
+
+export const apiDeleteDmRoomCategory = (id: string) =>
+  apiRequestDelete(`v1/dm_room_categories/${id}`);
+
+export const apiSetDmRoomCategory = (
+  roomId: string,
+  categoryId: string | null,
+) =>
+  apiRequestPut<ApiDmRoomJSON>(`v1/dm_rooms/${roomId}/category`, {
+    category_id: categoryId,
+  });
+
+export interface ApiDmRoomBatchCategoryJSON {
+  room_ids: string[];
+  category_id: string | null;
+}
+
+export const apiSetDmRoomsCategory = (
+  roomIds: string[],
+  categoryId: string | null,
+) =>
+  apiRequestPut<ApiDmRoomBatchCategoryJSON>('v1/dm_rooms/category', {
+    ids: roomIds,
+    category_id: categoryId,
+  });
 
 export const apiHideDmMessage = (roomId: string, statusId: string) =>
   apiRequestPost(`v1/dm_rooms/${roomId}/statuses/${statusId}/hide`);

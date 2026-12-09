@@ -21,7 +21,7 @@ RSpec.describe 'Admin::Settings::Branding' do
     fill_in site_contact_username_field,
             with: Account.last.username
 
-    expect { click_on submit_button }
+    expect { save_settings }
       .to change(Setting, :site_short_description).to('new key value')
 
     expect(page)
@@ -35,7 +35,7 @@ RSpec.describe 'Admin::Settings::Branding' do
       expect(page)
         .to have_css('img.image-picker__img[data-upload-preview="form_admin_settings_wordmark_dark"][src*="wordmark_dark"]')
         .and have_css('img.wordmark-preview__logo[data-upload-preview="form_admin_settings_wordmark_light"][src*="wordmark_light"]')
-        .and have_content(I18n.t('admin.settings.uploads.sizes.wordmark'))
+        .and have_text(I18n.t('admin.settings.uploads.sizes.wordmark'))
         .and have_css('.image-picker__badge', text: I18n.t('admin.settings.uploads.default'))
         .and have_link(I18n.t('admin.settings.uploads.wordmark_template'), count: 2)
         .and have_css('details.branding-guide .branding-guide__chevron')
@@ -47,21 +47,25 @@ RSpec.describe 'Admin::Settings::Branding' do
       fill_in_contact_fields
       attach_file 'form_admin_settings_wordmark_dark', Rails.root.join('spec', 'fixtures', 'files', 'wordmark.png'), make_visible: true
 
-      expect { click_on submit_button }
+      expect { save_settings }
         .to change { SiteUpload.exists?(var: 'wordmark_dark') }.from(false).to(true)
       expect(page)
-        .to have_content(success_message)
+        .to have_text(success_message)
     end
 
     it 'rejects an image of another size and says why next to the field' do
       fill_in_contact_fields
       attach_file 'form_admin_settings_wordmark_light', Rails.root.join('spec', 'fixtures', 'files', '600x400.png'), make_visible: true
 
-      expect { click_on submit_button }
+      expect { save_settings }
         .to_not change(SiteUpload, :count)
       expect(page)
         .to have_css('.image-picker__error', text: '600×400')
     end
+  end
+
+  def save_settings
+    within('.content__heading__actions') { click_on submit_button }
   end
 
   def fill_in_contact_fields

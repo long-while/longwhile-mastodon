@@ -1,0 +1,540 @@
+@use 'variables' as *;
+
+$lw-modal-radius: 26px;
+$lw-sheet-row-height: 64px;
+$lw-sheet-gutter: 24px;
+$lw-sheet-logout-width: 88px;
+
+$lw-sheet-danger: var(--color-brand-longwhile-danger, #{$error-color});
+$lw-sheet-danger-solid: color-mix(in srgb, #{$lw-sheet-danger} 92%, #000);
+
+body.app-body .navigation-panel--mobile .navigation-panel__profile {
+  position: relative;
+}
+
+body.app-body .lw-account-strip {
+  position: absolute;
+
+  top: 4px;
+  inset-inline-end: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  z-index: 1;
+}
+
+body.app-body .lw-account-strip__avatar-button,
+body.app-body .lw-account-strip__more {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  color: var(--color-text, $primary-text-color);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-brand-longwhile, #{$ui-highlight-color});
+    outline-offset: 0;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+body.app-body .lw-account-strip__avatar {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: color-mix(
+    in srgb,
+    var(--color-dim, #{$dark-text-color}) 20%,
+    transparent
+  );
+}
+
+body.app-body .lw-account-strip__more {
+  border: 1px solid var(--color-border, #{$ui-base-lighter-color});
+
+  .icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  &:hover {
+    background: color-mix(
+      in srgb,
+      var(--color-dim, #{$dark-text-color}) 14%,
+      transparent
+    );
+  }
+}
+
+body.app-body .lw-account-strip__dot {
+  position: absolute;
+  top: 2px;
+  inset-inline-end: 2px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--color-bg, var(--background-color));
+  border-radius: 50%;
+  background: var(--color-brand-longwhile, #{$ui-highlight-color});
+  pointer-events: none;
+}
+
+body.app-body .lw-account-badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-brand-longwhile, #{$ui-highlight-color});
+
+  color: var(--color-on-brand, #fff);
+  font-size: 13px;
+  font-weight: 675;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+body.app-body .lw-account-badge--compact {
+  position: absolute;
+  top: 0;
+  inset-inline-end: -2px;
+  box-sizing: content-box;
+  min-width: 12px;
+  height: 12px;
+  padding: 0 3px;
+  border: 2px solid var(--color-bg, var(--background-color));
+  font-size: 10px;
+  pointer-events: none;
+}
+
+body.app-body .account-switcher__manage-overlay.lw-account-sheet-overlay {
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+
+  &::before {
+    background: var(--color-noti-hover, rgb(0 0 0 / 40%));
+  }
+}
+
+body.app-body .lw-account-sheet {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, calc(100vw - 32px));
+  max-height: min(80dvh, 640px);
+  overflow: hidden;
+  background: var(--color-bg, var(--background-color));
+  color: var(--color-light-text, #{$primary-text-color});
+  border: 1px solid var(--color-border, var(--dropdown-border-color));
+  border-radius: $lw-modal-radius;
+  box-shadow: var(--modal-shadow);
+
+  &:focus {
+    outline: none;
+  }
+}
+
+body.app-body .lw-account-sheet__top {
+  flex-shrink: 0;
+}
+
+body.app-body .lw-account-sheet__grabber {
+  display: none;
+  width: 36px;
+  height: 4px;
+  margin: 8px auto 0;
+  border-radius: 2px;
+  background: color-mix(
+    in srgb,
+    var(--color-dim, #{$dark-text-color}) 50%,
+    transparent
+  );
+}
+
+body.app-body .lw-account-sheet__header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  min-height: 52px;
+  padding: 8px ($lw-sheet-gutter - 8px) 8px $lw-sheet-gutter;
+}
+
+body.app-body .lw-account-sheet__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  text-align: start;
+  font-size: 17px;
+  font-weight: 675;
+  line-height: 24px;
+  color: var(--primary-text-color, #{$primary-text-color});
+}
+
+body.app-body .lw-account-sheet__edit {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 6px 12px;
+  color: var(--primary-text-color, #{$primary-text-color});
+}
+
+body.app-body .lw-account-sheet__close {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  color: var(--color-dim, #{$darker-text-color});
+  cursor: pointer;
+
+  .icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: var(--color-noti-hover, rgba($ui-highlight-color, 0.06));
+    color: var(--primary-text-color, #{$primary-text-color});
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-brand-longwhile, #{$ui-highlight-color});
+  }
+}
+
+body.app-body .lw-account-sheet__empty {
+  margin: 0;
+  padding: 32px $lw-sheet-gutter;
+  text-align: center;
+  font-size: 15px;
+  color: var(--color-dim, #{$dark-text-color});
+}
+
+body.app-body .lw-account-sheet__list {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+body.app-body .lw-account-sheet__item {
+  position: relative;
+  height: $lw-sheet-row-height;
+  overflow: hidden;
+}
+
+body.app-body .lw-account-sheet__logout {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(100% + var(--lw-swipe-x, 0px));
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  overflow: hidden;
+  padding: 0;
+  background: $lw-sheet-danger-solid;
+  border: 0;
+  border-radius: 0;
+  color: #fff;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 575;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -4px;
+  }
+}
+
+body.app-body .lw-account-sheet__logout-label {
+  flex: 0 0 $lw-sheet-logout-width;
+  width: $lw-sheet-logout-width;
+  text-align: center;
+}
+
+body.app-body .lw-account-sheet__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 $lw-sheet-gutter;
+  box-sizing: border-box;
+
+  background: var(--color-bg, var(--background-color));
+  transform: translateX(var(--lw-swipe-x, 0));
+
+  touch-action: pan-y;
+
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+body.app-body .lw-account-sheet__select {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &[aria-disabled='true'] {
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-brand-longwhile, #{$ui-highlight-color});
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+}
+
+body.app-body .lw-account-sheet__avatar {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: color-mix(
+    in srgb,
+    var(--color-dim, #{$dark-text-color}) 20%,
+    transparent
+  );
+}
+
+body.app-body .lw-account-sheet__info {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+body.app-body .lw-account-sheet__name,
+body.app-body .lw-account-sheet__handle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+body.app-body .lw-account-sheet__name {
+  font-weight: 675;
+  color: var(--primary-text-color, #{$primary-text-color});
+}
+
+body.app-body .lw-account-sheet__handle {
+  font-weight: 450;
+  color: var(--color-dim, #{$dark-text-color});
+}
+
+body.app-body .lw-account-sheet__check {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-brand-longwhile, #{$ui-highlight-color});
+  color: var(--color-on-brand, #fff);
+
+  .icon {
+    width: 14px;
+    height: 14px;
+    stroke-width: 3;
+  }
+}
+
+body.app-body .lw-account-sheet__minus {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-inline-end: 12px;
+  padding: 0;
+  background: $lw-sheet-danger-solid;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  cursor: pointer;
+
+  .icon {
+    width: 16px;
+    height: 16px;
+    stroke-width: 3;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-text, #{$primary-text-color});
+    outline-offset: 2px;
+  }
+}
+
+body.app-body .lw-account-sheet__footer {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px $lw-sheet-gutter 16px;
+}
+
+body.app-body .lw-account-sheet__add,
+body.app-body .lw-account-sheet__logout-all {
+  width: 100%;
+  min-height: 44px;
+  padding-block: 0;
+}
+
+body.app-body .lw-account-sheet__add {
+  font-weight: 675;
+}
+
+body.app-body .lw-account-sheet__logout-all {
+  font-weight: 575;
+}
+
+@media screen and (width <= $mobile-breakpoint) {
+  body.app-body .account-switcher__manage-overlay.lw-account-sheet-overlay {
+    align-items: flex-end;
+  }
+
+  body.app-body .lw-account-sheet {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0);
+    border: 0;
+    border-radius: $lw-modal-radius $lw-modal-radius 0 0;
+    transform: translateY(var(--lw-sheet-drag-y, 0));
+  }
+
+  body.app-body .lw-account-sheet__grabber {
+    display: block;
+  }
+
+  body.app-body .lw-account-sheet__top {
+    touch-action: none;
+  }
+}
+
+@keyframes lw-account-sheet-up {
+  from {
+    transform: translateY(110%);
+  }
+
+  to {
+    transform: translateY(var(--lw-sheet-drag-y, 0));
+  }
+}
+
+@keyframes lw-account-sheet-scrim {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lw-account-sheet-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body.app-body:not(.reduce-motion) .lw-account-sheet-overlay::before {
+    animation: lw-account-sheet-scrim 200ms ease-out;
+  }
+
+  body.app-body:not(.reduce-motion) .lw-account-sheet {
+    animation: lw-account-sheet-pop 160ms ease-out;
+  }
+
+  @media screen and (width <= $mobile-breakpoint) {
+    body.app-body:not(.reduce-motion) .lw-account-sheet {
+      animation: lw-account-sheet-up 280ms cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    body.app-body:not(.reduce-motion)
+      .lw-account-sheet:not(.lw-account-sheet--dragging) {
+      transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
+    }
+  }
+
+  body.app-body:not(.reduce-motion) .lw-account-sheet__row,
+  body.app-body:not(.reduce-motion) .lw-account-sheet__logout {
+    transition:
+      transform 200ms cubic-bezier(0.2, 0, 0, 1),
+      left 200ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  body.app-body:not(.reduce-motion) .lw-account-sheet__row--dragging,
+  body.app-body:not(.reduce-motion)
+    .lw-account-sheet__item--dragging
+    .lw-account-sheet__logout {
+    transition: none;
+  }
+}

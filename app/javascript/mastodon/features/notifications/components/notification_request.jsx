@@ -68,8 +68,8 @@ export const NotificationRequest = ({ id, accountId, notificationsCount, checked
     null,
     { text: intl.formatMessage(messages.accept), action: handleAccept },
     null,
-    { text: intl.formatMessage(messages.mute, { name: account.username }), action: handleMute, dangerous: true },
-    { text: intl.formatMessage(messages.block, { name: account.username }), action: handleBlock, dangerous: true },
+    { text: intl.formatMessage(messages.mute, { name: account.username }), action: handleMute },
+    { text: intl.formatMessage(messages.block, { name: account.username }), action: handleBlock },
     { text: intl.formatMessage(messages.report, { name: account.username }), action: handleReport, dangerous: true },
   ];
 

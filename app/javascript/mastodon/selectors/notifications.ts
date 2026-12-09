@@ -21,11 +21,11 @@ const isAwaitingReply = (
   if (group.type !== 'mention') return false;
   if (group.visibility === 'public' || !group.visibility) return false;
   if (!group.statusId) return false;
+  if (group.queueDismissed) return false;
 
   const status = statuses.get(group.statusId);
   if (!status) return true;
 
-  if (status.get('favourited') === true) return false;
   if (status.get('replied') === true) return false;
 
   return true;

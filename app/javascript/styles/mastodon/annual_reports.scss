@@ -20,7 +20,7 @@
 
     h1 {
       font-size: 25px;
-      font-weight: 600;
+      font-weight: 575;
       line-height: 30px;
       color: var(--lime);
       margin-bottom: 8px;
@@ -28,7 +28,7 @@
 
     p {
       font-size: 16px;
-      font-weight: 600;
+      font-weight: 575;
       line-height: 20px;
       color: var(--indigo-6);
     }
@@ -137,21 +137,21 @@
 
       &__number {
         font-size: 31px;
-        font-weight: 600;
+        font-weight: 575;
         line-height: 37px;
         color: var(--lime);
       }
 
       &__label {
         font-size: 14px;
-        font-weight: 600;
+        font-weight: 575;
         line-height: 17px;
         color: var(--indigo-6);
       }
 
       &__footnote {
         display: block;
-        font-weight: 400;
+        font-weight: 450;
         opacity: 0.5;
       }
 
@@ -186,19 +186,12 @@
       gap: 8px;
       padding: 0;
 
-      img {
-        display: block;
-        width: 100%;
-        height: auto;
-        border-radius: 8px;
-      }
-
       &__label {
         padding: 16px;
         padding-bottom: 8px;
         font-size: 14px;
         line-height: 17px;
-        font-weight: 600;
+        font-weight: 575;
         color: var(--lime);
       }
     }
@@ -216,14 +209,14 @@
       &__label {
         font-size: 14px;
         line-height: 17px;
-        font-weight: 600;
+        font-weight: 575;
         color: var(--indigo-6);
       }
 
       &__icon {
         font-size: 14px;
         line-height: 17px;
-        font-weight: 600;
+        font-weight: 575;
         color: var(--goldenrod-2);
       }
     }
@@ -245,7 +238,7 @@
 
       &__number {
         font-size: 54px;
-        font-weight: 600;
+        font-weight: 575;
         line-height: 73px;
         color: var(--goldenrod-2);
       }
@@ -265,7 +258,7 @@
 
       &__label {
         font-size: 20px;
-        font-weight: 600;
+        font-weight: 575;
         line-height: 24px;
         color: var(--indigo-6);
         z-index: 1;
@@ -274,7 +267,7 @@
 
       &__number {
         font-size: 76px;
-        font-weight: 600;
+        font-weight: 575;
         line-height: 91px;
         color: var(--goldenrod-2);
         z-index: 1;
@@ -296,7 +289,7 @@
 
       &__hashtag {
         font-size: 42px;
-        font-weight: 600;
+        font-weight: 575;
         line-height: 58px;
         color: var(--indigo-6);
         margin-inline-start: -100%;
@@ -305,7 +298,7 @@
 
       &__label {
         font-size: 14px;
-        font-weight: 600;
+        font-weight: 575;
         line-height: 17px;
       }
     }
@@ -336,7 +329,7 @@
   }
 
   .notification-group__main .link-button {
-    font-weight: 500;
+    font-weight: 575;
     color: var(--lime);
   }
 }

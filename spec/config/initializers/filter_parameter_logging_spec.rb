@@ -20,4 +20,12 @@ RSpec.describe 'Parameter log filtering' do # rubocop:disable RSpec/DescribeClas
   it 'leaves keys that merely contain the word alone' do
     expect(filtered[:postcode]).to eq '12345'
   end
+
+  context 'with search queries' do
+    let(:params) { { q: '비밀 DM', search: { q: '중첩' }, query: 'x', sequence: '1', request: 'r' } }
+
+    it 'hides q, including nested ones, and nothing that merely contains the letter' do
+      expect(filtered).to include(q: '[FILTERED]', search: { q: '[FILTERED]' }, query: 'x', sequence: '1', request: 'r')
+    end
+  end
 end

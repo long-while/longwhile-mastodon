@@ -8,6 +8,7 @@ import { isEqual } from 'lodash';
 import { useDebouncedCallback } from 'use-debounce';
 
 import MessagesIcon from '@/styles/bird-theme-svg/messages-fill.svg?react';
+import { addColumn, moveColumn, removeColumn } from 'mastodon/actions/columns';
 import {
   fetchNotificationsGap,
   loadPending,
@@ -24,6 +25,7 @@ import { LoadGap } from 'mastodon/components/load_gap';
 import { NotSignedInIndicator } from 'mastodon/components/not_signed_in_indicator';
 import ScrollableList from 'mastodon/components/scrollable_list';
 import { NotificationGroup } from 'mastodon/features/notifications_v2/components/notification_group';
+import { useSwipeDrawerScreen } from 'mastodon/hooks/useSwipeDrawerScreen';
 import { useIdentity } from 'mastodon/identity_context';
 import type { NotificationGap } from 'mastodon/reducers/notification_groups';
 import {
@@ -36,6 +38,10 @@ import {
 } from 'mastodon/selectors/settings';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
 
+import { PendingMentionsColumnSettings } from './column_settings';
+import { PendingMentionsContext } from './pending_mentions_context';
+import { SwipeableMention } from './swipeable_mention';
+
 const messages = defineMessages({
   title: { id: 'column.pending-mentions', defaultMessage: 'Awaiting reply' },
 });
@@ -44,6 +50,7 @@ const PendingMentions: React.FC<{
   columnId?: string;
   multiColumn?: boolean;
 }> = ({ columnId, multiColumn }) => {
+  useSwipeDrawerScreen(!multiColumn && !columnId);
   const intl = useIntl();
   const dispatch = useAppDispatch();
   const notifications = useAppSelector(selectPendingMentionGroups, isEqual);
@@ -64,7 +71,7 @@ const PendingMentions: React.FC<{
   useEffect(() => {
     void dispatch(mountNotifications());
 
-    if (activeFilter !== 'noti_pending') {
+    if (!multiColumn && activeFilter !== 'noti_pending') {
       void dispatch(setNotificationsFilter({ filterType: 'noti_pending' }));
     }
 
@@ -72,7 +79,7 @@ const PendingMentions: React.FC<{
       dispatch(unmountNotifications());
       void dispatch(updateScrollPosition({ top: false }));
     };
-  }, [dispatch, activeFilter]);
+  }, [dispatch, activeFilter, multiColumn]);
 
   const hasMore = notifications.at(-1)?.type === 'gap';
 
@@ -116,6 +123,21 @@ const PendingMentions: React.FC<{
     columnRef.current?.scrollTop();
   }, []);
 
+  const handlePin = useCallback(() => {
+    if (columnId) {
+      dispatch(removeColumn(columnId));
+    } else {
+      dispatch(addColumn('PENDING_MENTIONS', {}));
+    }
+  }, [dispatch, columnId]);
+
+  const handleMove = useCallback(
+    (dir: number) => {
+      dispatch(moveColumn(columnId, dir));
+    },
+    [dispatch, columnId],
+  );
+
   const selectChild = useCallback((index: number, alignTop: boolean) => {
     const container = columnRef.current?.node as HTMLElement | undefined;
     if (!container) return;
@@ -130,7 +152,7 @@ const PendingMentions: React.FC<{
       } else if (
         !alignTop &&
         container.scrollTop + container.clientHeight <
-        element.offsetTop + element.offsetHeight
+          element.offsetTop + element.offsetHeight
       ) {
         element.scrollIntoView(false);
       }
@@ -170,11 +192,11 @@ const PendingMentions: React.FC<{
   );
 
   const prepend = (
-    <div className='follow_requests-unlocked_explanation'>
+    <div className='follow_requests-unlocked_explanation pending-mentions__explanation'>
       <span>
         <FormattedMessage
           id='pending-mentions.explanation'
-          defaultMessage='Mentions that do not require a reply can be removed from this queue by favouriting them.'
+          defaultMessage='Tap Stop waiting to remove a mention from this queue.'
         />
       </span>
     </div>
@@ -183,7 +205,9 @@ const PendingMentions: React.FC<{
   const scrollableContent = useMemo(() => {
     if (notifications.length === 0 && !hasMore) return null;
 
-    return notifications.map((item) =>
+    const visible = hasMore ? notifications.slice(0, -1) : notifications;
+
+    return visible.map((item) =>
       item.type === 'gap' ? (
         <LoadGap
           key={`${item.maxId}-${item.sinceId}`}
@@ -192,17 +216,21 @@ const PendingMentions: React.FC<{
           onClick={handleLoadGap}
         />
       ) : (
-        <NotificationGroup
+        <SwipeableMention
           key={item.group_key}
-          notificationGroupId={item.group_key}
-          onMoveUp={handleMoveUp}
-          onMoveDown={handleMoveDown}
-          unread={
-            lastReadId !== '0' &&
-            !!item.page_max_id &&
-            compareId(item.page_max_id, lastReadId) > 0
-          }
-        />
+          statusId={item.type === 'mention' ? item.statusId : undefined}
+        >
+          <NotificationGroup
+            notificationGroupId={item.group_key}
+            onMoveUp={handleMoveUp}
+            onMoveDown={handleMoveDown}
+            unread={
+              lastReadId !== '0' &&
+              !!item.page_max_id &&
+              compareId(item.page_max_id, lastReadId) > 0
+            }
+          />
+        </SwipeableMention>
       ),
     );
   }, [
@@ -249,10 +277,17 @@ const PendingMentions: React.FC<{
         iconComponent={MessagesIcon}
         title={intl.formatMessage(messages.title)}
         onClick={handleHeaderClick}
+        onPin={handlePin}
+        onMove={handleMove}
+        pinned={pinned}
         multiColumn={multiColumn}
-      />
+      >
+        <PendingMentionsColumnSettings />
+      </ColumnHeader>
 
-      {scrollContainer}
+      <PendingMentionsContext.Provider value>
+        {scrollContainer}
+      </PendingMentionsContext.Provider>
 
       <Helmet>
         <title>{intl.formatMessage(messages.title)}</title>

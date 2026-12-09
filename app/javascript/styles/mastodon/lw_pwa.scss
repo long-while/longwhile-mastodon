@@ -1,0 +1,237 @@
+@use 'sass:color';
+@use 'variables' as *;
+
+$lw-pwa-mobile-offset: 70px + 56px + 12px;
+
+.pending-swipe {
+  position: relative;
+
+  &--active {
+    overflow: hidden;
+  }
+
+  &__action {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-inline-end: 24px;
+    background: var(--color-brand-longwhile-danger, $error-red);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 575;
+    opacity: 0.7;
+    transition: opacity 120ms linear;
+
+    .icon {
+      width: 22px;
+      height: 22px;
+    }
+  }
+
+  &--active &__action {
+    display: flex;
+  }
+
+  &--armed &__action {
+    opacity: 1;
+  }
+
+  &--active &__content {
+    background: var(--color-bg, var(--background-color));
+  }
+
+  &__content {
+    position: relative;
+
+    touch-action: pan-y pinch-zoom;
+
+    &--animating {
+      transition: transform 180ms cubic-bezier(0.2, 0, 0, 1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &__content--animating,
+    &__action {
+      transition: none;
+    }
+  }
+}
+
+body .pending-swipe .pending-swipe__action .icon {
+  background-image: none !important;
+  background-color: transparent !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+
+  path {
+    display: block;
+    fill: none;
+    stroke: currentColor;
+  }
+
+  path[fill='none'] {
+    fill: none;
+  }
+}
+
+body.reduce-motion .pending-swipe .pending-swipe__content--animating {
+  transition: none;
+}
+
+body .pwa-banner {
+  position: fixed;
+  z-index: 45;
+  left: 12px;
+  right: 12px;
+  bottom: calc(#{$lw-pwa-mobile-offset} + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 12px 12px 12px 16px;
+  border: 1px solid var(--dropdown-border-color, var(--background-border-color));
+  border-radius: 16px;
+  background: var(--color-bg, var(--background-color));
+  color: $primary-text-color;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+  font-size: 14px;
+  line-height: 20px;
+
+  @media (min-width: $mobile-breakpoint + 1px) {
+    left: auto;
+    right: 24px;
+    bottom: 24px;
+    width: 400px;
+  }
+
+  &__text {
+    flex: 1 1 auto;
+    min-width: 0;
+
+    strong {
+      display: block;
+      font-weight: 575;
+    }
+  }
+
+  &__hint {
+    display: block;
+    color: $darker-text-color;
+  }
+
+  &__action {
+    flex: 0 0 auto;
+    height: 36px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--color-brand-longwhile, $ui-highlight-color);
+    color: var(--color-on-brand, #fff);
+    font: inherit;
+    font-weight: 575;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-accent, $ui-highlight-color);
+      outline-offset: 2px;
+    }
+  }
+
+  &__close {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: $darker-text-color;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      color: $primary-text-color;
+    }
+
+    .icon {
+      width: 18px;
+      height: 18px;
+      background-image: none !important;
+      mask-image: none !important;
+      -webkit-mask-image: none !important;
+    }
+  }
+}
+
+body.layout-messages-room .pwa-banner {
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+body .lw-modal .install-guide {
+  &__steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__step {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+  }
+
+  &__glyph {
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    color: var(--color-brand-longwhile-links, $highlight-text-color);
+  }
+
+  &__text {
+    flex: 1 1 auto;
+  }
+
+  &__note {
+    margin-top: 16px;
+  }
+
+  &__safari-link {
+    color: if(
+      color.channel($primary-text-color, 'lightness', $space: hsl) < 50%,
+      #06c,
+      #4da3ff
+    );
+    text-decoration: underline;
+  }
+}
+
+body .navigation-panel button.column-link--install-app {
+  width: 100%;
+  border: 0;
+  background: transparent;
+
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+body .navigation-panel .column-link--install-app .icon {
+  fill: currentColor;
+
+  path {
+    display: block;
+  }
+}

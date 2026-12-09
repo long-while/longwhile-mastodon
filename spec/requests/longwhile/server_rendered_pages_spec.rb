@@ -88,5 +88,19 @@ RSpec.describe 'Server-rendered pages' do
       expect(response).to have_http_status(200)
       expect(response.body).to include('lang="ko"')
     end
+
+    it 'marks the sign-in email field as the username for autofill' do
+      get '/auth/sign_in'
+
+      expect(response.parsed_body.at_css('input#user_email')['autocomplete']).to eq 'username'
+    end
+
+    it 'keeps the phone keyboard from capitalizing or correcting the sign-up username' do
+      Setting.registrations_mode = 'open'
+      get '/auth/sign_up'
+
+      field = response.parsed_body.at_css('input#user_account_attributes_username')
+      expect(field.to_h).to include('autocapitalize' => 'none', 'autocorrect' => 'off', 'spellcheck' => 'false')
+    end
   end
 end

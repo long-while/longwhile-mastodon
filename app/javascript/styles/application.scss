@@ -2,9 +2,8 @@
 @use 'mastodon/mixins';
 @use 'mastodon/variables';
 @use 'mastodon/css_variables';
+@use 'fonts/pretendard';
 @use 'fonts/roboto-mono';
-@use 'fonts/roboto';
-@use 'fonts/kopubworld-dotum';
 
 @use 'mastodon/reset';
 @use 'mastodon/basics';
@@ -17,11 +16,21 @@
 @use 'mastodon/components';
 @use 'mastodon/polls';
 @use 'mastodon/modal';
+@use 'mastodon/lw_modal';
+@use 'mastodon/lw_profile_edit';
+@use 'mastodon/lw_maintenance_banner';
+@use 'mastodon/lw_thread_capture';
+@use 'mastodon/lw_pwa';
+@use 'mastodon/lw_switch';
+@use 'mastodon/lw_follow_cleanup';
+@use 'mastodon/lw_account_sheet';
+@use 'mastodon/lw_subpage_header';
 @use 'mastodon/emoji_picker';
 @use 'mastodon/annual_reports';
 @use 'mastodon/about';
 @use 'mastodon/tables';
 @use 'mastodon/admin';
+@use 'mastodon/lw_settings';
 @use 'mastodon/dashboard';
 @use 'mastodon/rtl';
 @use 'mastodon/accessibility';

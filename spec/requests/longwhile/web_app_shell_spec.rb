@@ -15,12 +15,51 @@ RSpec.describe 'Web app shell' do
       /messages/123
       /scheduled_statuses
       /notifications
+      /search/posts
+      /follow_cleanup
     ) + ["/@#{user.account.username}/favourites"]
   end
 
   def initial_state
     script = Nokogiri::HTML(response.body).at_css('script#initial-state')
     JSON.parse(script.text)
+  end
+
+  describe 'loading splash' do
+    it 'draws a spinning circle (no app icon) inside the mount point with no inline style tag' do
+      user.update!(settings_attributes: { theme: 'mastodon-bird-ui-dark' })
+      sign_in user
+
+      get '/home'
+
+      splash = response.parsed_body.at_css('#mastodon .app-splash')
+      expect(splash).to be_present
+      expect(splash['role']).to eq 'status'
+      expect(splash.at_css('img')).to be_nil
+      expect(splash.css('svg circle animate').size).to eq 2
+      expect(splash.at_css('svg g').element_children.map { |el| el.name.downcase }).to include('animatetransform')
+      expect(splash.text.strip).to eq I18n.t('errors.loading', locale: :ko)
+      expect(splash['style']).to include "background:#{Themes.color_for('mastodon-bird-ui-dark')}"
+    end
+
+    it 'loads the theme stylesheet after the splash so the splash paints before it arrives' do
+      sign_in user
+
+      get '/home'
+
+      page = response.parsed_body
+      theme = page.css('link[rel=stylesheet]').find { |link| link['href'].include?('mastodon-bird-ui-') }
+      expect(theme).to be_present
+      expect(page.at_css('head').css('link[rel=stylesheet]')).to_not include(theme)
+      expect(page.css('body .app-splash, body link[rel=stylesheet]').first['class']).to eq 'app-splash'
+    end
+
+    it 'keeps the theme stylesheet in the head on other pages' do
+      get '/auth/sign_in'
+
+      head_links = response.parsed_body.css('head link[rel=stylesheet]').pluck('href')
+      expect(head_links).to include(a_string_including('mastodon-bird-ui-'))
+    end
   end
 
   describe 'custom screens' do

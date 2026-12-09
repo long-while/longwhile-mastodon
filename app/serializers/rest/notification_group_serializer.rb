@@ -4,6 +4,7 @@ class REST::NotificationGroupSerializer < ActiveModel::Serializer
   include RoutingHelper
   include ActionView::Helpers::UrlHelper
   include NotificationFallbackConcern
+  include NotificationAnnouncementConcern
 
   # Please update app/javascript/mastodon/api_types/notifications.ts when making changes to the attributes
   attributes :group_key, :notifications_count, :type, :most_recent_notification_id
@@ -14,9 +15,12 @@ class REST::NotificationGroupSerializer < ActiveModel::Serializer
 
   attribute :fallback, if: :needs_fallback?
 
+  attribute :announcement, if: :announcement_type?
+
   attribute :sample_account_ids
   attribute :status_id, if: :status_type?
   attribute :status_visibility, if: :status_type?
+  attribute :queue_dismissed, if: :mention_type?
   belongs_to :report, if: :report_type?, serializer: REST::ReportSerializer
   belongs_to :account_relationship_severance_event, key: :event, if: :relationship_severance_event?, serializer: REST::AccountRelationshipSeveranceEventSerializer
   belongs_to :account_warning, key: :moderation_warning, if: :moderation_warning_event?, serializer: REST::AccountWarningSerializer
@@ -35,8 +39,18 @@ class REST::NotificationGroupSerializer < ActiveModel::Serializer
     object.target_status&.visibility
   end
 
+  def queue_dismissed
+    dismissed = instance_options[:queue_dismissed_status_ids]
+    status_id = object.target_status&.id
+    dismissed.present? && status_id.present? && dismissed.include?(status_id)
+  end
+
+  def mention_type?
+    object.type == :mention
+  end
+
   def status_type?
-    [:favourite, :reblog, :status, :mention, :poll, :update, :quote, :quoted_update].include?(object.type)
+    [:favourite, :reblog, :status, :mention, :poll, :update, :quote, :quoted_update].include?(object.type) || announcement_with_status?
   end
 
   def collection_type?

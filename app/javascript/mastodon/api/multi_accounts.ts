@@ -13,13 +13,28 @@ interface AuthorizeEntryResponse {
 
 interface FetchAuthorizeEntryOptions {
   forceLogin?: boolean;
+  mode?: 'popup' | 'redirect';
 }
 
 interface ConsumePayload {
   state: string;
   nonce: string;
-  authorization_code: string;
+  authorization_code?: string;
 }
+
+export class MultiAccountConsumeError extends Error {
+  status: number | null;
+  code: string | null;
+
+  constructor(message: string, status: number | null, code: string | null) {
+    super(message);
+    this.name = 'MultiAccountConsumeError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export const CALLBACK_PENDING_CODE = 'multi_account_callback_pending';
 
 interface ConsumeResponse {
   token: string;
@@ -40,12 +55,13 @@ interface ConsumeResponse {
 export const fetchAuthorizeEntry = async (
   options: FetchAuthorizeEntryOptions = {},
 ): Promise<AuthorizeEntryResponse> => {
-  const { forceLogin } = options;
+  const { forceLogin, mode } = options;
   const response = await api().get<AuthorizeEntryResponse>(
     '/multi_accounts/entry',
     {
       params: {
         force_login: typeof forceLogin === 'boolean' ? forceLogin : undefined,
+        mode,
       },
       timeout: MULTI_ACCOUNT_REQUEST_TIMEOUT,
     },
@@ -74,35 +90,42 @@ export const consumeAuthorizationCode = async (
       error: error,
     });
 
-    // Handle API errors with better messages
-    if (error?.response?.status === 401) {
-      const errorMessage =
-        error?.response?.data?.error ||
-        '인증에 실패했습니다. 다시 시도해주세요.';
-      throw new Error(errorMessage);
-    } else if (error?.response?.status === 400) {
-      const errorMessage = error?.response?.data?.error || '잘못된 요청입니다.';
-      throw new Error(errorMessage);
-    } else if (error?.response?.status === 404) {
-      const errorMessage =
-        error?.response?.data?.error ||
-        `API 엔드포인트를 찾을 수 없습니다. (${error?.config?.url})`;
-      throw new Error(errorMessage);
-    } else if (error?.response?.status === 422) {
-      const errorMessage =
-        error?.response?.data?.error || '요청을 처리할 수 없습니다.';
-      throw new Error(errorMessage);
-    } else if (error?.response) {
-      const errorMessage =
-        error?.response?.data?.error ||
-        `서버 오류가 발생했습니다 (${error.response.status})`;
-      throw new Error(errorMessage);
-    } else {
-      throw new Error(
+    const status: number | null = error?.response?.status ?? null;
+    const code: string | null = error?.response?.data?.code ?? null;
+    const serverMessage: string | undefined = error?.response?.data?.error;
+
+    if (!error?.response) {
+      throw new MultiAccountConsumeError(
         error?.message ||
           '계정 추가 중 오류가 발생했습니다. 네트워크 연결을 확인해주세요.',
+        null,
+        null,
       );
     }
+
+    throw new MultiAccountConsumeError(
+      serverMessage || fallbackConsumeMessage(status, error?.config?.url),
+      status,
+      code,
+    );
+  }
+};
+
+const fallbackConsumeMessage = (
+  status: number | null,
+  url: string | undefined,
+): string => {
+  switch (status) {
+    case 401:
+      return '인증에 실패했습니다. 다시 시도해주세요.';
+    case 400:
+      return '잘못된 요청입니다.';
+    case 404:
+      return `API 엔드포인트를 찾을 수 없습니다. (${url})`;
+    case 422:
+      return '요청을 처리할 수 없습니다.';
+    default:
+      return `서버 오류가 발생했습니다 (${status})`;
   }
 };
 

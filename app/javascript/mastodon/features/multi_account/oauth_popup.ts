@@ -37,5 +37,17 @@ export const closeBlankOAuthPopup = (popup: Window | null): void => {
   } catch {}
 };
 
-export const isIosHomeScreenApp = (): boolean =>
-  (navigator as Navigator & { standalone?: boolean }).standalone === true;
+export const isStandaloneDisplay = (): boolean => {
+  if ((navigator as Navigator & { standalone?: boolean }).standalone === true) {
+    return true;
+  }
+
+  try {
+    return (
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(display-mode: standalone)').matches
+    );
+  } catch {
+    return false;
+  }
+};

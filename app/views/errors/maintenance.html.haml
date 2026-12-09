@@ -1,0 +1,7 @@
+- content_for :page_title do
+  = t('errors.maintenance.title')
+
+- content_for :content do
+  %h1= t('errors.maintenance.title')
+  %p= t('errors.maintenance.content')
+  %a{ href: '' }= t('errors.maintenance.retry')

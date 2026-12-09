@@ -130,6 +130,7 @@ export function normalizeAnnouncement(announcement) {
   const emojiMap = makeEmojiMap(normalAnnouncement.emojis);
 
   normalAnnouncement.contentHtml = emojify(normalAnnouncement.content, emojiMap);
+  normalAnnouncement.spoilerHtml = emojify(escapeTextContentForBrowser(normalAnnouncement.spoiler_text || ''), emojiMap);
 
   return normalAnnouncement;
 }

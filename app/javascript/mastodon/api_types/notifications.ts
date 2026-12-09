@@ -21,6 +21,7 @@ export const allNotificationTypes = [
   'moderation_warning',
   'severed_relationships',
   'annual_report',
+  'announcement',
 ];
 
 export type NotificationWithStatusType =
@@ -39,7 +40,8 @@ export type NotificationType =
   | 'severed_relationships'
   | 'admin.sign_up'
   | 'admin.report'
-  | 'annual_report';
+  | 'annual_report'
+  | 'announcement';
 
 export interface BaseNotificationJSON {
   id: string;
@@ -64,6 +66,7 @@ interface NotificationGroupWithStatusJSON extends BaseNotificationGroupJSON {
   type: NotificationWithStatusType;
   status_id: string | null;
   status_visibility?: 'public' | 'unlisted' | 'private' | 'direct';
+  queue_dismissed?: boolean;
 }
 
 interface NotificationWithStatusJSON extends BaseNotificationJSON {
@@ -142,12 +145,31 @@ interface AnnualReportNotificationGroupJSON extends BaseNotificationGroupJSON {
   annual_report: ApiAnnualReportEventJSON;
 }
 
+export interface ApiAnnouncementEventJSON {
+  id: string | null;
+  content: string;
+  published_at: string;
+}
+
+interface AnnouncementNotificationGroupJSON extends BaseNotificationGroupJSON {
+  type: 'announcement';
+  status_id: string | null;
+  announcement: ApiAnnouncementEventJSON;
+}
+
+interface AnnouncementNotificationJSON extends BaseNotificationJSON {
+  type: 'announcement';
+  status: ApiStatusJSON | null;
+  announcement: ApiAnnouncementEventJSON;
+}
+
 export type ApiNotificationJSON =
   | SimpleNotificationJSON
   | ReportNotificationJSON
   | AccountRelationshipSeveranceNotificationJSON
   | NotificationWithStatusJSON
-  | ModerationWarningNotificationJSON;
+  | ModerationWarningNotificationJSON
+  | AnnouncementNotificationJSON;
 
 export type ApiNotificationGroupJSON =
   | SimpleNotificationGroupJSON
@@ -155,7 +177,8 @@ export type ApiNotificationGroupJSON =
   | AccountRelationshipSeveranceNotificationGroupJSON
   | NotificationGroupWithStatusJSON
   | ModerationWarningNotificationGroupJSON
-  | AnnualReportNotificationGroupJSON;
+  | AnnualReportNotificationGroupJSON
+  | AnnouncementNotificationGroupJSON;
 
 export interface ApiNotificationGroupsResultJSON {
   accounts: ApiAccountJSON[];

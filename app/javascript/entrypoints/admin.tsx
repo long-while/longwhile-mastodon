@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 
 import Rails from '@rails/ujs';
 
+import { setupSettingsSearch } from '../mastodon/admin/settings_search';
 import { setupTextColorPalette } from '../mastodon/admin/text_color_palette';
 import { setupAllUnsavedChanges } from '../mastodon/admin/unsaved_changes';
 import ready from '../mastodon/ready';
@@ -468,7 +469,15 @@ ready(() => {
     .querySelectorAll<HTMLElement>('.text-color-palette')
     .forEach(setupTextColorPalette);
 
+  const pushToggle = document.querySelector<HTMLElement>('.lw-push-settings');
+  if (pushToggle) {
+    void import('../mastodon/admin/push_toggle').then(({ setupPushToggle }) =>
+      setupPushToggle(pushToggle),
+    );
+  }
+
   setupAllUnsavedChanges();
+  setupSettingsSearch();
 }).catch((reason: unknown) => {
   throw reason;
 });

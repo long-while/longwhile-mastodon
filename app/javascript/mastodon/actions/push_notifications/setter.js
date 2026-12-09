@@ -32,3 +32,12 @@ export function setAlerts (path, value) {
     });
   };
 }
+
+export const SET_PUSH_ERROR = 'PUSH_NOTIFICATIONS_SET_ERROR';
+
+export function setPushError (error) {
+  return {
+    type: SET_PUSH_ERROR,
+    error,
+  };
+}

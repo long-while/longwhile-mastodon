@@ -103,6 +103,7 @@ export interface ApiStatusJSON {
   bookmarked?: boolean;
   replied?: boolean;
   pinned?: boolean;
+  announced?: boolean;
 
   filtered?: ApiFilterResultJSON[];
   content?: string;

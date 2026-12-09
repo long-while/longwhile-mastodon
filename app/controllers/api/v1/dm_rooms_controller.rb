@@ -10,10 +10,12 @@ class Api::V1::DmRoomsController < Api::BaseController
 
   REPAIR_LIMIT = 10
 
+  BATCH_CATEGORY_LIMIT = 100
+
   before_action -> { doorkeeper_authorize! :read, :'read:statuses' }, only: [:index, :show]
-  before_action -> { doorkeeper_authorize! :write, :'write:conversations' }, only: [:create, :destroy, :read, :title]
+  before_action -> { doorkeeper_authorize! :write, :'write:conversations' }, only: [:create, :destroy, :read, :title, :category, :batch_category]
   before_action :require_user!
-  before_action :set_room, only: [:show, :destroy, :read, :title]
+  before_action :set_room, only: [:show, :destroy, :read, :title, :category]
 
   after_action :insert_pagination_headers, only: :index
 
@@ -27,6 +29,7 @@ class Api::V1::DmRoomsController < Api::BaseController
            current_account: current_account,
            hidden_status_ids: hidden_ids,
            unread_counts: DmRoom.unread_counts_for(@rooms, current_account),
+           category_ids: DmRoom.category_ids_for(@rooms, current_account),
            relationships: StatusRelationshipsPresenter.new(@rooms.filter_map(&:last_status), current_account.id)
   end
 
@@ -73,6 +76,26 @@ class Api::V1::DmRoomsController < Api::BaseController
     render_room(@room.reload)
   end
 
+  def category
+    @membership.assign_category!(requested_category)
+
+    render_room(@room)
+  end
+
+  def batch_category
+    room_ids = requested_room_ids
+    category = requested_category
+
+    DmRoomMember.transaction do
+      membership_ids = DmRoomMember.where(account_id: current_account.id, dm_room_id: room_ids).lock.pluck(:id)
+      raise ActiveRecord::RecordNotFound if membership_ids.size != room_ids.size
+
+      DmRoomMember.where(id: membership_ids).update_all(dm_room_category_id: category&.id, updated_at: Time.now.utc)
+    end
+
+    render json: { room_ids: room_ids.map(&:to_s), category_id: category&.id&.to_s }
+  end
+
   def destroy
     @membership.hide!
 
@@ -105,6 +128,30 @@ class Api::V1::DmRoomsController < Api::BaseController
 
   def readable_status?(status_id)
     status_id.to_i == @room.last_status_id || @room.visible_statuses_for(current_account).exists?(id: status_id)
+  end
+
+  def requested_category
+    value = params[:category_id]
+    return nil if value.blank?
+
+    category = current_account.dm_room_categories.find_by(id: value.to_s) if value.is_a?(String) || value.is_a?(Integer)
+    raise Mastodon::ValidationError, I18n.t('dm_room_categories.errors.unknown_category') if category.nil?
+
+    category
+  end
+
+  def requested_room_ids
+    raw = params[:ids]
+    raise Mastodon::ValidationError, I18n.t('dm_rooms.errors.no_rooms') unless raw.is_a?(Array) || raw.is_a?(String)
+
+    values = Array(raw)
+    raise Mastodon::ValidationError, I18n.t('dm_rooms.errors.no_rooms') unless values.all? { |value| value.is_a?(String) || value.is_a?(Integer) }
+
+    ids = values.map(&:to_s).uniq
+    raise Mastodon::ValidationError, I18n.t('dm_rooms.errors.no_rooms') if ids.empty? || !ids.all? { |id| id.match?(/\A[1-9][0-9]{0,17}\z/) }
+    raise Mastodon::ValidationError, I18n.t('dm_rooms.errors.too_many_rooms', max: BATCH_CATEGORY_LIMIT) if ids.size > BATCH_CATEGORY_LIMIT
+
+    ids.map(&:to_i)
   end
 
   def requested_account_ids

@@ -31,6 +31,7 @@ namespace :api, format: false do
       collection do
         get :thread_heads, to: 'statuses/thread_heads#index'
         post :preview, to: 'statuses/previews#create'
+        get :search, to: 'statuses/searches#index'
       end
 
       scope module: :statuses do
@@ -59,6 +60,11 @@ namespace :api, format: false do
         resource :pin, only: :create
         post :unpin, to: 'pins#destroy'
 
+        post :announce, to: 'announcements#create'
+        post :unannounce, to: 'announcements#destroy'
+
+        resource :queue_dismissal, only: [:create, :destroy]
+
         resource :history, only: :show
         resource :source, only: :show
 
@@ -73,6 +79,7 @@ namespace :api, format: false do
       resource :public, only: :show, controller: :public
       resource :link, only: :show, controller: :link
       resources :tag, only: :show
+      resource :followed_tags, only: :show, controller: :followed_tags
       resources :list, only: :show
     end
 
@@ -117,10 +124,16 @@ namespace :api, format: false do
     end
 
     resources :dm_rooms, only: [:index, :show, :create, :destroy] do
+      collection do
+        put :category, action: :batch_category
+      end
+
       member do
         post :read
 
         patch :title
+
+        put :category
       end
 
       resources :statuses, only: [:index], controller: 'dm_rooms/statuses' do
@@ -135,6 +148,8 @@ namespace :api, format: false do
         end
       end
     end
+
+    resources :dm_room_categories, only: [:index, :create, :update, :destroy]
 
     resources :media, only: [:create, :update, :show, :destroy]
     resources :blocks, only: [:index]
@@ -189,6 +204,8 @@ namespace :api, format: false do
       get :check_confirmation, to: 'confirmations#check'
     end
 
+    resource :client_build, only: [:show]
+
     resource :instance, only: [:show] do
       scope module: :instances do
         resources :peers, only: [:index]
@@ -215,6 +232,8 @@ namespace :api, format: false do
     resource :domain_blocks, only: [:show, :create, :destroy]
 
     resource :directory, only: [:show]
+
+    resource :follow_cleanup, only: [:show, :create], controller: 'follow_cleanup'
 
     resources :follow_requests, only: [:index] do
       member do
@@ -448,7 +467,10 @@ namespace :api, format: false do
 
   namespace :web do
     resource :settings, only: [:update]
+    resource :layout, only: [:update]
     resources :embeds, only: [:show]
-    resources :push_subscriptions, only: [:create, :destroy, :update]
+    resources :push_subscriptions, only: [:create, :destroy, :update] do
+      collection { delete :current, action: :destroy_current }
+    end
   end
 end

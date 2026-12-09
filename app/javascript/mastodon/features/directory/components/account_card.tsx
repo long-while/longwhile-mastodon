@@ -110,8 +110,8 @@ export const AccountCard: React.FC<{ accountId: string }> = ({ accountId }) => {
   }, [account, dispatch]);
 
   const handleEditProfile = useCallback(() => {
-    window.open('/settings/profile', '_blank');
-  }, []);
+    dispatch(openModal({ modalType: 'PROFILE_EDIT', modalProps: {} }));
+  }, [dispatch]);
 
   if (!account) return null;
 

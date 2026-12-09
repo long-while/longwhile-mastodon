@@ -5,11 +5,17 @@ class ManifestSerializer < ActiveModel::Serializer
   include RoutingHelper
   include ActionView::Helpers::TextHelper
 
-  attributes :id, :name, :short_name,
+  SHORTCUTS = [
+    { name: '새 게시물', url: '/publish' },
+    { name: '알림', url: '/notifications' },
+  ].freeze
+  MESSAGES_SHORTCUT = { name: '채팅', url: '/messages' }.freeze
+
+  attributes :id, :name, :short_name, :lang,
              :icons, :theme_color, :background_color,
              :display, :start_url, :scope,
              :share_target, :shortcuts,
-             :prefer_related_applications, :related_applications
+             :prefer_related_applications
 
   def id
     # This is set to `/home` because that was the old value of `start_url` and
@@ -23,29 +29,30 @@ class ManifestSerializer < ActiveModel::Serializer
   end
 
   def short_name
-    object.title
+    object.short_title
+  end
+
+  def lang
+    'ko'
   end
 
   def icons
     SiteUpload::ANDROID_ICON_SIZES.map do |size|
-      src = app_icon_path(size.to_i)
-      src = URI.join(root_url, src).to_s if src.present?
-
       {
-        src: src || frontend_asset_url("icons/android-chrome-#{size}x#{size}.png"),
+        src: app_icon_url_for(size),
         sizes: "#{size}x#{size}",
         type: 'image/png',
-        purpose: 'any maskable',
+        purpose: 'any',
       }
     end
   end
 
   def theme_color
-    '#191b22'
+    Themes.color_for(site_theme)
   end
 
   def background_color
-    '#191b22'
+    Themes.color_for(site_theme)
   end
 
   def display
@@ -75,43 +82,17 @@ class ManifestSerializer < ActiveModel::Serializer
   end
 
   def shortcuts
-    [
-      {
-        name: 'Compose new post',
-        url: '/publish',
-      },
-      {
-        name: 'Notifications',
-        url: '/notifications',
-      },
-      {
-        name: 'Explore',
-        url: '/explore',
-      },
-    ]
+    Mastodon::DmChat.enabled? ? [*SHORTCUTS, MESSAGES_SHORTCUT] : SHORTCUTS
   end
 
   def prefer_related_applications
-    true
+    false
   end
 
-  def related_applications
-    [
-      {
-        platform: 'play',
-        url: 'https://play.google.com/store/apps/details?id=org.joinmastodon.android',
-        id: 'org.joinmastodon.android',
-      },
-      {
-        platform: 'itunes',
-        url: 'https://apps.apple.com/us/app/mastodon-for-iphone/id1571998974',
-        id: 'id1571998974',
-      },
-      {
-        platform: 'f-droid',
-        url: 'https://f-droid.org/en/packages/org.joinmastodon.android/',
-        id: 'org.joinmastodon.android',
-      },
-    ]
+  private
+
+  def site_theme
+    theme = Setting.theme
+    Themes.instance.names.include?(theme) ? theme : 'default'
   end
 end

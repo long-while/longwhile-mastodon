@@ -1,6 +1,6 @@
 import PropTypes from 'prop-types';
 import classNames from 'classnames';
-import { Component, useCallback, useEffect, useRef } from 'react';
+import { Component, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { defineMessages, injectIntl, useIntl } from 'react-intl';
@@ -45,27 +45,35 @@ import { identityContextPropShape, withIdentity } from 'mastodon/identity_contex
 import { timelinePreview, trendsEnabled, dmChatEnabled } from 'mastodon/initial_state';
 import { canManageDirectMessages } from 'mastodon/permissions';
 import { selectUnreadDmCount } from 'mastodon/features/messages/selectors';
+import { InstallAppLink } from 'mastodon/features/pwa/components/install_app_link';
 import { selectUnreadNotificationGroupsCount } from 'mastodon/selectors/notifications';
 
+import { AccountAvatarStrip } from './account_avatar_strip';
 import { AccountSwitcher } from './account_switcher';
 import ColumnLink from './column_link';
 import { TIMELINE_TAB_PATHS } from './timeline_tabs';
 import { Search } from 'mastodon/features/compose/components/search';
 import { useBreakpoint } from 'mastodon/hooks/useBreakpoint';
 import { closeNavigation } from 'mastodon/actions/navigation';
+import { useDrawerBackHistory } from 'mastodon/hooks/useDrawerBackHistory';
 import { connect } from 'react-redux';
 import { Avatar } from 'mastodon/components/avatar';
 import { FollowersCounter, FollowingCounter } from 'mastodon/components/counters';
 import { ShortNumber } from 'mastodon/components/short_number';
 import { me } from 'mastodon/initial_state';
+import { isStandaloneDisplay } from 'mastodon/utils/display_mode';
 
-const MessagesAllIcon = PendingMentionsIcon;
-const MessagesAllActiveIcon = PendingMentionsActiveIcon;
+import { enableDrawerPush, settleDrawer } from '../util/drawer_motion';
+
+export const MessagesAllIcon = PendingMentionsIcon;
+export const MessagesAllActiveIcon = PendingMentionsActiveIcon;
 
 const isAllMessagesPathname = (pathname) =>
   pathname === '/messages/all' || pathname.startsWith('/messages/all/');
 
-const isMessagesAllPath = (_match, location) =>
+const isSettingsFramePath = (_match, location) => location.pathname.startsWith('/config');
+
+export const isMessagesAllPath = (_match, location) =>
   isAllMessagesPathname(location.pathname);
 
 const isMessagesPath = (_match, location) =>
@@ -157,17 +165,40 @@ ProfileCounts.propTypes = {
   followers: PropTypes.number,
 };
 
-const ProfileSection = ({ avatarSize, showCounts }) => (
+const DrawerAccountStrip = () => {
+  const drawerOpen = useSelector(state => state.getIn(['navigation', 'open'], false));
+
+  return (
+    <AccountSwitcher
+      bare
+      badgesActive={drawerOpen}
+      closeSheet={!drawerOpen}
+      renderTrigger={({ openManage, otherAccounts, unreadCounts, isBusy, switchTo }) => (
+        <AccountAvatarStrip
+          accounts={otherAccounts}
+          unreadCounts={unreadCounts}
+          isBusy={isBusy}
+          onSwitch={switchTo}
+          onOpenSheet={openManage}
+        />
+      )}
+    />
+  );
+};
+
+const ProfileSection = ({ avatarSize, showCounts, showAccountStrip }) => (
   <div className='navigation-panel__profile'>
     <ProfileSummary avatarSize={avatarSize} showCounts={showCounts} />
+    {showAccountStrip && <DrawerAccountStrip />}
   </div>
 );
 ProfileSection.propTypes = {
   avatarSize: PropTypes.number,
   showCounts: PropTypes.bool,
+  showAccountStrip: PropTypes.bool,
 };
 
-const AccountSwitcherMenuItem = () => {
+export const AccountSwitcherMenuItem = () => {
   const intl = useIntl();
   const label = intl.formatMessage(messages.accountSwitch);
 
@@ -229,7 +260,7 @@ const NotificationsLink = () => {
   );
 };
 
-const MessagesLink = () => {
+export const MessagesLink = () => {
   const dispatch = useDispatch();
   const count = useSelector(selectUnreadDmCount);
   const intl = useIntl();
@@ -251,7 +282,7 @@ const MessagesLink = () => {
   );
 };
 
-const FollowRequestsLink = () => {
+export const FollowRequestsLink = () => {
   const dispatch = useDispatch();
   const count = useSelector(state => state.getIn(['user_lists', 'follow_requests', 'items'])?.size ?? 0);
   const intl = useIntl();
@@ -279,7 +310,7 @@ const FollowRequestsLink = () => {
 // No pending count: a queue that is simply waiting is not something the user has
 // to act on. A failed publication still raises the red issue dot — without it, a
 // post that never went out would be silently invisible.
-const ScheduledStatusesLink = () => {
+export const ScheduledStatusesLink = () => {
   const failed = useSelector(state => state.getIn(['scheduled_statuses', 'usage', 'failed'], 0));
   const intl = useIntl();
   const label = intl.formatMessage(failed > 0 ? messages.scheduledStatusesFailed : messages.scheduledStatuses);
@@ -331,6 +362,7 @@ class NavigationPanel extends Component {
       <ProfileSection
         avatarSize={isMobileDrawer ? 44 : profileAvatarSize}
         showCounts={isMobileDrawer}
+        showAccountStrip={isMobileDrawer}
       />
     );
 
@@ -405,7 +437,8 @@ class NavigationPanel extends Component {
       typeof window !== 'undefined' && window.location?.origin
         ? window.location.origin
         : '';
-    const settingsHref = `${origin}/settings/profile`;
+    const settingsHref = `${origin}/settings`;
+    const settingsInApp = !this.props.drawer;
 
     const inBottomBar = !!this.props.drawer;
 
@@ -431,9 +464,14 @@ class NavigationPanel extends Component {
         <ScheduledStatusesLink />
         <ColumnLink transparent to='/bookmarks' icon='bookmarks' iconComponent={BookmarksIcon} activeIconComponent={BookmarksActiveIcon} text={bookmarksLabel} />
         <ColumnLink transparent to='/lists' icon='list-ul' iconComponent={ListAltIcon} activeIconComponent={ListAltActiveIcon} text={listsLabel} />
-        <ColumnLink transparent href={settingsHref} icon='cog' iconComponent={SettingsIcon} text={preferencesLabel} />
+        {settingsInApp ? (
+          <ColumnLink transparent to='/config/settings/profile' isActive={isSettingsFramePath} icon='cog' iconComponent={SettingsIcon} text={preferencesLabel} />
+        ) : (
+          <ColumnLink transparent href={settingsHref} icon='cog' iconComponent={SettingsIcon} text={preferencesLabel} />
+        )}
         <FollowRequestsLink />
-        {includeAccountSwitcher && <AccountSwitcherMenuItem />}
+        {includeAccountSwitcher && !inBottomBar && <AccountSwitcherMenuItem />}
+        <InstallAppLink />
       </>
     );
   };
@@ -477,6 +515,25 @@ const useDrawerFocusAndScrollLock = (active, wrapperRef) => {
       target?.focus({ preventScroll: true });
     };
   }, [active, wrapperRef]);
+};
+
+const useDrawerPushMode = (isMobile, open) => {
+  const [standalone] = useState(isStandaloneDisplay);
+  const pushMode = isMobile && standalone;
+
+  useEffect(() => {
+    enableDrawerPush(pushMode);
+
+    return () => {
+      enableDrawerPush(false);
+    };
+  }, [pushMode]);
+
+  useEffect(() => {
+    if (pushMode) settleDrawer(open);
+  }, [pushMode, open]);
+
+  return pushMode;
 };
 
 const OVERLAY_ABOVE_DRAWER = '.account-switcher__manage-overlay, .modal-root__container';
@@ -529,7 +586,11 @@ export const CollapsibleNavigationPanel = () => {
     if (openRef.current) dispatch(closeNavigation());
   }, [location.pathname, dispatch]);
 
+  const closeDrawer = useCallback(() => dispatch(closeNavigation()), [dispatch]);
+  const pushMode = useDrawerPushMode(isMobile, navigationOpen);
+
   useCloseOnEscape(navigationOpen, dispatch);
+  useDrawerBackHistory(shouldShowOverlay, closeDrawer);
   useDrawerFocusAndScrollLock(shouldShowOverlay, wrapperRef);
 
   useEffect(() => {
@@ -548,7 +609,7 @@ export const CollapsibleNavigationPanel = () => {
     }
   }, [dispatch]);
 
-  const handleLinkClickCapture = useCallback((event) => {
+  const handleLinkClick = useCallback((event) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (event.target instanceof Element && event.target.closest('a[href]')) {
       dispatch(closeNavigation());
@@ -557,33 +618,55 @@ export const CollapsibleNavigationPanel = () => {
 
   const containerClassName = classNames('navigation-panel__container', {
     'navigation-panel__container--overlay': shouldShowOverlay,
+    'navigation-panel__container--push': pushMode,
   });
+
+  const handleScrimClick = useCallback(() => {
+    dispatch(closeNavigation());
+  }, [dispatch]);
 
   const wrapperClassName = classNames('navigation-panel__wrapper', {
     'navigation-panel__wrapper--open': !isMobile || navigationOpen,
   });
 
   return createPortal(
-    <div
-      className={containerClassName}
-      onClick={shouldShowOverlay ? handleOverlayClick : undefined}
-    >
+    <>
       <div
-        ref={wrapperRef}
-        className={wrapperClassName}
-        tabIndex={-1}
-        role={shouldShowOverlay ? 'dialog' : undefined}
-        aria-modal={shouldShowOverlay ? true : undefined}
-        aria-label={shouldShowOverlay ? intl.formatMessage(messages.menu) : undefined}
-        onClickCapture={handleLinkClickCapture}
+        className={containerClassName}
+        onClick={shouldShowOverlay ? handleOverlayClick : undefined}
       >
-        <NavigationPanelWithBreakpoints
-          renderSearch
-          renderComposeButton={!isMobile}
-          drawer
-        />
+        <div
+          ref={wrapperRef}
+          className={wrapperClassName}
+          tabIndex={-1}
+          role={shouldShowOverlay ? 'dialog' : undefined}
+          aria-modal={shouldShowOverlay ? true : undefined}
+          aria-label={shouldShowOverlay ? intl.formatMessage(messages.menu) : undefined}
+          onClick={handleLinkClick}
+        >
+          <NavigationPanelWithBreakpoints
+            renderSearch={!isMobile}
+            renderComposeButton={!isMobile}
+            drawer
+          />
+        </div>
       </div>
-    </div>,
+      {pushMode && (
+        <div className='navigation-panel__card-edge' aria-hidden>
+          <span className='navigation-panel__card-edge__line' />
+          <span className='navigation-panel__card-edge__corner navigation-panel__card-edge__corner--top' />
+          <span className='navigation-panel__card-edge__corner navigation-panel__card-edge__corner--bottom' />
+        </div>
+      )}
+      {pushMode && shouldShowOverlay && (
+        <div
+          className='navigation-panel__card-scrim'
+          role='presentation'
+          aria-hidden
+          onClick={handleScrimClick}
+        />
+      )}
+    </>,
     document.body,
   );
 };

@@ -3,16 +3,22 @@ import { createAction } from '@reduxjs/toolkit';
 import {
   apiAddDmRoomMembers,
   apiCreateDmRoom,
+  apiCreateDmRoomCategory,
   apiDeleteDmMessageForRedraft,
+  apiDeleteDmRoomCategory,
   apiEditDmMessage,
   apiHideDmMessage,
   apiSendDmMessage,
   apiGetDmRoom,
+  apiGetDmRoomCategories,
   apiGetDmRooms,
   apiGetDmRoomStatuses,
   apiLeaveDmRoom,
   apiMarkDmRoomRead,
   apiRemoveDmRoomMember,
+  apiRenameDmRoomCategory,
+  apiSetDmRoomCategory,
+  apiSetDmRoomsCategory,
   apiSetDmRoomNickname,
   apiSetDmRoomTitle,
 } from 'mastodon/api/dm_rooms';
@@ -30,6 +36,7 @@ import {
   createThunk,
 } from 'mastodon/store/typed_functions';
 
+import { refreshLimitsAfterRejection } from './character_limit';
 import { importFetchedAccounts, importFetchedStatuses } from './importer';
 import { deleteFromTimelines } from './timelines';
 
@@ -129,30 +136,33 @@ export const markDmRoomRead = createDataLoadingThunk(
 
 export const sendDmMessage = createDataLoadingThunk(
   'dm_messages/send',
-  ({
-    roomId,
-    text,
-    inReplyToId,
-    fallbackInReplyToId,
-    recipientAccts,
-    recipientIds,
-    mediaIds,
-    idempotencyKey,
-  }: {
-    roomId: string;
-    text: string;
+  (
+    {
+      roomId,
+      text,
+      inReplyToId,
+      fallbackInReplyToId,
+      recipientAccts,
+      recipientIds,
+      mediaIds,
+      idempotencyKey,
+    }: {
+      roomId: string;
+      text: string;
 
-    inReplyToId?: string;
+      inReplyToId?: string;
 
-    fallbackInReplyToId?: string;
-    recipientAccts: string[];
-    recipientIds: string[];
-    mediaIds?: string[];
+      fallbackInReplyToId?: string;
+      recipientAccts: string[];
+      recipientIds: string[];
+      mediaIds?: string[];
 
-    localId: string;
-    idempotencyKey: string;
-    createdAt: string;
-  }) =>
+      localId: string;
+      idempotencyKey: string;
+      createdAt: string;
+    },
+    { dispatch },
+  ) =>
     enqueueDmSend(roomId, async (previousSentId) => {
       const send = (target?: string) =>
         apiSendDmMessage({
@@ -173,8 +183,10 @@ export const sendDmMessage = createDataLoadingThunk(
           !target ||
           target === fallbackInReplyToId ||
           responseStatusOf(error) !== 404
-        )
+        ) {
+          dispatch(refreshLimitsAfterRejection(error));
           throw error;
+        }
 
         return send(fallbackInReplyToId);
       }
@@ -219,6 +231,45 @@ export const setDmRoomNickname = createDataLoadingThunk(
     accountId: string;
     nickname: string;
   }) => apiSetDmRoomNickname(roomId, accountId, nickname),
+);
+
+export const fetchDmRoomCategories = createDataLoadingThunk(
+  'dm_rooms/fetch_categories',
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  (_args: { skipAlert?: boolean } = {}) => apiGetDmRoomCategories(),
+  { useLoadingBar: false },
+);
+
+export const createDmRoomCategory = createDataLoadingThunk(
+  'dm_rooms/create_category',
+  ({ name }: { name: string }) => apiCreateDmRoomCategory(name),
+);
+
+export const renameDmRoomCategory = createDataLoadingThunk(
+  'dm_rooms/rename_category',
+  ({ id, name }: { id: string; name: string }) =>
+    apiRenameDmRoomCategory(id, name),
+);
+
+export const deleteDmRoomCategory = createDataLoadingThunk(
+  'dm_rooms/delete_category',
+  async ({ id }: { id: string }) => {
+    await apiDeleteDmRoomCategory(id);
+
+    return { id };
+  },
+);
+
+export const setDmRoomCategory = createDataLoadingThunk(
+  'dm_rooms/set_category',
+  ({ roomId, categoryId }: { roomId: string; categoryId: string | null }) =>
+    apiSetDmRoomCategory(roomId, categoryId),
+);
+
+export const setDmRoomsCategory = createDataLoadingThunk(
+  'dm_rooms/set_rooms_category',
+  ({ roomIds, categoryId }: { roomIds: string[]; categoryId: string | null }) =>
+    apiSetDmRoomsCategory(roomIds, categoryId),
 );
 
 export const hideDmMessage = createDataLoadingThunk(
@@ -330,30 +381,91 @@ export const pollDmChat = createThunk(
   },
 );
 
-const STREAM_REFRESH_DELAY = 400;
+const ROOM_COALESCE_MS = 30;
+const LIST_SYNC_DELAY = 1000;
+const LIST_SYNC_MAX_WAIT = 3000;
 
-let streamRefreshTimer: ReturnType<typeof setTimeout> | undefined;
+let roomTimer: ReturnType<typeof setTimeout> | undefined;
+let roomInFlight = false;
+let roomAgain = false;
+let listTimer: ReturnType<typeof setTimeout> | undefined;
+let listRequestedSince: number | null = null;
+
+interface StreamThunkApi {
+  dispatch: (action: unknown) => unknown;
+  getState: () => unknown;
+}
+
+const activeRoomId = (getState: () => unknown) =>
+  selectDmRooms(getState()).activeRoomId;
+
+const readActiveRoom = async ({ dispatch, getState }: StreamThunkApi) => {
+  const roomId = activeRoomId(getState);
+  if (!roomId) return;
+
+  const ids = selectDmRoomMessages(getState(), roomId)?.statusIds ?? [];
+
+  await dispatch(fetchDmRoomStatuses({ roomId, sinceId: ids[ids.length - 1] }));
+};
+
+const scheduleRoomRead = (api: StreamThunkApi) => {
+  if (roomInFlight) {
+    roomAgain = true;
+    return;
+  }
+  if (roomTimer) return;
+
+  roomTimer = setTimeout(() => {
+    roomTimer = undefined;
+    roomInFlight = true;
+
+    void readActiveRoom(api).finally(() => {
+      roomInFlight = false;
+      if (!roomAgain) return;
+
+      roomAgain = false;
+      scheduleRoomRead(api);
+    });
+  }, ROOM_COALESCE_MS);
+};
+
+const scheduleListSync = ({ dispatch }: StreamThunkApi, delay: number) => {
+  const now = Date.now();
+  listRequestedSince ??= now;
+
+  const deadline = listRequestedSince + LIST_SYNC_MAX_WAIT;
+  clearTimeout(listTimer);
+  listTimer = setTimeout(
+    () => {
+      listTimer = undefined;
+      listRequestedSince = null;
+      void dispatch(fetchDmRooms({ refresh: true }));
+    },
+    Math.max(0, Math.min(delay, deadline - now)),
+  );
+};
+
+export const resetDmStreamUpdateForTests = () => {
+  clearTimeout(roomTimer);
+  clearTimeout(listTimer);
+  roomTimer = undefined;
+  listTimer = undefined;
+  roomInFlight = false;
+  roomAgain = false;
+  listRequestedSince = null;
+};
 
 export const dmChatStreamUpdate = createThunk(
   'dm_rooms/stream_update',
   (_arg, { dispatch, getState }) => {
-    if (streamRefreshTimer) clearTimeout(streamRefreshTimer);
+    const api: StreamThunkApi = { dispatch, getState };
 
-    streamRefreshTimer = setTimeout(() => {
-      streamRefreshTimer = undefined;
+    if (!activeRoomId(getState)) {
+      scheduleListSync(api, ROOM_COALESCE_MS);
+      return;
+    }
 
-      void dispatch(fetchDmRooms({ refresh: true }));
-
-      const state: unknown = getState();
-      const roomId = selectDmRooms(state).activeRoomId;
-
-      if (!roomId) return;
-
-      const ids = selectDmRoomMessages(state, roomId)?.statusIds ?? [];
-
-      void dispatch(
-        fetchDmRoomStatuses({ roomId, sinceId: ids[ids.length - 1] }),
-      );
-    }, STREAM_REFRESH_DELAY);
+    scheduleRoomRead(api);
+    scheduleListSync(api, LIST_SYNC_DELAY);
   },
 );

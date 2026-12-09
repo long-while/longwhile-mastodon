@@ -1,4 +1,5 @@
 import {
+  OAUTH_BROADCAST_CHANNEL,
   cleanupCallbackHandler,
   initializeCallbackHandler,
   openOAuthPopup,
@@ -138,5 +139,75 @@ describe('multi-account callback handler', () => {
     await flush();
 
     expect(outcome.settled).toBe(false);
+  });
+});
+
+describe('multi-account callback handler over BroadcastChannel', () => {
+  let peer: BroadcastChannel;
+  let acks: unknown[];
+
+  const waitFor = (predicate: () => boolean) =>
+    vi.waitFor(() => {
+      expect(predicate()).toBe(true);
+    });
+
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    initializeCallbackHandler();
+    acks = [];
+    peer = new BroadcastChannel(OAUTH_BROADCAST_CHANNEL);
+    peer.onmessage = (event: MessageEvent) => {
+      acks.push(event.data);
+    };
+  });
+
+  afterEach(() => {
+    peer.close();
+    cleanupCallbackHandler();
+    vi.restoreAllMocks();
+  });
+
+  it('resolves the waiting request without a code and acknowledges it', async () => {
+    const outcome = track(
+      openOAuthPopup('/oauth/authorize', 's1', fakePopup()),
+    );
+
+    peer.postMessage({ type: 'multi-account-callback', state: 's1' });
+
+    await waitFor(() => outcome.settled);
+    expect(outcome.value).toEqual({ state: 's1', code: '' });
+    await waitFor(() => acks.length === 1);
+    expect(acks[0]).toEqual({
+      type: 'multi-account-callback-ack',
+      state: 's1',
+    });
+  });
+
+  it('stays silent about a state nobody is waiting for', async () => {
+    const outcome = track(
+      openOAuthPopup('/oauth/authorize', 's1', fakePopup()),
+    );
+
+    peer.postMessage({ type: 'multi-account-callback', state: 'other' });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(outcome.settled).toBe(false);
+    expect(acks).toEqual([]);
+  });
+
+  it('ignores a broadcast that tries to carry a code of its own', async () => {
+    const outcome = track(
+      openOAuthPopup('/oauth/authorize', 's1', fakePopup()),
+    );
+
+    peer.postMessage({
+      type: 'multi-account-callback',
+      state: 's1',
+      code: 'injected',
+    });
+
+    await waitFor(() => outcome.settled);
+    expect(outcome.value).toEqual({ state: 's1', code: '' });
   });
 });

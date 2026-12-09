@@ -1,7 +1,7 @@
 import {
   OAUTH_POPUP_NAME,
   closeBlankOAuthPopup,
-  isIosHomeScreenApp,
+  isStandaloneDisplay,
   openBlankOAuthPopup,
 } from '../oauth_popup';
 
@@ -64,19 +64,58 @@ describe('oauth_popup', () => {
     }).not.toThrow();
   });
 
-  it('recognises the iOS Home Screen app only', () => {
+  describe('isStandaloneDisplay', () => {
     const nav = navigator as Navigator & { standalone?: boolean };
 
-    Object.defineProperty(nav, 'standalone', {
-      value: true,
-      configurable: true,
-    });
-    expect(isIosHomeScreenApp()).toBe(true);
+    const setStandalone = (value: boolean | undefined) => {
+      Object.defineProperty(nav, 'standalone', { value, configurable: true });
+    };
 
-    Object.defineProperty(nav, 'standalone', {
-      value: undefined,
-      configurable: true,
+    const setDisplayMode = (matches: boolean) => {
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        writable: true,
+        value: vi.fn((query: string) => ({
+          matches: matches && query === '(display-mode: standalone)',
+        })),
+      });
+    };
+
+    afterEach(() => {
+      setStandalone(undefined);
+      setDisplayMode(false);
     });
-    expect(isIosHomeScreenApp()).toBe(false);
+
+    it('recognises the iOS Home Screen app', () => {
+      setStandalone(true);
+      setDisplayMode(false);
+
+      expect(isStandaloneDisplay()).toBe(true);
+    });
+
+    it('recognises an installed app by its display mode (Android)', () => {
+      setStandalone(undefined);
+      setDisplayMode(true);
+
+      expect(isStandaloneDisplay()).toBe(true);
+    });
+
+    it('treats a browser tab as not standalone', () => {
+      setStandalone(undefined);
+      setDisplayMode(false);
+
+      expect(isStandaloneDisplay()).toBe(false);
+    });
+
+    it('treats a missing matchMedia as not standalone', () => {
+      setStandalone(undefined);
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        writable: true,
+        value: undefined,
+      });
+
+      expect(isStandaloneDisplay()).toBe(false);
+    });
   });
 });

@@ -35,6 +35,10 @@ module Status::Visibility
 
   alias sign? distributable?
 
+  def announcement_account_post?
+    PublicFeed::ANNOUNCEMENT_VISIBILITIES.include?(visibility) && account.announcement_account?
+  end
+
   private
 
   def set_visibility

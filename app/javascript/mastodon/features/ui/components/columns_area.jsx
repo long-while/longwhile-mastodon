@@ -18,6 +18,9 @@ import {
   BookmarkedStatuses,
   ListTimeline,
   Directory,
+  PendingMentions,
+  Messages,
+  ScheduledStatuses,
 } from '../util/async-components';
 import { useColumnsContext } from '../util/columns_context';
 
@@ -40,6 +43,9 @@ const componentMap = {
   'BOOKMARKS': BookmarkedStatuses,
   'LIST': ListTimeline,
   'DIRECTORY': Directory,
+  'PENDING_MENTIONS': PendingMentions,
+  'MESSAGES': Messages,
+  'SCHEDULED_STATUSES': ScheduledStatuses,
 };
 
 const TabsBarPortal = () => {

@@ -69,6 +69,8 @@ module NotificationFallbackConcern
         'notification_fallbacks.collection_update.title_html',
         name: account
       )
+    when :announcement
+      I18n.t('notification_fallbacks.announcement.title')
     end
   end
 
@@ -86,7 +88,7 @@ module NotificationFallbackConcern
         'notification_fallbacks.moderation_warning.summary_html',
         link: link_to(I18n.t('notification_fallbacks.generic.sign_in'), disputes_strike_url(object.account_warning.id))
       )
-    when :'admin.sign_up', :'admin.report', :added_to_collection, :collection_update
+    when :'admin.sign_up', :'admin.report', :added_to_collection, :collection_update, :announcement
       I18n.t(
         'notification_fallbacks.generic.summary_html',
         link: link_to(I18n.t('notification_fallbacks.generic.sign_in'), root_url)

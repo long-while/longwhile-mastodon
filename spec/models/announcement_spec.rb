@@ -179,4 +179,14 @@ RSpec.describe Announcement do
       end
     end
   end
+
+  describe '.text_for' do
+    it 'drops the formatting markers' do
+      expect(described_class.text_for(Fabricate.build(:status, text: '**점검** [center]안내[/center]'))).to eq "점검\n안내"
+    end
+
+    it 'falls back to the content warning without text' do
+      expect(described_class.text_for(Fabricate.build(:status, text: '', spoiler_text: '경고'))).to eq '경고'
+    end
+  end
 end

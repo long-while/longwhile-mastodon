@@ -1,4 +1,5 @@
 - content_for :body_classes, 'app-body'
+- content_for :styles_after_splash, 'true'
 - content_for :header_tags do
   - if user_signed_in?
     %meta{ name: 'initialPath', content: request.path }
@@ -8,9 +9,25 @@
   = render_initial_state
   = vite_typescript_tag 'application.ts', crossorigin: 'anonymous'
 
+:ruby
+  system_theme = current_theme == 'system'
+  splash_bg = system_theme ? 'transparent' : theme_color_for(current_theme)
+  splash_fg = !system_theme && !current_theme.to_s.end_with?('-light') ? '#8b98a5' : '#536471'
 .notranslate.app-holder#mastodon{ data: { props: default_props.to_json } }
+  -# haml-lint:disable InlineStyles
+  .app-splash{ role: 'status', style: "position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#{splash_bg};color:#{splash_fg}" }
+    %svg.app-splash__spinner{ width: 50, height: 50, viewBox: '0 0 50 50', 'aria-hidden': 'true' }
+      %g
+        %animateTransform{ attributeName: 'transform', type: 'rotate', from: '0 25 25', to: '360 25 25', dur: '1.4s', repeatCount: 'indefinite' }
+        %circle{ cx: 25, cy: 25, r: 22, fill: 'none', stroke: 'currentColor', 'stroke-width': 6, 'stroke-dasharray': '1 200' }
+          %animate{ attributeName: 'stroke-dasharray', values: '1 200;100 200;100 200', keyTimes: '0;0.5;1', dur: '1.4s', repeatCount: 'indefinite' }
+          %animate{ attributeName: 'stroke-dashoffset', values: '0;-15;-125', keyTimes: '0;0.5;1', dur: '1.4s', repeatCount: 'indefinite' }
+    %span{ style: 'position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap' }= t('errors.loading')
   %noscript
     = image_tag frontend_asset_path('images/logo.svg'), alt: 'Mastodon'
 
     %div
       = t('errors.noscript_html', apps_path: 'https://joinmastodon.org/apps')
+= theme_style_tags current_theme
+= custom_wordmark_tag
+= custom_stylesheet
