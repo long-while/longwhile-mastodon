@@ -13,7 +13,8 @@
     - else
       %li.positive-hint= t('deletes.warning.email_change_html', path: edit_user_registration_path)
       %li.positive-hint= t('deletes.warning.email_reconfirmation_html', path: new_user_confirmation_path)
-      %li.positive-hint= t('deletes.warning.email_contact_html', email: Setting.site_contact_email)
+      - if Setting.site_contact_email.present?
+        %li.positive-hint= t('deletes.warning.email_contact_html', email: Setting.site_contact_email)
       %li.positive-hint= t('deletes.warning.username_available')
 
   %p.hint= t('deletes.warning.more_details_html', terms_path: privacy_policy_path)

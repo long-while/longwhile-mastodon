@@ -392,4 +392,18 @@ describe('<ProfileEditModal />', () => {
         .getAttribute('href'),
     ).toBe('/settings/profile');
   });
+
+  it('asks before leaving through the advanced settings link with unsaved edits', async () => {
+    const { onClose } = await renderModal();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    fireEvent.change(screen.getByLabelText('Name'), {
+      target: { value: '고친 이름' },
+    });
+    fireEvent.click(screen.getByRole('link', { name: 'Advanced settings' }));
+
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    confirm.mockRestore();
+  });
 });

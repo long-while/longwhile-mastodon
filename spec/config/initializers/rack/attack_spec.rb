@@ -167,6 +167,26 @@ RSpec.describe Rack::Attack, type: :request do
     end
   end
 
+  describe 'throttle excessive follow cleanup requests by account' do
+    let(:throttle) { 'throttle_follow_cleanup/account' }
+    let(:limit) { 10 }
+    let(:period) { 5.minutes }
+    let(:user) { Fabricate(:user) }
+    let(:token) { Fabricate(:accessible_access_token, resource_owner_id: user.id, scopes: 'write:follows') }
+    let(:discriminator) { user.id }
+    let(:path) { '/api/v1/follow_cleanup' }
+    let(:request) { -> { post path, headers: { 'REMOTE_ADDR' => remote_ip, 'Authorization' => "Bearer #{token.token}" }, params: { operation: 'unfollow', account_ids: [] } } }
+
+    it_behaves_like 'throttled endpoint'
+
+    it 'does not count reads' do
+      key = "#{(Time.now.to_i / period.seconds).to_i}:#{throttle}:#{discriminator}"
+
+      expect { get path, headers: { 'Authorization' => "Bearer #{token.token}" } }
+        .to_not(change { described_class.cache.read(key) })
+    end
+  end
+
   describe 'throttle excessive sign-up requests by IP address' do
     context 'when accessed through the website' do
       let(:throttle) { 'throttle_sign_up_attempts/ip' }

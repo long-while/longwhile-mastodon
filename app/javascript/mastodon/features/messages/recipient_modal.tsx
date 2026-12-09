@@ -165,6 +165,7 @@ const DmRecipientModal: React.FC<{
   const [query, setQuery] = useState('');
   const [accountIds, setAccountIds] = useState<string[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [resultsQuery, setResultsQuery] = useState('');
   const [searched, setSearched] = useState(false);
   const [hasError, setHasError] = useState(false);
 
@@ -251,6 +252,7 @@ const DmRecipientModal: React.FC<{
 
           dispatch(importFetchedAccounts(data));
           setAccountIds(data.map((a) => a.id).filter((id) => id !== me));
+          setResultsQuery(value);
           setSearched(true);
           setIsSearching(false);
           return '';
@@ -384,13 +386,29 @@ const DmRecipientModal: React.FC<{
         return;
       }
 
+      if (hasQuery && (isSearching || resultsQuery !== query)) {
+        runSearch.flush();
+        return;
+      }
+
       const first = visibleIds[0];
 
       if (!first) return;
 
       handleSelect(first);
     },
-    [handleSelect, handleStart, isGroup, selectedIds.length, visibleIds],
+    [
+      handleSelect,
+      handleStart,
+      hasQuery,
+      isGroup,
+      isSearching,
+      query,
+      resultsQuery,
+      runSearch,
+      selectedIds.length,
+      visibleIds,
+    ],
   );
 
   return (

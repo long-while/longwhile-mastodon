@@ -12,9 +12,9 @@ class Settings::NotificationsController < Settings::PreferencesBaseController
       current_user.update!(user_params)
     end
 
-    I18n.locale = current_user.locale
     redirect_to after_update_redirect_path, notice: I18n.t('generic.changes_saved_msg')
   rescue ActiveRecord::RecordInvalid
+    flash.now[:alert] = I18n.t('settings.save_failed') if current_user.errors.empty?
     render :show
   end
 

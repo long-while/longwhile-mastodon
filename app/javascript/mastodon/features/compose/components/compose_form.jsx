@@ -157,11 +157,11 @@ class ComposeForm extends ImmutablePureComponent {
   };
 
   getSplitPlan = () => {
-    const { isEditing, isScheduled, isEditingScheduled, text, spoiler, spoilerText, maxChars } = this.props;
+    const { isEditing, isScheduled, isEditingScheduled, text, spoiler, spoilerText, maxChars, privacy } = this.props;
 
     if (isEditing || isScheduled || isEditingScheduled) return undefined;
 
-    const input = { text, replyPrefix: this.replyMentionsPrefix(), spoilerText: spoiler ? spoilerText : '', maxChars };
+    const input = { text, replyPrefix: this.replyMentionsPrefix(), spoilerText: spoiler ? spoilerText : '', maxChars, visibility: privacy };
     const last = this.splitCache;
 
     if (last && Object.keys(input).every(key => last.input[key] === input[key])) return last.plan;

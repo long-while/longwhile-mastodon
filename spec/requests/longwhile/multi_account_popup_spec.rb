@@ -77,7 +77,18 @@ RSpec.describe 'Multi-account popup' do
       get '/multi_accounts/callback', params: { state: 'unknown', code: 'the-code' }
 
       expect(response).to have_http_status(400)
-      expect(response.body).to include('Authorization Error')
+      expect(response.body).to include('인증 오류')
+      expect(response.body).to include('lang="ko"')
+      expect(response.body).to_not include('Authorization Error')
+    end
+
+    it 'shows the success page in Korean' do
+      store_state
+
+      get '/multi_accounts/callback', params: { state: 'state-1', code: 'the-code' }
+
+      expect(response.body).to include('인증 완료')
+      expect(response.body).to include('이 창은 자동으로 닫힙니다')
     end
 
     it 'reports a missing code as an error page' do

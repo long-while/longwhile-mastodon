@@ -1,0 +1,7 @@
+@use 'variables' as *;
+
+$lw-danger-text: color-mix(
+  in srgb,
+  var(--color-brand-longwhile-danger, #{$error-value-color}) 85%,
+  #{$primary-text-color}
+);

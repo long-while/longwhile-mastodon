@@ -258,7 +258,9 @@ describe('in the home screen app', () => {
     expect(wrapper?.style.getPropertyValue('--lw-follow-offset')).toBe('70px');
 
     act(() => {
-      window.dispatchEvent(new Event('touchend'));
+      window.dispatchEvent(
+        Object.assign(new Event('touchend'), { touches: [] }),
+      );
       vi.advanceTimersByTime(SETTLE_AFTER_IDLE_MS);
     });
     expect(wrapper?.style.getPropertyValue('--lw-follow-offset')).toBe(

@@ -17,7 +17,7 @@ RSpec.describe 'Web app shell' do
       /notifications
       /search/posts
       /follow_cleanup
-    ) + ["/@#{user.account.username}/favourites"]
+    ) + %w(favourites 123/reblogs 123/favourites).map { |tail| "/@#{user.account.username}/#{tail}" }
   end
 
   def initial_state

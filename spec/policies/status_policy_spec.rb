@@ -86,6 +86,30 @@ RSpec.describe StatusPolicy, type: :model do
     end
   end
 
+  context 'with a status on the announcement board' do
+    permissions :show? do
+      let(:staff_author) { Fabricate(:account) }
+      let(:viewer)       { Fabricate(:account) }
+
+      %i(private unlisted).each do |visibility|
+        it "opens a #{visibility} post to a non-follower while announced, and not after" do
+          post = Fabricate(:status, account: staff_author, visibility: visibility)
+          board = Announcement.create!(status: post, text: 'x', published: true, published_at: Time.now.utc)
+
+          expect(subject).to permit(viewer, post)
+          expect(subject).to_not permit(nil, post)
+
+          staff_author.block!(viewer)
+          expect(subject).to_not permit(viewer, post)
+
+          staff_author.unblock!(viewer)
+          board.update!(published: false)
+          expect(subject).to_not permit(viewer, post)
+        end
+      end
+    end
+  end
+
   context 'with the permission of quote?' do
     permissions :quote? do
       it 'does not grant access when direct and account is viewer' do

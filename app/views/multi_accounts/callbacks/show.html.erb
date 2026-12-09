@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html>
+<html lang="ko">
 <head>
-  <title>Multi-Account Authorization</title>
+  <title><%= site_hostname %> 계정 추가</title>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <script nonce="<%= content_security_policy_nonce %>">
     (function() {
@@ -152,16 +153,16 @@
 </head>
 <body>
   <% if @error.present? %>
-    <h1>Authorization Error</h1>
+    <h1>인증 오류</h1>
     <p><%= @error %></p>
-    <p id='ma-notice'>This window will close automatically...</p>
+    <p id='ma-notice'>이 창은 자동으로 닫힙니다…</p>
   <% else %>
-    <h1>Authorization Successful</h1>
-    <p id='ma-notice'>This window will close automatically...</p>
+    <h1>인증 완료</h1>
+    <p id='ma-notice'>이 창은 자동으로 닫힙니다…</p>
   <% end %>
-  <p id='ma-fallback' hidden><a href='/'>Return to <%= site_hostname %></a></p>
+  <p id='ma-fallback' hidden><a href='/'><%= site_hostname %>(으)로 돌아가기</a></p>
   <noscript>
-    <p><a href='/'>Return to <%= site_hostname %></a></p>
+    <p><a href='/'><%= site_hostname %>(으)로 돌아가기</a></p>
   </noscript>
 </body>
 </html>

@@ -94,6 +94,8 @@ class Api::V1::DmRoomsController < Api::BaseController
     end
 
     render json: { room_ids: room_ids.map(&:to_s), category_id: category&.id&.to_s }
+  rescue ActiveRecord::InvalidForeignKey
+    raise Mastodon::ValidationError, I18n.t('dm_room_categories.errors.unknown_category')
   end
 
   def destroy

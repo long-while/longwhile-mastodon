@@ -90,6 +90,16 @@ RSpec.describe Notification do
       expect(visible?(status)).to be true
     end
 
+    it 'shows an unlisted post while it is on the board, and not once it is off' do
+      status = Fabricate(:status, account: staff, visibility: :unlisted)
+      board = Announcement.create!(status: status, text: 'x', published: true, published_at: Time.now.utc)
+
+      expect(visible?(status)).to be true
+
+      board.update!(published: false)
+      expect(visible?(status)).to be false
+    end
+
     it 'falls back to the policy once the post is off the board' do
       status = Fabricate(:status, account: staff, visibility: :private)
 

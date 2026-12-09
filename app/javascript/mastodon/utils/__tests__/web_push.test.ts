@@ -106,6 +106,27 @@ describe('the opt-out flag', () => {
     setPushOptedOut(false);
     expect(isPushOptedOut()).toBe(false);
   });
+
+  it('is kept per account so one account turning push off does not mute another', () => {
+    setPushOptedOut(true, '7');
+
+    expect(isPushOptedOut('7')).toBe(true);
+    expect(isPushOptedOut('8')).toBe(false);
+    expect(isPushOptedOut()).toBe(false);
+
+    setPushOptedOut(false, '7');
+    expect(isPushOptedOut('7')).toBe(false);
+  });
+
+  it('falls back to the old device-wide flag until the account has its own', () => {
+    localStorage.setItem('ma_push_opt_out', '1');
+
+    expect(isPushOptedOut('7')).toBe(true);
+
+    setPushOptedOut(false, '7');
+    expect(isPushOptedOut('7')).toBe(false);
+    expect(isPushOptedOut('8')).toBe(true);
+  });
 });
 
 describe('subscription helpers', () => {

@@ -63,7 +63,7 @@ RSpec.describe 'Web app shell' do
       it 'is dark for a dark theme' do
         Setting.theme = 'mastodon-bird-ui-dark'
 
-        expect(manifest).to include(theme_color: Themes::THEME_COLORS[:dark], background_color: Themes::THEME_COLORS[:dark])
+        expect(manifest).to include(theme_color: '#10171e', background_color: '#10171e')
       end
 
       it 'falls back to the default (dark) theme for an unknown name' do

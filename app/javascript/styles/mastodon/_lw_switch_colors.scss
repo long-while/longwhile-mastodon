@@ -1,0 +1,7 @@
+@use 'variables' as *;
+
+$lw-switch-off: color-mix(
+  in srgb,
+  var(--color-fg, #{$primary-text-color}) 35%,
+  var(--color-bg, #{$ui-base-color})
+);

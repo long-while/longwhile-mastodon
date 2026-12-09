@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 
-import { layoutFromWindow } from 'mastodon/is_mobile';
+import { useMobileLayout } from 'mastodon/hooks/useMobileLayout';
 import { isStandaloneDisplay } from 'mastodon/utils/display_mode';
 import { registerSwipeScreen } from 'mastodon/utils/swipe_navigation';
 
 export const useSwipeDrawerScreen = (enabled = true) => {
   const [standalone] = useState(isStandaloneDisplay);
-  const [mobile] = useState(() => layoutFromWindow() === 'mobile');
+  const mobile = useMobileLayout();
   const active = enabled && standalone && mobile;
 
   useEffect(() => {

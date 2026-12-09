@@ -1,5 +1,14 @@
+import { SERVER_RENDERED_PREFIXES } from 'mastodon/utils/sw_navigation';
+
 export const SETTINGS_FRAME_PREFIX = '/config';
 const DEFAULT_INNER_PATH = '/settings/profile';
+
+const FRAME_PREFIXES = [...SERVER_RENDERED_PREFIXES, '/invites'];
+
+const isFramePath = (pathname: string): boolean =>
+  FRAME_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
 
 export const innerPathFor = (pathname: string, search: string): string => {
   const rest = pathname.slice(SETTINGS_FRAME_PREFIX.length);
@@ -11,7 +20,12 @@ export const innerPathFor = (pathname: string, search: string): string => {
 export const outerPathFor = (innerPath: string): string =>
   `${SETTINGS_FRAME_PREFIX}${innerPath}`;
 
-export const interceptedPath = (
+export type FrameLink =
+  | { kind: 'frame'; path: string }
+  | { kind: 'same' }
+  | { kind: 'top'; path: string };
+
+export const classifyLink = (
   event: Pick<
     MouseEvent,
     | 'defaultPrevented'
@@ -23,7 +37,7 @@ export const interceptedPath = (
     | 'target'
   >,
   current: Location,
-): string | null => {
+): FrameLink | null => {
   if (event.defaultPrevented || event.button !== 0) return null;
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
     return null;
@@ -37,14 +51,28 @@ export const interceptedPath = (
   if (link.dataset.method || link.dataset.confirm || link.dataset.remote)
     return null;
 
-  const url = new URL(link.getAttribute('href') ?? '', current.href);
-  if (url.origin !== current.origin) return null;
-  if (
-    url.pathname === current.pathname &&
-    url.search === current.search &&
-    url.hash
-  )
-    return null;
+  const href = link.getAttribute('href') ?? '';
+  if (href === '' || href === '#') return null;
 
-  return `${url.pathname}${url.search}`;
+  const url = new URL(href, current.href);
+  if (url.origin !== current.origin) return null;
+
+  const samePage =
+    url.pathname === current.pathname && url.search === current.search;
+  if (samePage && url.hash) return null;
+  if (samePage) return { kind: 'same' };
+
+  const path = `${url.pathname}${url.search}`;
+  if (isFramePath(url.pathname)) return { kind: 'frame', path };
+
+  return { kind: 'top', path: `${path}${url.hash}` };
+};
+
+export const interceptedPath = (
+  event: Parameters<typeof classifyLink>[0],
+  current: Location,
+): string | null => {
+  const link = classifyLink(event, current);
+
+  return link?.kind === 'frame' ? link.path : null;
 };

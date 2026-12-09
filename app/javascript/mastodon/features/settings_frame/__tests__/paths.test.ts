@@ -1,4 +1,9 @@
-import { innerPathFor, interceptedPath, outerPathFor } from '../paths';
+import {
+  classifyLink,
+  innerPathFor,
+  interceptedPath,
+  outerPathFor,
+} from '../paths';
 
 const here = new URL(
   'https://example.test/settings/profile',
@@ -81,5 +86,52 @@ describe('interceptedPath', () => {
       clickOn('<a href="/x" data-hit>x</a>', { metaKey: true }),
     ).toBeNull();
     expect(clickOn('<button data-hit>x</button>')).toBeNull();
+  });
+
+  it('only takes server-rendered settings paths, web app pages go to the top window', () => {
+    expect(clickOn('<a href="/admin/reports" data-hit>x</a>')).toBe(
+      '/admin/reports',
+    );
+    expect(clickOn('<a href="/filters/1/edit" data-hit>x</a>')).toBe(
+      '/filters/1/edit',
+    );
+    expect(clickOn('<a href="/invites" data-hit>x</a>')).toBe('/invites');
+    expect(clickOn('<a href="/@someone" data-hit>x</a>')).toBeNull();
+    expect(clickOn('<a href="/@someone/123" data-hit>x</a>')).toBeNull();
+
+    document.body.innerHTML = '<a href="/@someone/123#top" data-hit>x</a>';
+    const link = classifyLink(
+      {
+        defaultPrevented: false,
+        button: 0,
+        metaKey: false,
+        ctrlKey: false,
+        shiftKey: false,
+        altKey: false,
+        target: document.querySelector('[data-hit]'),
+      },
+      here,
+    );
+    expect(link).toEqual({ kind: 'top', path: '/@someone/123#top' });
+  });
+
+  it('does nothing for the page already shown and for a bare #', () => {
+    expect(clickOn('<a href="/settings/profile" data-hit>x</a>')).toBeNull();
+    expect(clickOn('<a href="#" data-hit>x</a>')).toBeNull();
+
+    document.body.innerHTML = '<a href="/settings/profile" data-hit>x</a>';
+    const link = classifyLink(
+      {
+        defaultPrevented: false,
+        button: 0,
+        metaKey: false,
+        ctrlKey: false,
+        shiftKey: false,
+        altKey: false,
+        target: document.querySelector('[data-hit]'),
+      },
+      here,
+    );
+    expect(link).toEqual({ kind: 'same' });
   });
 });

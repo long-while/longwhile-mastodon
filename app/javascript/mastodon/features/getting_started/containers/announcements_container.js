@@ -9,9 +9,15 @@ import Announcements from '../components/announcements';
 
 const customEmojiMap = createSelector([state => state.get('custom_emojis')], items => items.reduce((map, emoji) => map.set(emoji.get('shortcode'), emoji), ImmutableMap()));
 
+const loadedStatusAnnouncementIds = state => state.getIn(['announcements', 'items'])
+  .map(item => item.get('status_id'))
+  .filter(statusId => statusId && state.getIn(['statuses', statusId]) != null)
+  .join(',');
+
 const mapStateToProps = state => ({
   announcements: state.getIn(['announcements', 'items']),
   emojiMap: customEmojiMap(state),
+  loadedStatusIds: loadedStatusAnnouncementIds(state),
 });
 
 const mapDispatchToProps = dispatch => ({

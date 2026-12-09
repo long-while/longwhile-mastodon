@@ -1,3 +1,5 @@
+import { BADGE_CACHE } from './app_badge';
+
 export const CACHE_NAME_PREFIX = 'mastodon-';
 export const WEB_CACHE = `${CACHE_NAME_PREFIX}web`;
 export const MEDIA_CACHE = `m${CACHE_NAME_PREFIX}media`;
@@ -69,6 +71,24 @@ a{display:inline-block;padding:12px 28px;border-radius:999px;background:#ff7f40;
   });
 };
 
+const notificationsGranted = () => self.Notification?.permission === 'granted';
+
+export const clearSessionResidue = async () => {
+  const steps = [async () => caches.delete(BADGE_CACHE)];
+
+  if (notificationsGranted()) {
+    steps.push(
+      async () => {
+        const shown = await self.registration?.getNotifications?.();
+        shown?.forEach((notification) => notification.close());
+      },
+      async () => self.navigator?.clearAppBadge?.(),
+    );
+  }
+
+  await Promise.allSettled(steps.map((step) => step()));
+};
+
 const handleSignOut = (event) => {
   const asyncResponse = fetch(event.request);
 
@@ -78,6 +98,7 @@ const handleSignOut = (event) => {
         caches.delete(WEB_CACHE),
         caches.delete(MEDIA_CACHE),
         indexedDB.deleteDatabase('mastodon'),
+        clearSessionResidue(),
       ]).then(() => response);
     }
 

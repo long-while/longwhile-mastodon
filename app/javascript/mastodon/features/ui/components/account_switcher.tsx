@@ -59,7 +59,7 @@ import { AccountSheet } from './account_sheet';
 import { AccountLinkNotice } from './account_switcher_link_notice';
 import { messages } from './account_switcher_messages';
 
-const ADD_ACCOUNT_WATCHDOG_TIMEOUT = 100000;
+const ADD_ACCOUNT_WATCHDOG_TIMEOUT = 15 * 60 * 1000 + 60 * 1000;
 
 type MultiAccountsModule = typeof MultiAccountsApi;
 type CallbackHandlerModule = typeof CallbackHandler;
@@ -184,10 +184,7 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
       const { initializeCallbackHandler, cleanupCallbackHandler } =
         await loadCallbackHandlerModule();
 
-      if (!isMounted) {
-        cleanupCallbackHandler();
-        return;
-      }
+      if (!isMounted) return;
 
       initializeCallbackHandler();
       cleanupHandler = cleanupCallbackHandler;
@@ -197,13 +194,7 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
 
     return () => {
       isMounted = false;
-      if (cleanupHandler) {
-        cleanupHandler();
-      } else {
-        void loadCallbackHandlerModule().then(({ cleanupCallbackHandler }) => {
-          cleanupCallbackHandler();
-        });
-      }
+      cleanupHandler?.();
     };
   }, []);
 

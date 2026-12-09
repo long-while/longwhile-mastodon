@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { NAVIGATE_REQUEST, openUrl } from '../open_url';
+import { NAVIGATE_REQUEST, openUrl, withPushTarget } from '../open_url';
 
 const windowClient = ({ reply, focused = true, navigate = true } = {}) => {
   const client = {
@@ -83,6 +83,32 @@ describe('openUrl', () => {
 
     expect(front.postMessage).toHaveBeenCalled();
     expect(background.postMessage).not.toHaveBeenCalled();
+  });
+
+  it('tells the web app which account the notification is for', async () => {
+    const client = windowClient({ reply: { ok: true } });
+
+    await openUrl(clientsWith([client]), '/@bob/5', 10, '7');
+
+    expect(client.postMessage).toHaveBeenCalledWith(
+      { type: NAVIGATE_REQUEST, path: '/@bob/5', accountId: '7' },
+      expect.any(Array),
+    );
+  });
+
+  it('tags the address with the account when it has to navigate or open a window itself', async () => {
+    const stale = windowClient();
+    await openUrl(clientsWith([stale]), '/@bob/5?a=1#x', 10, '7');
+    expect(stale.navigate).toHaveBeenCalledWith('/@bob/5?a=1&ma_for=7#x');
+
+    const none = clientsWith([]);
+    await openUrl(none, '/messages/1', 10, '7');
+    expect(none.openWindow).toHaveBeenCalledWith('/messages/1?ma_for=7');
+  });
+
+  it('keeps plain addresses when the account is unknown', () => {
+    expect(withPushTarget('/home', null)).toBe('/home');
+    expect(withPushTarget('/home', '12')).toBe('/home?ma_for=12');
   });
 
   it('opens a window when the client cannot navigate', async () => {

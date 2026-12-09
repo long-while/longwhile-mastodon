@@ -1,6 +1,7 @@
 import { IntlMessageFormat } from 'intl-messageformat';
 import { defineMessages } from 'react-intl';
 
+import { me } from '../initial_state';
 import { unescapeHTML } from '../utils/html';
 import { requestNotificationPermission } from '../utils/notifications';
 import { setPushOptedOut } from '../utils/web_push';
@@ -92,7 +93,7 @@ export function requestBrowserPermission(callback = noOp) {
       callback(permission);
 
       if (permission === 'granted') {
-        setPushOptedOut(false);
+        setPushOptedOut(false, me);
         dispatch(registerPushNotifications());
       }
     });

@@ -87,6 +87,21 @@ describe('chunk load recovery', () => {
     vi.restoreAllMocks();
   });
 
+  it('does not reload while offline and leaves the error alone', () => {
+    const reload = vi.fn();
+    const event = preloadError();
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+
+    handleChunkLoadError(event, {
+      collectUnsavedWork: () => false,
+      reload,
+    });
+
+    expect(reload).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
+    vi.restoreAllMocks();
+  });
+
   it('listens for Vite preload errors on window', () => {
     const reload = vi.fn();
     installChunkRecovery({ collectUnsavedWork: () => false, reload });

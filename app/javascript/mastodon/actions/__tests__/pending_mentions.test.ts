@@ -1,6 +1,11 @@
 import { fromJS, Map as ImmutableMap } from 'immutable';
 
-import { requestPendingMentionDismissal } from '../pending_mentions';
+import { apiDismissPendingMention } from 'mastodon/api/pending_mentions';
+
+import {
+  performPendingMentionDismissal,
+  requestPendingMentionDismissal,
+} from '../pending_mentions';
 
 vi.mock('mastodon/api/pending_mentions', () => ({
   apiDismissPendingMention: vi.fn(() =>
@@ -65,5 +70,38 @@ describe('requestPendingMentionDismissal', () => {
 
     expect(types).not.toContain('MODAL_OPEN');
     expect(types).toContain('pendingMentions/dismiss/pending');
+  });
+});
+
+describe('performPendingMentionDismissal', () => {
+  it('neither favourites nor remembers the choice when the dismissal fails', async () => {
+    vi.mocked(apiDismissPendingMention).mockRejectedValueOnce(
+      new Error('network'),
+    );
+    const actions: { type?: string }[] = [];
+    const getState = () =>
+      ({ settings: fromJS({}), meta: ImmutableMap() }) as never;
+    const dispatch = (action: unknown): unknown => {
+      if (typeof action === 'function') {
+        return (action as (d: unknown, g: unknown, e: unknown) => unknown)(
+          dispatch,
+          getState,
+          undefined,
+        );
+      }
+      actions.push(action as { type?: string });
+      return action;
+    };
+
+    await performPendingMentionDismissal({
+      status: status(false),
+      action: 'favourite',
+      remember: true,
+    })(dispatch as never, getState, undefined);
+
+    const types = actions.map((action) => action.type ?? '');
+    expect(types).toContain('pendingMentions/dismiss/rejected');
+    expect(types).not.toContain('FAVOURITE_REQUEST');
+    expect(types).not.toContain('SETTING_CHANGE');
   });
 });

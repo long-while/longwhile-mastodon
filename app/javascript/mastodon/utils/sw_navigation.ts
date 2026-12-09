@@ -1,6 +1,6 @@
 export const NAVIGATE_REQUEST = 'ma:navigate';
 
-const SERVER_RENDERED_PREFIXES = [
+export const SERVER_RENDERED_PREFIXES = [
   '/settings',
   '/admin',
   '/auth',
@@ -15,6 +15,7 @@ const SERVER_RENDERED_PREFIXES = [
 interface NavigateRequest {
   type?: unknown;
   path?: unknown;
+  accountId?: unknown;
 }
 
 const isServerRendered = (pathname: string) =>
@@ -40,8 +41,14 @@ export const toAppPath = (raw: unknown, origin: string): string | null => {
 
 let installed = false;
 
+export interface NavigationAccountOptions {
+  currentAccountId: () => string | null;
+  onOtherAccount: (accountId: string, path: string) => void;
+}
+
 export const installServiceWorkerNavigation = (
   navigate: (path: string) => void,
+  account?: NavigationAccountOptions,
 ) => {
   if (installed || !('serviceWorker' in navigator)) return;
   installed = true;
@@ -56,6 +63,19 @@ export const installServiceWorkerNavigation = (
 
     port.postMessage({ ok: path !== null });
 
-    if (path !== null) navigate(path);
+    if (path === null) return;
+
+    const target =
+      typeof data.accountId === 'string' && data.accountId
+        ? data.accountId
+        : null;
+    const current = account?.currentAccountId() ?? null;
+
+    if (account && target && current && target !== current) {
+      account.onOtherAccount(target, path);
+      return;
+    }
+
+    navigate(path);
   });
 };

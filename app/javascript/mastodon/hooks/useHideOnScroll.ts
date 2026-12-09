@@ -205,8 +205,8 @@ const useScrollFollow = (
     const handleTouchStart = () => {
       touching = true;
     };
-    const handleTouchEnd = () => {
-      touching = false;
+    const handleTouchEnd = (event: TouchEvent) => {
+      touching = event.touches.length > 0;
       scheduleSettle();
     };
 

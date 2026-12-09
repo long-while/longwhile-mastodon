@@ -30,7 +30,7 @@ class Notification::AnnouncementVisibility
 
     status.public_visibility? ||
       status.announcement_account_post? ||
-      (status.private_visibility? && pinned_status_ids.include?(status.id))
+      ((status.private_visibility? || status.unlisted_visibility?) && pinned_status_ids.include?(status.id))
   end
 
   def blocking_author_ids

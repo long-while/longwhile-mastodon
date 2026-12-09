@@ -1,3 +1,8 @@
+import {
+  TAB_SWIPING_CLASS,
+  isTabSettling,
+} from 'mastodon/features/ui/util/tab_slide';
+
 export const PULL_THRESHOLD = 64;
 
 export const PULL_MAX = 112;
@@ -29,6 +34,8 @@ const IGNORED_SELECTOR = [
   '[contenteditable="true"]',
 ].join(', ');
 
+const DRAWER_ACTIVE_CLASS = 'lw-drawer-active';
+
 const isScrolledContainer = (el: Element): boolean => {
   if (el.scrollTop <= 0) return false;
 
@@ -41,6 +48,10 @@ export const canStartPull = (target: EventTarget | null): boolean => {
   if (window.scrollY > 0) return false;
   if (document.body.classList.contains('with-modals--active')) return false;
   if (!(target instanceof Element)) return false;
+  const root = document.documentElement.classList;
+  if (root.contains(DRAWER_ACTIVE_CLASS) || root.contains(TAB_SWIPING_CLASS))
+    return false;
+  if (isTabSettling()) return false;
   if (target.closest(IGNORED_SELECTOR)) return false;
 
   for (

@@ -34,6 +34,8 @@ import { me } from '../../../initial_state';
 const messages = defineMessages({
   delete: { id: 'status.delete', defaultMessage: 'Delete' },
   redraft: { id: 'status.redraft', defaultMessage: 'Delete & re-draft' },
+  rebloggedBy: { id: 'status.reblogged_by_list', defaultMessage: 'Boosted by' },
+  favouritedBy: { id: 'status.favourited_by_list', defaultMessage: 'Liked by' },
   edit: { id: 'status.edit', defaultMessage: 'Edit' },
   reply: { id: 'status.reply', defaultMessage: 'Reply' },
   reblog: { id: 'status.reblog', defaultMessage: 'Boost' },
@@ -204,6 +206,16 @@ class ActionBar extends PureComponent {
 
     if (publicStatus && isRemote) {
       menu.push({ text: intl.formatMessage(messages.openOriginalPage), href: status.get('url'), icon: MENU_ICONS.openOriginal });
+    }
+
+    const statusPath = `/@${status.getIn(['account', 'acct'])}/${status.get('id')}`;
+
+    if (status.get('reblogs_count') > 0) {
+      menu.push({ text: intl.formatMessage(messages.rebloggedBy), to: `${statusPath}/reblogs`, icon: MENU_ICONS.members });
+    }
+
+    if (status.get('favourites_count') > 0) {
+      menu.push({ text: intl.formatMessage(messages.favouritedBy), to: `${statusPath}/favourites`, icon: MENU_ICONS.members });
     }
 
     if (signedIn) {

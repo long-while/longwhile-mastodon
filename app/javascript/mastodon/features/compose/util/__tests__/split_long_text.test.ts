@@ -127,6 +127,20 @@ describe('planComposeSplit', () => {
     });
   });
 
+  it('does not split a direct message', () => {
+    const text = '가 '.repeat(25).trim();
+
+    expect(
+      planComposeSplit({ ...input, text, visibility: 'direct' }),
+    ).toBeNull();
+    expect(
+      planComposeSplit({ ...input, text: '가', visibility: 'direct' }),
+    ).toBeUndefined();
+    expect(
+      planComposeSplit({ ...input, text, visibility: 'private' }),
+    ).not.toBeNull();
+  });
+
   it('returns null when the text cannot be split within the maximum', () => {
     expect(
       planComposeSplit({ ...input, text: '가 '.repeat(400), maxChars: 30 }),

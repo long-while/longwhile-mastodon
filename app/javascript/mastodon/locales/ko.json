@@ -1,9 +1,13 @@
 {
+  "settings_frame.title": "설정",
+  "settings_frame.unsaved_confirm": "저장하지 않은 수정 사항이 있습니다. 이 화면을 떠날까요?",
   "compose.split.partial": "{total}개 중 {posted}개만 올렸습니다. 나머지는 작성창에 남겨 두었어요. 다시 게시하면 이어서 올라갑니다.",
   "compose.split.published": "게시물 {count}개를 타래로 올렸습니다.",
   "compose_form.publish_split": "모두 게시",
   "compose_form.split.title": "글이 길어 게시물 {count}개로 나눠 타래로 올립니다.",
   "compose_form.split.too_long": "너무 길어서 나눌 수 없습니다. 게시물 {max}개까지만 나눌 수 있어요.",
+  "status.reblogged_by_list": "재게시한 사람",
+  "status.favourited_by_list": "마음에 들어요 한 사람",
   "status.copy_failed": "링크를 복사하지 못했습니다",
   "status.share_post": "게시물 공유",
   "status_search.error": "검색하지 못했습니다. 잠시 뒤 다시 해 보세요.",

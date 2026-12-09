@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import type * as IsMobile from 'mastodon/is_mobile';
 import { render, screen } from 'mastodon/test_helpers';
 
 import { Notifications } from '../index';
@@ -76,8 +77,15 @@ vi.mock('../../notifications/containers/column_settings_container', () => ({
 }));
 vi.mock('react-helmet', () => ({ Helmet: () => null }));
 
+const layout = vi.hoisted(() => ({ current: 'mobile' }));
+vi.mock('mastodon/is_mobile', async (importOriginal) => ({
+  ...(await importOriginal<typeof IsMobile>()),
+  layoutFromWindow: () => layout.current,
+}));
+
 describe('Notifications column header', () => {
   it('links to the notification preferences instead of opening the column settings', () => {
+    layout.current = 'mobile';
     render(<Notifications />);
 
     const link = screen.getByRole('link', { name: 'Preferences' });
@@ -87,6 +95,14 @@ describe('Notifications column header', () => {
 
     expect(screen.queryByTestId('column-settings')).toBeNull();
     expect(screen.queryByTestId('policy-controls')).toBeNull();
+  });
+
+  it('opens the notification preferences inside the app on the single-column PC layout', () => {
+    layout.current = 'single-column';
+    render(<Notifications />);
+
+    const link = screen.getByRole('link', { name: 'Preferences' });
+    expect(link.getAttribute('href')).toBe('/config/settings/notifications');
   });
 
   it('has no preferences link for a signed-out visitor', () => {

@@ -18,16 +18,35 @@ RSpec.describe Themes do
   describe '.color_for' do
     it 'is light for every -light theme and dark otherwise' do
       expect(described_class.color_for('mastodon-bird-ui-light')).to eq described_class::THEME_COLORS[:light]
-      expect(described_class.color_for('mastodon-bird-ui-dark')).to eq described_class::THEME_COLORS[:dark]
+      expect(described_class.color_for('mastodon-light')).to eq described_class::THEME_COLORS[:light]
+      expect(described_class.color_for('default')).to eq described_class::THEME_COLORS[:dark]
     end
 
-    it 'matches the background in each variant palette' do
-      described_class::BACKGROUND_COLORS.each do |name, color|
-        scss = Rails.root.join('app', 'javascript', described_class.instance.path_for(name)).read
-        variable = name.end_with?('-light') ? 'lw-l-bg' : 'lw-d-bg'
+    it 'uses the palette background of the bird-ui themes' do
+      expect(described_class.color_for('mastodon-bird-ui-light')).to eq '#ffffff'
+      expect(described_class.color_for('mastodon-bird-ui-dark')).to eq '#10171e'
+    end
 
-        expect(scss[/^\$#{variable}: (#\h+);/, 1]).to eq(color), "#{name}: $#{variable}"
+    it 'matches the background in the bird-ui palette' do
+      palette = Rails.root.join('app', 'javascript', 'styles', 'mastodon-bird-ui', '_palette.scss').read
+
+      described_class::BACKGROUND_COLORS.each do |name, color|
+        variable = name.end_with?('-light') ? 'lw-l-bg' : 'lw-d-bg'
+        declared = palette[/^\$#{variable}: (#\h+)(?: !default)?;/, 1]
+
+        expect(declared).to be_present, "#{name}: $#{variable} not found in the palette"
+        expect(expand_hex(declared)).to eq(color), "#{name}: $#{variable}"
       end
     end
+
+    it 'only lists themes that are configured' do
+      expect(described_class.instance.names).to include(*described_class::BACKGROUND_COLORS.keys)
+    end
+  end
+
+  def expand_hex(value)
+    return value unless value.length == 4
+
+    "##{value[1..].chars.map { |c| c * 2 }.join}"
   end
 end

@@ -44,6 +44,17 @@ const isVisibility = (value: unknown): value is ComposeDraft['visibility'] =>
 const isEmpty = (draft: ComposeDraft) =>
   draft.text.trim() === '' && draft.spoilerText.trim() === '';
 
+const MENTION_WORD = /^@[\w.-]+(?:@[\w.-]+)?$/;
+const isMentionsOnly = (text: string) =>
+  text
+    .split(/\s+/)
+    .filter((word) => word !== '')
+    .every((word) => MENTION_WORD.test(word));
+
+const isDisposable = (draft: ComposeDraft) =>
+  isEmpty(draft) ||
+  (isMentionsOnly(draft.text) && draft.spoilerText.trim() === '');
+
 export const readComposeDraft = (accountId: string): ComposeDraft | null => {
   try {
     const raw = storage()?.getItem(keyFor(accountId));
@@ -58,7 +69,7 @@ export const readComposeDraft = (accountId: string): ComposeDraft | null => {
       visibility: isVisibility(value.visibility) ? value.visibility : null,
     };
 
-    return isEmpty(draft) ? null : draft;
+    return isDisposable(draft) ? null : draft;
   } catch (error) {
     console.warn(
       `[compose-draft] could not read the draft of ${accountId}`,
@@ -73,7 +84,7 @@ export const writeComposeDraft = (accountId: string, draft: ComposeDraft) => {
     const store = storage();
     if (!store) return;
 
-    if (isEmpty(draft)) store.removeItem(keyFor(accountId));
+    if (isDisposable(draft)) store.removeItem(keyFor(accountId));
     else store.setItem(keyFor(accountId), JSON.stringify(draft));
   } catch (error) {
     console.warn(
@@ -181,11 +192,34 @@ export const installComposeDraft = (store: AppStore, accountId: string) => {
     lastKnown = serialized;
   };
 
+  let wasSubmitting = false;
+
+  const dropDraftWhenSubmitStarts = () => {
+    const submitting = store.getState().compose.get('is_submitting') === true;
+    const started = submitting && !wasSubmitting;
+
+    wasSubmitting = submitting;
+    if (!started || stopped || snapshot(store) === null) return;
+
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+    lastKnown = '';
+    try {
+      storage()?.removeItem(keyFor(accountId));
+    } catch (error) {
+      console.warn(
+        `[compose-draft] could not drop the draft of ${accountId} on submit`,
+        error,
+      );
+    }
+  };
+
   const unsubscribe = store.subscribe(() => {
     const compose: unknown = store.getState().compose;
     if (compose === lastCompose) return;
 
     lastCompose = compose;
+    dropDraftWhenSubmitStarts();
     if (timer !== null) clearTimeout(timer);
     timer = setTimeout(save, SAVE_DELAY_MS);
   });

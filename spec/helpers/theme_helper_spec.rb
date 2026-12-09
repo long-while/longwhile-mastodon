@@ -121,7 +121,7 @@ RSpec.describe ThemeHelper do
 
       it 'returns the dark colour' do
         expect(html_theme_colors.first.attributes.symbolize_keys)
-          .to include(content: have_attributes(value: Themes::THEME_COLORS[:dark]))
+          .to include(content: have_attributes(value: Themes::BACKGROUND_COLORS['mastodon-bird-ui-dark']))
       end
     end
   end
@@ -238,6 +238,35 @@ RSpec.describe ThemeHelper do
         before { current_user.settings.update(theme: 'mastodon-bird-ui-dark', noindex: false) }
 
         it { is_expected.to eq('mastodon-bird-ui-dark') }
+      end
+
+      context 'when user saved a retired theme-ui theme' do
+        before do
+          allow(Themes.instance).to receive(:names).and_return(%w(default mastodon-bird-ui-light mastodon-bird-ui-dark))
+          current_user.settings.update(theme: saved_theme, noindex: false)
+        end
+
+        context 'with theme-ui-light' do
+          let(:saved_theme) { 'theme-ui-light' }
+
+          it { is_expected.to eq('mastodon-bird-ui-light') }
+        end
+
+        context 'with theme-ui-dark' do
+          let(:saved_theme) { 'theme-ui-dark' }
+
+          it { is_expected.to eq('mastodon-bird-ui-dark') }
+        end
+      end
+
+      context 'when the successor of a retired theme is not configured' do
+        before do
+          allow(Themes.instance).to receive(:names).and_return(%w(default))
+          Setting.theme = 'default'
+          current_user.settings.update(theme: 'theme-ui-dark', noindex: false)
+        end
+
+        it { is_expected.to eq('default') }
       end
 
       context 'when user set theme' do

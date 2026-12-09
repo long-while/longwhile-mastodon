@@ -285,6 +285,18 @@ RSpec.describe 'API V1 DM room categories' do
       expect(membership_of(second, me).dm_room_category_id).to be_nil
     end
 
+    it 'answers 422, not 500, when the folder is deleted right after it was found', :aggregate_failures do
+      vanished = DmRoomCategory.new(account: me)
+      vanished.id = DmRoomCategory.maximum(:id).to_i + 1_000
+      allow_any_instance_of(Api::V1::DmRoomsController).to receive(:requested_category).and_return(vanished) # rubocop:disable RSpec/AnyInstance
+
+      put '/api/v1/dm_rooms/category', headers: headers, params: { ids: [first.id], category_id: '1' }
+
+      expect(response).to have_http_status(422)
+      expect(response.parsed_body['error']).to eq I18n.t('dm_room_categories.errors.unknown_category', locale: :ko)
+      expect(membership_of(first, me).dm_room_category_id).to be_nil
+    end
+
     it 'answers 404 and changes nothing when one room is not mine', :aggregate_failures do
       not_mine = attach(direct_status(partner, stranger))
 

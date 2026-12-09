@@ -5,7 +5,7 @@ import classNames from 'classnames';
 import { Icon } from 'mastodon/components/icon';
 import type { IconProp } from 'mastodon/components/icon';
 import { animateTabChange } from 'mastodon/features/ui/util/tab_slide';
-import { layoutFromWindow } from 'mastodon/is_mobile';
+import { useMobileLayout } from 'mastodon/hooks/useMobileLayout';
 import { isStandaloneDisplay } from 'mastodon/utils/display_mode';
 import {
   HAPTIC_SWITCH_ID,
@@ -52,7 +52,7 @@ interface Rect {
 
 const useSwipeEnabled = (swipeable: boolean) => {
   const [standalone] = useState(isStandaloneDisplay);
-  const [mobile] = useState(() => layoutFromWindow() === 'mobile');
+  const mobile = useMobileLayout();
 
   return { standalone, swipe: swipeable && standalone && mobile };
 };

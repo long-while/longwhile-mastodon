@@ -1,16 +1,36 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { defineMessages, useIntl } from 'react-intl';
+
 import classNames from 'classnames';
 import { useHistory, useLocation } from 'react-router-dom';
 
+import { DIRTY_ATTRIBUTE } from 'mastodon/admin/unsaved_changes';
 import { useMessagesLayout } from 'mastodon/features/messages/components/shell';
 import { layoutFromWindow } from 'mastodon/is_mobile';
 
-import { innerPathFor, interceptedPath, outerPathFor } from './paths';
+import {
+  SETTINGS_FRAME_PREFIX,
+  classifyLink,
+  innerPathFor,
+  outerPathFor,
+} from './paths';
 import { appearanceClassesOf, syncThemeVars } from './theme_vars';
 import type { ThemeVars } from './theme_vars';
 
 export { SETTINGS_FRAME_PREFIX, innerPathFor, outerPathFor } from './paths';
+
+const messages = defineMessages({
+  title: { id: 'settings_frame.title', defaultMessage: 'Settings' },
+  unsavedConfirm: {
+    id: 'settings_frame.unsaved_confirm',
+    defaultMessage: 'You have unsaved changes. Leave this page anyway?',
+  },
+});
+
+const inSettings = (pathname: string) =>
+  pathname === SETTINGS_FRAME_PREFIX ||
+  pathname.startsWith(`${SETTINGS_FRAME_PREFIX}/`);
 
 const leftSettings = (doc: Document): boolean =>
   !doc.body.classList.contains('admin');
@@ -32,13 +52,24 @@ const pathOf = (win: Window) =>
 type Slot = 0 | 1;
 const other = (slot: Slot): Slot => (slot === 0 ? 1 : 0);
 
-const useDoubleFrame = (innerPath: string, enabled: boolean) => {
+const hasUnsavedChanges = (frame: HTMLIFrameElement | null): boolean =>
+  readFrame(frame)?.doc.body.hasAttribute(DIRTY_ATTRIBUTE) ?? false;
+
+const useDoubleFrame = (
+  innerPath: string,
+  enabled: boolean,
+  confirmMessage: string,
+) => {
   const history = useHistory();
   const frames = useRef<(HTMLIFrameElement | null)[]>([null, null]);
   const [visible, setVisible] = useState<Slot>(0);
   const visibleRef = useRef<Slot>(0);
   const shownRef = useRef(innerPath);
   const pendingRef = useRef<{ path: string; push: boolean } | null>(null);
+  const loadedOnceRef = useRef(false);
+  const submittedRef = useRef(false);
+  const quietRef = useRef(false);
+  const refocusRef = useRef(false);
 
   const load = useCallback((path: string, push: boolean) => {
     const standby = frames.current[other(visibleRef.current)];
@@ -54,8 +85,16 @@ const useDoubleFrame = (innerPath: string, enabled: boolean) => {
       const path = pathOf(win);
       shownRef.current = path;
       if (doc.title) document.title = doc.title;
-      if (push) history.push(outerPathFor(path));
-      else history.replace(outerPathFor(path));
+
+      const outer = outerPathFor(path);
+      const here = `${history.location.pathname}${history.location.search}`;
+      quietRef.current = true;
+      try {
+        if (push && outer !== here) history.push(outer);
+        else history.replace(outer);
+      } finally {
+        quietRef.current = false;
+      }
     },
     [history],
   );
@@ -63,11 +102,19 @@ const useDoubleFrame = (innerPath: string, enabled: boolean) => {
   const intercept = useCallback(
     (win: Window) => {
       win.document.addEventListener('click', (event) => {
-        const path = interceptedPath(event, win.location);
-        if (!path) return;
+        const link = classifyLink(event, win.location);
+        if (!link) return;
 
         event.preventDefault();
-        load(path, true);
+        if (link.kind === 'same') return;
+
+        if (link.kind === 'top') {
+          quietRef.current = true;
+          window.location.assign(link.path);
+          return;
+        }
+
+        load(link.path, true);
       });
     },
     [load],
@@ -94,6 +141,8 @@ const useDoubleFrame = (innerPath: string, enabled: boolean) => {
       intercept(win);
 
       if (slot === visibleRef.current) {
+        if (loadedOnceRef.current) submittedRef.current = true;
+        loadedOnceRef.current = true;
         pendingRef.current = null;
         report(win, doc, false);
         return;
@@ -104,6 +153,9 @@ const useDoubleFrame = (innerPath: string, enabled: boolean) => {
       pendingRef.current = null;
 
       void doc.fonts.ready.then(() => {
+        const previous = frames.current[other(slot)];
+        refocusRef.current =
+          Boolean(previous) && document.activeElement === previous;
         visibleRef.current = slot;
         setVisible(slot);
         report(win, doc, pending.push);
@@ -111,6 +163,41 @@ const useDoubleFrame = (innerPath: string, enabled: boolean) => {
     },
     [intercept, report],
   );
+
+  useEffect(() => {
+    if (!refocusRef.current) return;
+    refocusRef.current = false;
+    readFrame(frames.current[visible] ?? null)?.win.focus();
+  }, [visible]);
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    const isDirty = () =>
+      hasUnsavedChanges(frames.current[visibleRef.current] ?? null);
+
+    const unblock = history.block(() =>
+      quietRef.current || !isDirty() ? undefined : confirmMessage,
+    );
+    const unlisten = history.listen((location) => {
+      if (inSettings(location.pathname) || !submittedRef.current) return;
+
+      quietRef.current = true;
+      window.location.assign(
+        `${location.pathname}${location.search}${location.hash}`,
+      );
+    });
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!quietRef.current && isDirty()) event.preventDefault();
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    return () => {
+      unblock();
+      unlisten();
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [enabled, history, confirmMessage]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -146,12 +233,14 @@ const useDoubleFrame = (innerPath: string, enabled: boolean) => {
 const SettingsFrame: React.FC<{ multiColumn?: boolean }> = ({
   multiColumn,
 }) => {
+  const intl = useIntl();
   const { pathname, search } = useLocation();
   const mobile = layoutFromWindow() === 'mobile' || Boolean(multiColumn);
   const innerPath = innerPathFor(pathname, search);
   const { frames, visible, handleLoad, firstPath } = useDoubleFrame(
     innerPath,
     !mobile,
+    intl.formatMessage(messages.unsavedConfirm),
   );
 
   useMessagesLayout(!mobile);
@@ -192,7 +281,7 @@ const SettingsFrame: React.FC<{ multiColumn?: boolean }> = ({
             'settings-frame__iframe--hidden': slot !== visible,
           })}
           src={slot === 0 ? firstPath : 'about:blank'}
-          title='settings'
+          title={intl.formatMessage(messages.title)}
           aria-hidden={slot !== visible}
           tabIndex={slot === visible ? undefined : -1}
           onLoad={slot === 0 ? handleLoad0 : handleLoad1}

@@ -4,6 +4,10 @@ import { defineMessages } from 'react-intl';
 
 import { showAlert } from 'mastodon/actions/alerts';
 import { importFetchedAccount } from 'mastodon/actions/importer';
+import {
+  registerAccountAction,
+  switchAccount,
+} from 'mastodon/actions/multi_account';
 import { setupBrowserNotifications } from 'mastodon/actions/notifications';
 import api, { setActiveAccountToken } from 'mastodon/api';
 import { MULTI_ACCOUNT_REQUEST_TIMEOUT } from 'mastodon/api/multi_accounts_constants';
@@ -23,6 +27,7 @@ import { installAppZoomLock } from 'mastodon/utils/app_zoom_lock';
 import { decryptToken } from 'mastodon/utils/multi_account_crypto';
 import {
   deleteEncryptedToken,
+  loadAllEntries,
   loadEncryptedToken,
 } from 'mastodon/utils/multi_account_db';
 import {
@@ -32,6 +37,12 @@ import {
   takeSwitchIntent,
 } from 'mastodon/utils/multi_account_storage';
 import { installPushPresenceResponder } from 'mastodon/utils/push_presence';
+import type { PushTarget } from 'mastodon/utils/push_target';
+import {
+  openTargetInOtherAccount,
+  takePendingPushPath,
+  takePushTargetFromLocation,
+} from 'mastodon/utils/push_target';
 import { installServiceWorkerNavigation } from 'mastodon/utils/sw_navigation';
 import { isPushOptedOut } from 'mastodon/utils/web_push';
 
@@ -112,6 +123,21 @@ async function initializeActiveAccountSession(): Promise<void> {
   }
 }
 
+const openPushTargetInOtherAccount = (target: PushTarget): Promise<void> =>
+  openTargetInOtherAccount(target, {
+    loadStored: loadAllEntries,
+    register: (entry) => {
+      store.dispatch(registerAccountAction(entry));
+    },
+    switchTo: (accountId) =>
+      (store.dispatch as unknown as (thunk: unknown) => Promise<unknown>)(
+        switchAccount(accountId),
+      ),
+    goHome: () => {
+      browserHistory.push('/home');
+    },
+  });
+
 async function resumePendingAccountAdd(): Promise<void> {
   if (!me || !readPendingAdd()) return;
 
@@ -145,9 +171,21 @@ function main() {
       mountNode.getAttribute('data-props') ?? '{}',
     ) as Record<string, unknown>;
 
+    const pushTarget = takePushTargetFromLocation(window.location, (url) => {
+      window.history.replaceState(window.history.state, '', url);
+    });
+    const foreignPushTarget =
+      pushTarget && me && pushTarget.accountId !== me ? pushTarget : null;
+    if (foreignPushTarget)
+      window.history.replaceState(window.history.state, '', '/home');
+
     const root = createRoot(mountNode);
     root.render(<Mastodon {...props} />);
     store.dispatch(setupBrowserNotifications());
+
+    const pendingPushPath = takePendingPushPath(me ?? null);
+    if (pendingPushPath) browserHistory.push(pendingPushPath);
+    if (foreignPushTarget) void openPushTargetInOtherAccount(foreignPushTarget);
 
     installPushPresenceResponder(
       () => {
@@ -172,9 +210,17 @@ function main() {
       },
     );
 
-    installServiceWorkerNavigation((path) => {
-      browserHistory.push(path);
-    });
+    installServiceWorkerNavigation(
+      (path) => {
+        browserHistory.push(path);
+      },
+      {
+        currentAccountId: () => me ?? null,
+        onOtherAccount: (accountId, path) => {
+          void openPushTargetInOtherAccount({ accountId, path });
+        },
+      },
+    );
     installAppZoomLock();
     if (me) installAppBadge(store);
     if (me) installAppUpdates(store, me);
@@ -198,7 +244,7 @@ function main() {
         registration &&
         'Notification' in window &&
         Notification.permission === 'granted' &&
-        !isPushOptedOut()
+        !isPushOptedOut(me)
       ) {
         const registerPushNotifications = await import(
           'mastodon/actions/push_notifications'

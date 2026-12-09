@@ -92,20 +92,35 @@ export const buildSubscriptionParams = (
 
 const OPT_OUT_KEY = 'ma_push_opt_out';
 
-export const isPushOptedOut = (): boolean => {
+const optOutKeyFor = (accountId?: string | null): string =>
+  accountId ? `${OPT_OUT_KEY}:${accountId}` : OPT_OUT_KEY;
+
+export const isPushOptedOut = (accountId?: string | null): boolean => {
   try {
+    if (accountId) {
+      const own = window.localStorage.getItem(optOutKeyFor(accountId));
+      if (own !== null) return own === '1';
+    }
+
     return window.localStorage.getItem(OPT_OUT_KEY) === '1';
   } catch {
     return false;
   }
 };
 
-export const setPushOptedOut = (optedOut: boolean): void => {
+export const setPushOptedOut = (
+  optedOut: boolean,
+  accountId?: string | null,
+): void => {
   try {
+    const key = optOutKeyFor(accountId);
+
     if (optedOut) {
-      window.localStorage.setItem(OPT_OUT_KEY, '1');
+      window.localStorage.setItem(key, '1');
+    } else if (accountId) {
+      window.localStorage.setItem(key, '0');
     } else {
-      window.localStorage.removeItem(OPT_OUT_KEY);
+      window.localStorage.removeItem(key);
     }
   } catch {}
 };

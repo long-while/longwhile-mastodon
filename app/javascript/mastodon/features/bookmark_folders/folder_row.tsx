@@ -49,6 +49,7 @@ const RenameForm: React.FC<{
   const intl = useIntl();
   const dispatch = useAppDispatch();
   const [name, setName] = useState(folder.name);
+  const [busy, setBusy] = useState(false);
 
   const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setName(e.target.value);
@@ -67,20 +68,24 @@ const RenameForm: React.FC<{
   const handleSubmit = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault();
+      if (busy) return;
+
       const trimmed = name.trim();
       if (!trimmed || trimmed === folder.name) {
         onDone();
         return;
       }
 
+      setBusy(true);
       void dispatch(
         renameBookmarkFolder({ id: folder.id, name: trimmed }),
       ).then((result) => {
         if (isFulfilled(result)) onDone();
+        else setBusy(false);
         return result;
       });
     },
-    [dispatch, folder, name, onDone],
+    [busy, dispatch, folder, name, onDone],
   );
 
   return (
@@ -96,7 +101,7 @@ const RenameForm: React.FC<{
         // eslint-disable-next-line jsx-a11y/no-autofocus
         autoFocus
       />
-      <ModalButton type='submit'>
+      <ModalButton type='submit' disabled={busy}>
         {intl.formatMessage(messages.save)}
       </ModalButton>
       <IconButton

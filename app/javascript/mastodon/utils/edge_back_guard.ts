@@ -58,7 +58,13 @@ export const installEdgeBackGuard = (): (() => void) => {
     if (!tap || event.timeStamp - tap.time > TAP_MAX_MS) return;
     if (tap.target instanceof Element) {
       tap.target.dispatchEvent(
-        new MouseEvent('click', { bubbles: true, cancelable: true }),
+        new MouseEvent('click', {
+          bubbles: true,
+          cancelable: true,
+          clientX: tap.x,
+          clientY: tap.y,
+          detail: 1,
+        }),
       );
     }
   };

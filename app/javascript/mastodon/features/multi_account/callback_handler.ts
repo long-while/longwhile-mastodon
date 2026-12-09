@@ -15,6 +15,8 @@ interface PendingRequest {
 
 const pendingRequests = new Map<string, PendingRequest>();
 
+export const OAUTH_POPUP_TIMEOUT_MS = 14 * 60 * 1000;
+
 const releasePending = (state: string, pending: PendingRequest) => {
   if (pending.checkInterval) {
     clearInterval(pending.checkInterval);
@@ -159,8 +161,14 @@ const closeBroadcastChannel = () => {
 /**
  * Initialize the callback handler
  */
+let handlerUsers = 0;
+
 export const initializeCallbackHandler = () => {
   if (typeof window !== 'undefined') {
+    handlerUsers += 1;
+
+    if (handlerUsers > 1) return;
+
     window.addEventListener('message', handleMessage);
     openBroadcastChannel();
   }
@@ -171,6 +179,10 @@ export const initializeCallbackHandler = () => {
  */
 export const cleanupCallbackHandler = () => {
   if (typeof window !== 'undefined') {
+    handlerUsers = Math.max(0, handlerUsers - 1);
+
+    if (handlerUsers > 0) return;
+
     window.removeEventListener('message', handleMessage);
     closeBroadcastChannel();
 
@@ -256,7 +268,7 @@ export const openOAuthPopup = (
         );
         pendingRequests.delete(state);
       }
-    }, 90000); // 90s timeout
+    }, OAUTH_POPUP_TIMEOUT_MS);
 
     // Store the promise handlers with popup reference and interval ID
     pendingRequests.set(state, {

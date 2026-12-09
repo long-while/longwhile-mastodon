@@ -32,4 +32,25 @@ RSpec.describe PublishScheduledAnnouncementWorker do
         .to change { scheduled_announcement.reload.status_ids }.from(nil).to([remote_status.id, local_status.id])
     end
   end
+
+  describe 'perform for a status-backed announcement' do
+    let(:author)  { Fabricate(:account) }
+    let(:status)  { Fabricate(:status, account: author, visibility: :private, text: '공지 글') }
+    let(:blocked) { Fabricate(:account, user: Fabricate(:user, current_sign_in_at: 1.hour.ago)) }
+    let!(:other)  { Fabricate(:account, user: Fabricate(:user, current_sign_in_at: 1.hour.ago)) }
+    let(:announcement) { Announcement.create!(status: status, text: '공지 글', published: true, published_at: Time.now.utc) }
+
+    before do
+      author.block!(blocked)
+      allow(redis).to receive(:exists?).and_return(true)
+      allow(redis).to receive(:publish)
+    end
+
+    it 'skips accounts the author blocks and still reaches everyone else' do
+      described_class.new.perform(announcement.id)
+
+      expect(redis).to_not have_received(:publish).with("timeline:#{blocked.id}", anything)
+      expect(redis).to have_received(:publish).with("timeline:#{other.id}", be_a(String))
+    end
+  end
 end

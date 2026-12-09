@@ -33,8 +33,8 @@ RSpec.describe 'Admin::Settings::Branding' do
 
     it 'shows the bundled wordmark, the required size and a template before anything is uploaded' do
       expect(page)
-        .to have_css('img.image-picker__img[data-upload-preview="form_admin_settings_wordmark_dark"][src*="wordmark_dark"]')
-        .and have_css('img.wordmark-preview__logo[data-upload-preview="form_admin_settings_wordmark_light"][src*="wordmark_light"]')
+        .to have_css('img.image-picker__img[data-upload-preview="form_admin_settings_wordmark_dark"][src*="logo_dark"]')
+        .and have_css('img.wordmark-preview__logo[data-upload-preview="form_admin_settings_wordmark_light"][src*="logo_light"]')
         .and have_text(I18n.t('admin.settings.uploads.sizes.wordmark'))
         .and have_css('.image-picker__badge', text: I18n.t('admin.settings.uploads.default'))
         .and have_link(I18n.t('admin.settings.uploads.wordmark_template'), count: 2)

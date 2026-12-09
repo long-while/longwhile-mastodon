@@ -85,6 +85,7 @@ const FollowCleanup: React.FC<{ multiColumn: boolean }> = ({ multiColumn }) => {
             filter={filter}
             counts={counts}
             onSelect={selectFilter}
+            busy={busy}
           />
         }
       />

@@ -178,6 +178,64 @@ describe('service worker lifecycle', () => {
     expect(storage.delete).not.toHaveBeenCalledWith('mastodon-push-suppression');
   });
 
+  it('also drops the badge cache, closes shown notifications and clears the badge on sign-out', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('', { status: 200 }))));
+    const storage = { delete: vi.fn(() => Promise.resolve(true)) };
+    vi.stubGlobal('caches', storage);
+    vi.stubGlobal('indexedDB', { deleteDatabase: vi.fn() });
+    const shown = { close: vi.fn() };
+    vi.stubGlobal('Notification', { permission: 'granted' });
+    self.registration = { getNotifications: vi.fn(() => Promise.resolve([shown])) };
+    const clearAppBadge = vi.fn(() => Promise.resolve());
+    Object.defineProperty(self.navigator, 'clearAppBadge', { configurable: true, value: clearAppBadge });
+    const event = fetchEvent(`${self.location.origin}/auth/sign_out`, { method: 'DELETE', mode: 'cors' });
+
+    handleFetch(event);
+    await event.response;
+
+    expect(storage.delete).toHaveBeenCalledWith('mastodon-app-badge');
+    expect(shown.close).toHaveBeenCalled();
+    expect(clearAppBadge).toHaveBeenCalled();
+    delete self.registration;
+    delete self.navigator.clearAppBadge;
+  });
+
+  it('still finishes sign-out when clearing the notifications fails', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('', { status: 200 }))));
+    vi.stubGlobal('caches', { delete: vi.fn(() => Promise.resolve(true)) });
+    vi.stubGlobal('indexedDB', { deleteDatabase: vi.fn() });
+    vi.stubGlobal('Notification', { permission: 'granted' });
+    self.registration = { getNotifications: vi.fn(() => Promise.reject(new Error('boom'))) };
+    const event = fetchEvent(`${self.location.origin}/auth/sign_out`, { method: 'DELETE', mode: 'cors' });
+
+    handleFetch(event);
+
+    await expect(event.response).resolves.toBeInstanceOf(Response);
+    delete self.registration;
+  });
+
+  it('leaves notifications and the badge alone without notification permission', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('', { status: 200 }))));
+    const storage = { delete: vi.fn(() => Promise.resolve(true)) };
+    vi.stubGlobal('caches', storage);
+    vi.stubGlobal('indexedDB', { deleteDatabase: vi.fn() });
+    vi.stubGlobal('Notification', { permission: 'default' });
+    const getNotifications = vi.fn(() => Promise.resolve([]));
+    self.registration = { getNotifications };
+    const clearAppBadge = vi.fn(() => Promise.resolve());
+    Object.defineProperty(self.navigator, 'clearAppBadge', { configurable: true, value: clearAppBadge });
+    const event = fetchEvent(`${self.location.origin}/auth/sign_out`, { method: 'DELETE', mode: 'cors' });
+
+    handleFetch(event);
+    await event.response;
+
+    expect(storage.delete).toHaveBeenCalledWith('mastodon-app-badge');
+    expect(getNotifications).not.toHaveBeenCalled();
+    expect(clearAppBadge).not.toHaveBeenCalled();
+    delete self.registration;
+    delete self.navigator.clearAppBadge;
+  });
+
   it('keeps cached images when sign-out fails', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('', { status: 500 }))));
     const storage = { delete: vi.fn(() => Promise.resolve(true)) };

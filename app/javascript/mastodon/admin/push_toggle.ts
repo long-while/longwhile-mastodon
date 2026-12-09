@@ -163,7 +163,7 @@ export const enablePush = async (
   config.subscriptionId = saved.id === undefined ? null : String(saved.id);
   config.serverAlerts = saved.alerts ?? null;
   config.serverPolicy = saved.policy ?? 'all';
-  setPushOptedOut(false);
+  setPushOptedOut(false, config.accountId);
   config.serverEndpoint = subscription.endpoint;
 
   return { checked: true, disabled: false, status: 'on' };
@@ -174,10 +174,7 @@ export const disablePush = async (
 ): Promise<PushToggleState> => {
   await sameOriginRequest('DELETE', '/api/web/push_subscriptions/current');
 
-  const registration = await getRegistration();
-  if (registration) await unsubscribeBrowser(registration);
-
-  setPushOptedOut(true);
+  setPushOptedOut(true, config.accountId);
   config.serverEndpoint = null;
   config.subscriptionId = null;
   config.serverAlerts = null;
@@ -240,7 +237,7 @@ const initialState = async (
     hasRegistration: !!registration,
     subscription,
     serverEndpoint: config.serverEndpoint,
-    optedOut: isPushOptedOut(),
+    optedOut: isPushOptedOut(config.accountId),
   });
 };
 

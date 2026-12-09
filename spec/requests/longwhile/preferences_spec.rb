@@ -42,6 +42,14 @@ RSpec.describe 'Preferences' do
       expect(user.setting_reduce_motion).to be true
       expect(user.setting_advanced_layout).to be true
     end
+
+    it 'flashes the saved message in Korean even when users.locale is en' do
+      user.update!(locale: 'en')
+
+      put '/settings/display', params: { user: { time_zone: 'Asia/Seoul' } }
+
+      expect(flash[:notice]).to eq I18n.t('generic.changes_saved_msg', locale: :ko)
+    end
   end
 
   describe '/settings/notifications' do
@@ -59,6 +67,23 @@ RSpec.describe 'Preferences' do
 
       expect(response).to redirect_to('/settings/notifications')
       expect(admin.reload.settings['notification_emails.report']).to be false
+    end
+
+    it 'flashes the saved message in Korean even when users.locale is en' do
+      user.update!(locale: 'en')
+
+      put '/settings/notifications', params: { notification_settings: { sound: '0' } }
+
+      expect(flash[:notice]).to eq I18n.t('generic.changes_saved_msg', locale: :ko)
+    end
+
+    it 'shows a Korean alert when a record other than the user fails to save' do
+      allow_any_instance_of(Form::NotificationSettings).to receive(:save!).and_raise(ActiveRecord::RecordInvalid.new(Web::Setting.new)) # rubocop:disable RSpec/AnyInstance
+
+      put '/settings/notifications', params: { notification_settings: { sound: '0' } }
+
+      expect(response).to have_http_status(200)
+      expect(response.body).to include(I18n.t('settings.save_failed', locale: :ko))
     end
   end
 end

@@ -442,6 +442,7 @@ class Announcements extends ImmutablePureComponent {
     dismissAnnouncement: PropTypes.func.isRequired,
     addReaction: PropTypes.func.isRequired,
     removeReaction: PropTypes.func.isRequired,
+    loadedStatusIds: PropTypes.string,
     intl: PropTypes.object.isRequired,
   };
 
@@ -535,7 +536,8 @@ class Announcements extends ImmutablePureComponent {
 
     const nav = this.getNav();
     const current = announcements.get(announcements.size - 1 - index);
-    const currentIsStatus = !!current?.get('status_id');
+    const currentStatusId = current?.get('status_id');
+    const currentIsStatus = !!currentStatusId && (this.props.loadedStatusIds ?? '').split(',').includes(currentStatusId);
 
     return (
       <div className='announcements'>
@@ -546,7 +548,7 @@ class Announcements extends ImmutablePureComponent {
           </h4>
         </div>
 
-        <div className='announcements__container' ref={this.setContainerRef}>
+        <div className='announcements__container' data-swipe-ignore ref={this.setContainerRef}>
           <ReactSwipeableViews action={this.setSwipeActions} animateHeight animateTransitions={!reduceMotion} disabled={disableSwiping} index={index} onChangeIndex={this.handleChangeIndex}>
             {announcements.map((announcement, idx) => {
               const key = announcement.get('id');

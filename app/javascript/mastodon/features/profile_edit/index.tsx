@@ -9,12 +9,15 @@ import {
 import { FormattedMessage, useIntl } from 'react-intl';
 
 import classNames from 'classnames';
+import { useHistory } from 'react-router-dom';
 
 import {
   ModalButton,
   ModalFooter,
   ModalShell,
 } from 'mastodon/components/modal_shell';
+import { outerPathFor } from 'mastodon/features/settings_frame/paths';
+import { layoutFromWindow } from 'mastodon/is_mobile';
 
 import { CountedField } from './counted_field';
 import {
@@ -49,6 +52,8 @@ interface FormStatus {
 }
 
 type Draft = ReturnType<typeof useProfileDraft>;
+
+const ADVANCED_PATH = '/settings/profile';
 
 const ProfileImages: React.FC<{
   draft: Draft;
@@ -251,6 +256,39 @@ const ProfileEditForm: React.FC<{
 
   useModalKeyboardInset();
 
+  const history = useHistory() as ReturnType<typeof useHistory> | undefined;
+  const handleAdvanced = useCallback(
+    (event: React.MouseEvent<HTMLAnchorElement>) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+
+      event.preventDefault();
+
+      if (draft.dirty && !busy) {
+        if (!window.confirm(intl.formatMessage(messages.discardMessage)))
+          return;
+        statusRef.current = { ...statusRef.current, dirty: false };
+      }
+
+      onClose();
+
+      if (history && layoutFromWindow() === 'single-column') {
+        history.push(outerPathFor(ADVANCED_PATH));
+        return;
+      }
+
+      window.location.assign(ADVANCED_PATH);
+    },
+    [busy, draft.dirty, history, intl, onClose, statusRef],
+  );
+
   const handleProblem = useCallback(
     (message: string | null) => {
       setErrors(message ? [message] : []);
@@ -276,7 +314,8 @@ const ProfileEditForm: React.FC<{
           aside={
             <a
               className='profile-edit__advanced'
-              href='/settings/profile'
+              href={ADVANCED_PATH}
+              onClick={handleAdvanced}
               title={intl.formatMessage(messages.advancedHint)}
             >
               {intl.formatMessage(messages.advanced)}

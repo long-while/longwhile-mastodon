@@ -17826,7 +17826,7 @@ body.layout-multiple-columns .navigation-panel__account-switch-link {
 
 .column-back-button__title {
   overflow: hidden;
-  color: var(--color-text, #{$primary-text-color});
+  color: var(--color-fg, #{$primary-text-color});
   font-size: 17px;
   font-weight: 675;
   text-overflow: ellipsis;
@@ -18641,7 +18641,7 @@ $lw-drawer-fill: var(--lw-drawer-bg, #{$ui-base-color});
 
 @media screen and (max-width: $mobile-breakpoint) {
   body > [data-popper-placement]:not([class]) {
-    z-index: 41;
+    z-index: 46;
   }
 
   body.app-body .dropdown-menu:not(.compose-format-toolbar) {
@@ -18689,8 +18689,8 @@ $lw-drawer-fill: var(--lw-drawer-bg, #{$ui-base-color});
 }
 
 @media (hover: none), (pointer: coarse) {
-  body.app-body :is(a, button, [role='button']):is(:hover, :active, :focus),
-  body.app-body :is(a, button, [role='button']):is(:hover, :active, :focus) * {
+  body.app-body :is(a, button, [role='button']):is(:hover, :active, :focus:not(:focus-visible)),
+  body.app-body :is(a, button, [role='button']):is(:hover, :active, :focus:not(:focus-visible)) * {
     text-decoration: none !important;
   }
 

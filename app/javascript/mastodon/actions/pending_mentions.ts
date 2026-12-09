@@ -54,6 +54,8 @@ export const performPendingMentionDismissal = createAppAsyncThunk(
   ) => {
     const statusId = status.get('id') as string;
 
+    await dispatch(dismissPendingMention({ statusId })).unwrap();
+
     if (remember) {
       dispatch(changeSetting([...PENDING_MENTION_DISMISS_SETTING], action));
     }
@@ -61,8 +63,6 @@ export const performPendingMentionDismissal = createAppAsyncThunk(
     if (action === 'favourite' && !status.get('favourited')) {
       dispatch(toggleFavourite(statusId));
     }
-
-    await dispatch(dismissPendingMention({ statusId })).unwrap();
 
     dispatch(
       showAlert({

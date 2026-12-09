@@ -5,7 +5,6 @@ class Settings::PreferencesBaseController < Settings::BaseController
 
   def update
     if current_user.update(user_params)
-      I18n.locale = current_user.locale
       redirect_to after_update_redirect_path, notice: I18n.t('generic.changes_saved_msg')
     else
       render :show

@@ -7,6 +7,7 @@ import type {
 import axios from 'axios';
 import LinkHeader from 'http-link-header';
 
+import { readPendingAdd } from './features/multi_account/pending_add';
 import { getAccessToken } from './initial_state';
 import ready from './ready';
 import {
@@ -97,6 +98,8 @@ const authorizationTokenFromInitialState = (
 // ─────────────────────────────────────────────────────────────────────────
 
 const SESSION_RECOVERY_FLAG = 'mastodon_session_recovery';
+const SESSION_RECOVERY_RELOAD_FLAG = 'mastodon_session_recovery_reload';
+const RELOAD_FLAG_WINDOW_MS = 2 * 60 * 1000;
 
 let sessionRecoveryInProgress = false;
 let sessionRecoveryFlagActive = (() => {
@@ -152,25 +155,30 @@ export const suspendSessionRecovery = (): (() => void) => {
   };
 };
 
-const recoverFromInvalidSession = () => {
-  if (sessionRecoverySuspensions > 0) return;
-  if (sessionRecoveryInProgress) return;
-  sessionRecoveryInProgress = true;
-
-  // Loop guard: if we already bounced once this tab session and are still
-  // unauthorized, stop rather than redirect forever.
-  if (sessionRecoveryFlagActive) {
-    sessionRecoveryInProgress = false;
-    return;
-  }
-
-  sessionRecoveryFlagActive = true;
+const cookieSessionIsAlive = async (): Promise<boolean> => {
   try {
-    sessionStorage.setItem(SESSION_RECOVERY_FLAG, '1');
-  } catch {
-    // sessionStorage unavailable — proceed with the redirect anyway
-  }
+    const response = await fetch('/api/v1/multi_accounts/links', {
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+    });
 
+    return response.ok;
+  } catch {
+    return false;
+  }
+};
+
+const readReloadFlag = (): boolean => {
+  try {
+    const at = Number(sessionStorage.getItem(SESSION_RECOVERY_RELOAD_FLAG));
+
+    return Number.isFinite(at) && Date.now() - at < RELOAD_FLAG_WINDOW_MS;
+  } catch {
+    return false;
+  }
+};
+
+const signOutAndRedirect = () => {
   const redirectToSignIn = () => {
     window.location.href = '/auth/sign_in';
   };
@@ -191,6 +199,47 @@ const recoverFromInvalidSession = () => {
   })
     .catch(() => undefined)
     .finally(redirectToSignIn);
+};
+
+const recoverFromInvalidSession = () => {
+  if (sessionRecoverySuspensions > 0) return;
+  if (readPendingAdd()) return;
+  if (sessionRecoveryInProgress) return;
+  sessionRecoveryInProgress = true;
+
+  // Loop guard: if we already bounced once this tab session and are still
+  // unauthorized, stop rather than redirect forever.
+  if (sessionRecoveryFlagActive) {
+    sessionRecoveryInProgress = false;
+    return;
+  }
+
+  void cookieSessionIsAlive().then((alive) => {
+    if (alive && !readReloadFlag()) {
+      try {
+        sessionStorage.setItem(
+          SESSION_RECOVERY_RELOAD_FLAG,
+          String(Date.now()),
+        );
+      } catch {
+        sessionRecoveryFlagActive = true;
+        signOutAndRedirect();
+        return;
+      }
+
+      window.location.reload();
+      return;
+    }
+
+    sessionRecoveryFlagActive = true;
+    try {
+      sessionStorage.setItem(SESSION_RECOVERY_FLAG, '1');
+    } catch {
+      // sessionStorage unavailable — proceed with the redirect anyway
+    }
+
+    signOutAndRedirect();
+  });
 };
 
 // eslint-disable-next-line import/no-default-export
