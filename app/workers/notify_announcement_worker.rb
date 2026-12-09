@@ -3,7 +3,7 @@
 class NotifyAnnouncementWorker
   include Sidekiq::Worker
 
-  ACTIVITY_CLASSES = %w(Announcement Status).freeze
+  ACTIVITY_CLASSES = %w(Announcement).freeze
 
   sidekiq_options queue: 'push', lock: :until_executed, lock_ttl: 1.hour.to_i
 

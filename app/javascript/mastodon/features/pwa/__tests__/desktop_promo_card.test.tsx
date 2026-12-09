@@ -34,6 +34,15 @@ describe('<DesktopPromoCard />', () => {
     expect(screen.getByRole('img').getAttribute('src')).toBe('/webapp-qr');
   });
 
+  it('links the edition name to the creator page in a new tab', () => {
+    renderCard();
+
+    const link = screen.getByRole('link', { name: 'Longwhile Edition' });
+    expect(link.getAttribute('href')).toBe('https://kre.pe/QTRx');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
+  });
+
   it('closes for this round and records it in the browser', () => {
     renderCard();
 

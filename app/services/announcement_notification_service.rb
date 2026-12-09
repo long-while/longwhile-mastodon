@@ -5,13 +5,6 @@ class AnnouncementNotificationService < BaseService
   BATCH_SIZE = 1_000
 
   class << self
-    def status_eligible?(status)
-      status.account.announcement_account? &&
-        !status.reply? &&
-        !status.reblog? &&
-        (status.public_visibility? || status.announcement_account_post?)
-    end
-
     def remove_for(activity_type, activity_id)
       Notification.where(activity_type: activity_type, activity_id: activity_id, type: TYPE).in_batches.delete_all
     end
@@ -43,15 +36,7 @@ class AnnouncementNotificationService < BaseService
   end
 
   def still_current?
-    @activity.is_a?(Announcement) ? Announcement.published.exists?(id: @activity.id) : Status.exists?(id: @activity.id)
-  end
-
-  def claim!
-    case @activity
-    when Announcement then claim_announcement!
-    when Status then self.class.status_eligible?(@activity)
-    else false
-    end
+    Announcement.published.exists?(id: @activity.id)
   end
 
   def release_claim!
@@ -60,8 +45,8 @@ class AnnouncementNotificationService < BaseService
     Announcement.where(id: @activity.id).update_all(notified_at: nil)
   end
 
-  def claim_announcement!
-    return false unless @activity.published?
+  def claim!
+    return false unless @activity.is_a?(Announcement) && @activity.published?
 
     @claimed = Announcement.where(id: @activity.id, notified_at: nil).update_all(notified_at: Time.now.utc) == 1
     @claimed && !(@activity.status.present? && already_notified?(@activity.status))
@@ -72,7 +57,7 @@ class AnnouncementNotificationService < BaseService
   end
 
   def author_id
-    @activity.is_a?(Announcement) ? @activity.status&.account_id : @activity.account_id
+    @activity.status&.account_id
   end
 
   def recipients(senders)

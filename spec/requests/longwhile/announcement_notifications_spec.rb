@@ -90,31 +90,30 @@ RSpec.describe 'Announcement notifications' do
   end
 
   describe 'posts by the announcement account' do
-    it 'notifies for a new post' do
-      status = PostStatusService.new.call(announcer, text: '새 소식', visibility: 'unlisted')
-
-      expect(NotifyAnnouncementWorker).to have_enqueued_sidekiq_job('Status', status.id)
-    end
-
-    it 'does not notify for a post by somebody else' do
-      PostStatusService.new.call(Fabricate(:user).account, text: '그냥 글', visibility: 'private')
+    it 'does not notify for a new post' do
+      PostStatusService.new.call(announcer, text: '새 소식', visibility: 'unlisted')
 
       expect(NotifyAnnouncementWorker).to_not have_enqueued_sidekiq_job
     end
 
-    it 'does not notify again when the post is edited' do
+    it 'notifies once the post is put on the board' do
       status = PostStatusService.new.call(announcer, text: '새 소식', visibility: 'unlisted')
-      Sidekiq::Worker.clear_all
 
-      UpdateStatusService.new.call(status, announcer.id, text: '고친 소식')
+      announcement = AnnounceStatusService.new.call(status)
 
-      expect(NotifyAnnouncementWorker).to_not have_enqueued_sidekiq_job
+      expect(NotifyAnnouncementWorker).to have_enqueued_sidekiq_job('Announcement', announcement.id).once
     end
 
-    it 'removes the notifications when the post is deleted', :inline_jobs do
+    it 'drops a job queued the old way for a post' do
+      status = Fabricate(:status, account: announcer, visibility: :unlisted)
+
+      expect { NotifyAnnouncementWorker.new.perform('Status', status.id) }.to_not change(Notification, :count)
+    end
+
+    it 'removes notifications sent the old way when the post is deleted', :inline_jobs do
       alice = Fabricate(:user).account
       status = Fabricate(:status, account: announcer, visibility: :unlisted)
-      AnnouncementNotificationService.new.call(status)
+      NotifyService.new.call(alice, :announcement, status)
       expect(Notification.where(account: alice, activity: status, type: 'announcement')).to exist
 
       RemoveStatusService.new.call(status)
@@ -127,7 +126,7 @@ RSpec.describe 'Announcement notifications' do
     let!(:user) { Fabricate(:user) }
     let(:headers) { { 'Authorization' => "Bearer #{Fabricate(:accessible_access_token, resource_owner_id: user.id, scopes: 'read').token}" } }
     let!(:admin_announcement) { Fabricate(:announcement, text: '관리자 공지').tap { |record| AnnouncementNotificationService.new.call(record) } }
-    let!(:announcer_post) { Fabricate(:status, account: announcer, visibility: :private, text: '공지 계정 글').tap { |record| AnnouncementNotificationService.new.call(record) } }
+    let!(:announcer_post) { Fabricate(:status, account: announcer, visibility: :private, text: '공지 계정 글').tap { |record| NotifyService.new.call(user.account, :announcement, record) } }
 
     it 'lists both in v2 the way the web UI asks for them' do
       get '/api/v2/notifications', headers: headers, params: { exclude_direct_messages: true }

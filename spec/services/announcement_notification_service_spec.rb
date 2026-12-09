@@ -61,30 +61,20 @@ RSpec.describe AnnouncementNotificationService, :inline_jobs do
   describe 'a post by the announcement account' do
     let(:status) { Fabricate(:status, account: announcer, visibility: :unlisted, text: '새 소식') }
 
-    it 'notifies everyone except the author' do
-      service.call(status)
-
-      expect(announcement_notifications_for(status).pluck(:account_id)).to contain_exactly(alice.id, bob.id)
+    it 'is not sent for the post itself' do
+      expect { service.call(status) }.to_not change(Notification, :count)
     end
 
-    it 'is not sent for a reply' do
-      reply = Fabricate(:status, account: announcer, visibility: :unlisted, thread: Fabricate(:status, account: alice))
+    it 'is sent once the post is put on the announcement board' do
+      board = Announcement.create!(status: status, text: 'x', published: true, published_at: Time.now.utc)
 
-      expect { service.call(reply) }.to_not change(Notification, :count)
+      service.call(board)
+
+      expect(announcement_notifications_for(board).pluck(:account_id)).to contain_exactly(alice.id, bob.id)
     end
 
-    it 'is not sent for a direct message' do
-      dm = Fabricate(:status, account: announcer, visibility: :direct)
-
-      expect { service.call(dm) }.to_not change(Notification, :count)
-    end
-
-    it 'is not sent for somebody else' do
-      expect { service.call(Fabricate(:status, account: alice, visibility: :unlisted)) }.to_not change(Notification, :count)
-    end
-
-    it 'is not sent twice when the post is then put on the announcement board' do
-      service.call(status)
+    it 'is not sent again for a post already announced the old way' do
+      NotifyService.new.call(alice, :announcement, status)
       board = Announcement.create!(status: status, text: 'x', published: true, published_at: Time.now.utc)
 
       expect { service.call(board) }.to_not change(Notification, :count)
@@ -161,7 +151,7 @@ RSpec.describe AnnouncementNotificationService, :inline_jobs do
     it 'skips people the announcement account blocked' do
       announcer.block!(alice)
 
-      service.call(Fabricate(:status, account: announcer, visibility: :private))
+      service.call(Fabricate(:announcement))
 
       expect(Notification.where(type: 'announcement').pluck(:account_id)).to contain_exactly(bob.id)
     end
@@ -192,19 +182,6 @@ RSpec.describe AnnouncementNotificationService, :inline_jobs do
       described_class.new.call(announcement.reload)
 
       expect(announcement_notifications_for(announcement).pluck(:account_id)).to contain_exactly(alice.id, bob.id)
-    end
-
-    it 'lets a retry finish a post by the announcement account after a partial run' do
-      status = Fabricate(:status, account: announcer, visibility: :unlisted)
-      fail_after_first_batch
-
-      expect { service.call(status) }.to raise_error(Redis::CannotConnectError)
-      expect(announcement_notifications_for(status).count).to eq 1
-
-      RSpec::Mocks.space.proxy_for(LocalNotificationWorker).reset
-      described_class.new.call(status)
-
-      expect(announcement_notifications_for(status).pluck(:account_id)).to contain_exactly(alice.id, bob.id)
     end
   end
 

@@ -7772,6 +7772,18 @@ body .desktop-promo {
     font-weight: 675;
   }
 
+  &__edition {
+    color: var(--color-link, $highlight-text-color);
+    font-weight: 775;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+
+    &:hover,
+    &:focus-visible {
+      text-decoration-thickness: 2px;
+    }
+  }
+
   &__qr {
     flex: 0 0 auto;
     width: 88px;
