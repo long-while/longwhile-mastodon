@@ -1,6 +1,5 @@
 import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
-import { createPortal } from 'react-dom';
 
 import { defineMessages, injectIntl } from 'react-intl';
 
@@ -83,7 +82,6 @@ class ActionBar extends PureComponent {
     dispatch: PropTypes.func.isRequired,
     identity: identityContextPropShape,
     status: ImmutablePropTypes.map.isRequired,
-    menuContainer: PropTypes.instanceOf(typeof Element === 'undefined' ? Object : Element),
     relationship: ImmutablePropTypes.record,
     onReply: PropTypes.func.isRequired,
     onReblog: PropTypes.func.isRequired,
@@ -322,11 +320,6 @@ class ActionBar extends PureComponent {
     const bookmarkTitle = intl.formatMessage(status.get('bookmarked') ? messages.removeBookmark : messages.bookmark);
     const favouriteTitle = intl.formatMessage(status.get('favourited') ? messages.removeFavourite : messages.favourite);
 
-    const { menuContainer } = this.props;
-    const moreDropdown = (
-      <Dropdown icon='ellipsis-h' iconComponent={MoreHorizIcon} status={status} items={menu} direction='left' title={intl.formatMessage(messages.more)} />
-    );
-
     return (
       <div className='detailed-status__action-bar'>
         <div className='detailed-status__button'><IconButton className='status__action-bar__button' counter={countOrNone(status.get('replies_count'))} title={intl.formatMessage(messages.reply)} icon={status.get('in_reply_to_account_id') === status.getIn(['account', 'id']) ? 'reply' : replyIcon} iconComponent={status.get('in_reply_to_account_id') === status.getIn(['account', 'id']) ? ReplyIcon : replyIconComponent}  onClick={this.handleReplyClick} /></div>
@@ -336,9 +329,9 @@ class ActionBar extends PureComponent {
 
         <div className='detailed-status__button detailed-status__share'><ShareStatusButton status={status} /></div>
 
-        {menuContainer ? createPortal(moreDropdown, menuContainer) : (
-          <div className='detailed-status__action-bar-dropdown'>{moreDropdown}</div>
-        )}
+        <div className='detailed-status__action-bar-dropdown'>
+          <Dropdown icon='ellipsis-h' iconComponent={MoreHorizIcon} status={status} items={menu} direction='left' title={intl.formatMessage(messages.more)} />
+        </div>
       </div>
     );
   }

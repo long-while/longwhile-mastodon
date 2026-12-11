@@ -159,8 +159,9 @@ export const fetchNotificationsGap = createDataLoadingThunk(
 
 export const pollRecentNotifications = createDataLoadingThunk(
   'notificationGroups/pollRecentNotifications',
-  async (_params, { getState }) => {
+  async (params: { toPending?: boolean } | undefined, { getState }) => {
     const state = getState();
+    const toPending = usePendingItems || !!params?.toPending;
     const groupedTypes = selectNotificationGroupedTypes(state);
     const excludeTypes = getExcludedTypes(state);
 
@@ -168,7 +169,7 @@ export const pollRecentNotifications = createDataLoadingThunk(
       grouped_types: groupedTypes,
       exclude_types: excludeTypes,
       max_id: undefined,
-      since_id: usePendingItems
+      since_id: toPending
         ? state.notificationGroups.groups.find((g) => g.type !== 'gap')?.page_max_id
         : undefined,
     });

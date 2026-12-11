@@ -53,7 +53,7 @@ $lw-pwa-mobile-offset: 70px + 56px + 12px;
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
+  .reduce-motion & {
     &__content--animating,
     &__action {
       transition: none;

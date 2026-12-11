@@ -1,6 +1,7 @@
 @use 'sass:color';
 @use 'functions' as *;
 @use 'variables' as *;
+@use 'lw_switch_colors' as *;
 
 :root {
   --dropdown-border-color: var(--color-border, #{lighten($ui-base-color, 4%)});
@@ -59,4 +60,14 @@
   --input-background-color: var(--color-bg-compose-form, rgb(14, 14, 16));
   --on-input-color: #{$secondary-text-color};
   --color-column: transparent;
+}
+
+body {
+  --surface-variant-background-color: var(--color-bg-compose-form-focus, #{$ui-base-color});
+  --surface-variant-active-background-color: var(--color-recieve-message-background, #{lighten($ui-base-color, 4%)});
+}
+
+body.theme-mastodon-bird-ui-light,
+body.theme-mastodon-light {
+  --lw-switch-off: #{$lw-switch-off-dim};
 }

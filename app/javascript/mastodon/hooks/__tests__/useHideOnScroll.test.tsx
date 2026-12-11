@@ -8,6 +8,7 @@ import {
   FOLLOW_CLASS,
   HIDDEN_CLASS,
   MOVED_CLASS,
+  isTextEntryFocused,
   SETTLE_AFTER_IDLE_MS,
   nextFollowState,
   nextHeaderState,
@@ -134,6 +135,22 @@ describe('useHideOnScroll / useDimOnScroll', () => {
 
     scrollTo(0);
     expect(bar?.classList.contains(DIMMED_CLASS)).toBe(false);
+  });
+
+  it('keeps the header while typing, when iOS scrolls the page to show the field', () => {
+    const { container } = render(<Header />);
+    const wrapper = container.querySelector('.tabs-bar__wrapper');
+    const field = document.createElement('textarea');
+    document.body.appendChild(field);
+    field.focus();
+
+    scrollTo(600);
+    expect(wrapper?.classList.contains(HIDDEN_CLASS)).toBe(false);
+
+    field.blur();
+    scrollTo(1200);
+    expect(wrapper?.classList.contains(HIDDEN_CLASS)).toBe(true);
+    field.remove();
   });
 
   it('does not leave the header hidden for the next screen', () => {
@@ -297,5 +314,21 @@ describe('in the home screen app', () => {
 
     unmount();
     expect(document.body.classList.contains(BAR_MOVED_CLASS)).toBe(false);
+  });
+});
+
+describe('isTextEntryFocused', () => {
+  it('counts text fields and editable areas, not buttons or checkboxes', () => {
+    const text = document.createElement('input');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    const area = document.createElement('textarea');
+    const button = document.createElement('button');
+
+    expect(isTextEntryFocused(text)).toBe(true);
+    expect(isTextEntryFocused(area)).toBe(true);
+    expect(isTextEntryFocused(box)).toBe(false);
+    expect(isTextEntryFocused(button)).toBeFalsy();
+    expect(isTextEntryFocused(null)).toBe(false);
   });
 });

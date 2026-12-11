@@ -1,5 +1,4 @@
 import {
-  PULL_MAX,
   PULL_THRESHOLD,
   canStartPull,
   currentPullRefresh,
@@ -9,18 +8,30 @@ import {
 } from '../pull_to_refresh';
 
 describe('pullDistance', () => {
+  const height = 800;
+
   it('does not move for an upward drag', () => {
-    expect(pullDistance(-40)).toBe(0);
-    expect(pullDistance(0)).toBe(0);
+    expect(pullDistance(-40, height)).toBe(0);
+    expect(pullDistance(0, height)).toBe(0);
   });
 
-  it('follows at half speed up to the threshold', () => {
-    expect(pullDistance(PULL_THRESHOLD)).toBe(PULL_THRESHOLD / 2);
+  it('follows the iOS rubber band', () => {
+    // (1 - 1 / (x * 0.55 / h + 1)) * h
+    expect(pullDistance(100, height)).toBeCloseTo(51.5, 1);
+    expect(pullDistance(400, height)).toBeCloseTo(172.5, 1);
   });
 
-  it('reaches the threshold and never passes the maximum', () => {
-    expect(pullDistance(PULL_THRESHOLD * 2)).toBe(PULL_THRESHOLD);
-    expect(pullDistance(10_000)).toBe(PULL_MAX);
+  it('gets heavier the further it is pulled and never reaches the screen height', () => {
+    const first = pullDistance(50, height);
+    const second = pullDistance(100, height) - first;
+
+    expect(second).toBeLessThan(first);
+    expect(pullDistance(1_000_000, height)).toBeLessThan(height);
+  });
+
+  it('arms after about a 100px drag on a phone', () => {
+    expect(pullDistance(90, height)).toBeLessThan(PULL_THRESHOLD);
+    expect(pullDistance(110, height)).toBeGreaterThan(PULL_THRESHOLD);
   });
 });
 
@@ -106,6 +117,18 @@ describe('inline refresh registry', () => {
     expect(currentPullRefresh()).toBe(a);
     offA();
     expect(currentPullRefresh()).toBeNull();
+  });
+
+  it('hands back the commit step a refresher returns', async () => {
+    const commit = vi.fn();
+
+    await expect(runRefresh(() => Promise.resolve(commit), 0)).resolves.toBe(
+      commit,
+    );
+    await expect(runRefresh(() => Promise.resolve(), 0)).resolves.toBeNull();
+    await expect(
+      runRefresh(() => Promise.reject(new Error('offline')), 0),
+    ).resolves.toBeNull();
   });
 
   it('keeps spinning for the minimum time and survives a failed refresh', async () => {

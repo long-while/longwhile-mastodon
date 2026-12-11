@@ -9,8 +9,7 @@ import classNames from 'classnames';
 import ImmutablePropTypes from 'react-immutable-proptypes';
 import ImmutablePureComponent from 'react-immutable-pure-component';
 
-
-import VisibilityIcon from '@/material-icons/400-24px/visibility.svg?react';
+import VisibilityIcon from '@/styles/bird-theme-svg/eye.svg?react';
 import { IconButton } from 'mastodon/components/icon_button';
 import { missingAltTextModal } from 'mastodon/initial_state';
 
@@ -43,6 +42,7 @@ const allowedAroundShortCode = '><\u0085\u0020\u00a0\u1680\u2000\u2001\u2002\u20
 
 const messages = defineMessages({
   placeholder: { id: 'compose_form.placeholder', defaultMessage: 'What is on your mind?' },
+  replyPlaceholder: { id: 'compose_form.reply_placeholder', defaultMessage: 'Post your reply' },
   spoiler_placeholder: { id: 'compose_form.spoiler_placeholder', defaultMessage: 'Content warning (optional)' },
   publish: { id: 'compose_form.publish', defaultMessage: 'Post' },
   publishSplit: { id: 'compose_form.publish_split', defaultMessage: 'Post all' },
@@ -102,6 +102,8 @@ class ComposeForm extends ImmutablePureComponent {
     autoFocus: PropTypes.bool,
     withoutNavigation: PropTypes.bool,
     submitContainer: PropTypes.instanceOf(typeof Element === 'undefined' ? Object : Element),
+    sheet: PropTypes.bool,
+    accessoryContainer: PropTypes.instanceOf(typeof Element === 'undefined' ? Object : Element),
     anyMedia: PropTypes.bool,
     missingAltText: PropTypes.bool,
     isInReply: PropTypes.bool,
@@ -177,7 +179,7 @@ class ComposeForm extends ImmutablePureComponent {
   canSubmit = () => {
     const { isSubmitting, isChangingUpload, isUploading, anyMedia, maxChars } = this.props;
     const fulltext = this.getFulltextForCharacterCounting();
-    const isOnlyWhitespace = fulltext.length !== 0 && fulltext.trim().length === 0;
+    const isOnlyWhitespace = fulltext.trim().length === 0;
     const tooLong = graphemeLength(fulltext) > maxChars && !Array.isArray(this.getSplitPlan());
 
     return !(isSubmitting || isUploading || isChangingUpload || tooLong || (isOnlyWhitespace && !anyMedia));
@@ -325,12 +327,8 @@ class ComposeForm extends ImmutablePureComponent {
     this.props.onPickEmoji(position, data, needsSpace);
   };
 
-  render () {
-    const { intl, onPaste, autoFocus, withoutNavigation } = this.props;
-    const { highlighted } = this.state;
-    const disabled = this.props.isSubmitting;
-    const { submitContainer } = this.props;
-    const submitButton = (
+  renderSubmitButton () {
+    return (
       <Button
         type='submit'
         form={this.formId}
@@ -339,6 +337,192 @@ class ComposeForm extends ImmutablePureComponent {
         disabled={!this.canSubmit()}
       />
     );
+  }
+
+  renderSubmit () {
+    const { submitContainer } = this.props;
+    const submitButton = this.renderSubmitButton();
+
+    return submitContainer ? createPortal(submitButton, submitContainer) : (
+      <div className='compose-form__submit'>{submitButton}</div>
+    );
+  }
+
+  renderReplyMentions () {
+    const { replyCandidates, replyMentions, onOpenReplyRecipients } = this.props;
+    if (!replyCandidates || replyCandidates.isEmpty()) return null;
+
+    return (
+      <div className='compose-form__reply-mentions'>
+        <button
+          type='button'
+          className='compose-form__reply-mentions__button'
+          aria-haspopup='dialog'
+          onClick={onOpenReplyRecipients}
+        >
+          {!replyMentions || replyMentions.isEmpty() ? (
+            <FormattedMessage
+              id='compose_form.replying_to_nobody'
+              defaultMessage='Replying to no one'
+            />
+          ) : (
+            <FormattedMessage
+              id='compose_form.replying_to'
+              defaultMessage='Replying to {mentions}'
+              values={{
+                mentions: replyMentions.map((acct, index) => (
+                  <Fragment key={acct}>
+                    {index > 0 && ' '}
+                    <span className='compose-form__reply-mentions__acct'>@{acct}</span>
+                  </Fragment>
+                )).toArray(),
+              }}
+            />
+          )}
+        </button>
+      </div>
+    );
+  }
+
+  renderSpoilerInput () {
+    if (!this.props.spoiler) return null;
+
+    return (
+      <div className='spoiler-input'>
+        <div className='spoiler-input__border' />
+
+        <AutosuggestInput
+          placeholder={this.props.intl.formatMessage(messages.spoiler_placeholder)}
+          value={this.props.spoilerText}
+          disabled={this.props.isSubmitting}
+          onChange={this.handleChangeSpoilerText}
+          onKeyDown={this.handleKeyDown}
+          ref={this.setSpoilerText}
+          suggestions={this.props.suggestions}
+          onSuggestionsFetchRequested={this.onSuggestionsFetchRequested}
+          onSuggestionsClearRequested={this.onSuggestionsClearRequested}
+          onSuggestionSelected={this.onSpoilerSuggestionSelected}
+          searchTokens={[':']}
+          id='cw-spoiler-input'
+          className='spoiler-input__input'
+          lang={this.props.lang}
+          spellCheck
+        />
+
+        <div className='spoiler-input__border' />
+      </div>
+    );
+  }
+
+  renderTextarea () {
+    const { intl, onPaste, autoFocus, isInReply } = this.props;
+
+    return (
+      <>
+        <AutosuggestTextarea
+          ref={this.textareaRef}
+          placeholder={intl.formatMessage(isInReply ? messages.replyPlaceholder : messages.placeholder)}
+          disabled={this.props.isSubmitting}
+          value={this.props.text}
+          onChange={this.handleChange}
+          suggestions={this.props.suggestions}
+          onFocus={this.handleFocus}
+          onKeyDown={this.handleKeyDown}
+          onSuggestionsFetchRequested={this.onSuggestionsFetchRequested}
+          onSuggestionsClearRequested={this.onSuggestionsClearRequested}
+          onSuggestionSelected={this.onSuggestionSelected}
+          onPaste={onPaste}
+          autoFocus={autoFocus}
+          lang={this.props.lang}
+        />
+
+        <FormattingToolbar textareaRef={this.textareaRef} />
+      </>
+    );
+  }
+
+  renderPreview () {
+    if (!this.state.previewOpen) return null;
+
+    return (
+      <FormattingPreview
+        id={this.previewId}
+        text={this.props.text}
+        spoilerText={this.props.spoiler ? this.props.spoilerText : ''}
+      />
+    );
+  }
+
+  renderPreviewToggle () {
+    return (
+      <IconButton
+        icon='visibility'
+        iconComponent={VisibilityIcon}
+        title={this.props.intl.formatMessage(messages.previewToggle)}
+        active={this.state.previewOpen}
+        expanded={this.state.previewOpen}
+        ariaControls={this.state.previewOpen ? this.previewId : undefined}
+        className={classNames({ 'compose-form__preview-toggle--suggested': !this.state.previewOpen && hasFormatting(this.props.text) })}
+        onClick={this.handleTogglePreview}
+        inverted
+      />
+    );
+  }
+
+  renderSplitNotice () {
+    const plan = this.getSplitPlan();
+    return plan !== undefined && <SplitNotice parts={plan} />;
+  }
+
+  renderSheet () {
+    const { accessoryContainer } = this.props;
+    const accessory = (
+      <div className='compose-form__accessory'>
+        <UploadButtonContainer />
+        <PollButtonContainer />
+        <SpoilerButtonContainer />
+        <EmojiPickerDropdown onPickEmoji={this.handleEmojiPick} placement='top' />
+        {this.renderPreviewToggle()}
+        {/* Already-published posts cannot be scheduled. */}
+        <ScheduleButton disabled={this.props.isEditing} />
+        <div className='compose-form__accessory__counter'>{this.renderCharacterCounter()}</div>
+      </div>
+    );
+
+    return (
+      <form className='compose-form compose-form--sheet' id={this.formId} onSubmit={this.handleSubmit}>
+        <div className={classNames('compose-form__highlightable', { active: this.state.highlighted })} ref={this.setRef}>
+          <div className='compose-form__scrollable'>
+            <EditIndicator />
+            <ScheduleIndicator />
+            {this.renderReplyMentions()}
+            {this.renderSpoilerInput()}
+            {this.renderTextarea()}
+          </div>
+
+          {this.renderPreview()}
+          <PollForm />
+          <UploadForm />
+          {this.renderSplitNotice()}
+        </div>
+
+        <Warning />
+
+        <div className='compose-form__reply-to'>
+          <ReplyIndicator />
+        </div>
+
+        {this.renderSubmit()}
+        {accessoryContainer && createPortal(accessory, accessoryContainer)}
+      </form>
+    );
+  }
+
+  render () {
+    if (this.props.sheet) return this.renderSheet();
+
+    const { withoutNavigation } = this.props;
+    const { highlighted } = this.state;
 
     return (
       <form className='compose-form' id={this.formId} onSubmit={this.handleSubmit}>
@@ -346,100 +530,25 @@ class ComposeForm extends ImmutablePureComponent {
         {!withoutNavigation && <NavigationBar />}
         <Warning />
 
-        {this.props.replyCandidates && !this.props.replyCandidates.isEmpty() && (
-          <div className='compose-form__reply-mentions'>
-            <button
-              type='button'
-              className='compose-form__reply-mentions__button'
-              aria-haspopup='dialog'
-              onClick={this.props.onOpenReplyRecipients}
-            >
-              {!this.props.replyMentions || this.props.replyMentions.isEmpty() ? (
-                <FormattedMessage
-                  id='compose_form.replying_to_nobody'
-                  defaultMessage='Replying to no one'
-                />
-              ) : (
-                <FormattedMessage
-                  id='compose_form.replying_to'
-                  defaultMessage='Replying to {mentions}'
-                  values={{
-                    mentions: this.props.replyMentions.map((acct, index) => (
-                      <Fragment key={acct}>
-                        {index > 0 && ' '}
-                        <span className='compose-form__reply-mentions__acct'>@{acct}</span>
-                      </Fragment>
-                    )).toArray(),
-                  }}
-                />
-              )}
-            </button>
-          </div>
-        )}
+        {/* Sits above the box rather than inside it: this names who the reply
+            goes to, it is not part of what is being written. Keeping it out
+            also leaves the box its own background and rounded top corners. */}
+        {this.renderReplyMentions()}
 
         <div className={classNames('compose-form__highlightable', { active: highlighted })} ref={this.setRef}>
           <div className='compose-form__scrollable'>
             <EditIndicator />
             <ScheduleIndicator />
-
-            {this.props.spoiler && (
-              <div className='spoiler-input'>
-                <div className='spoiler-input__border' />
-
-                <AutosuggestInput
-                  placeholder={intl.formatMessage(messages.spoiler_placeholder)}
-                  value={this.props.spoilerText}
-                  disabled={disabled}
-                  onChange={this.handleChangeSpoilerText}
-                  onKeyDown={this.handleKeyDown}
-                  ref={this.setSpoilerText}
-                  suggestions={this.props.suggestions}
-                  onSuggestionsFetchRequested={this.onSuggestionsFetchRequested}
-                  onSuggestionsClearRequested={this.onSuggestionsClearRequested}
-                  onSuggestionSelected={this.onSpoilerSuggestionSelected}
-                  searchTokens={[':']}
-                  id='cw-spoiler-input'
-                  className='spoiler-input__input'
-                  lang={this.props.lang}
-                  spellCheck
-                />
-
-                <div className='spoiler-input__border' />
-              </div>
-            )}
-
-            <AutosuggestTextarea
-              ref={this.textareaRef}
-              placeholder={intl.formatMessage(messages.placeholder)}
-              disabled={disabled}
-              value={this.props.text}
-              onChange={this.handleChange}
-              suggestions={this.props.suggestions}
-              onFocus={this.handleFocus}
-              onKeyDown={this.handleKeyDown}
-              onSuggestionsFetchRequested={this.onSuggestionsFetchRequested}
-              onSuggestionsClearRequested={this.onSuggestionsClearRequested}
-              onSuggestionSelected={this.onSuggestionSelected}
-              onPaste={onPaste}
-              autoFocus={autoFocus}
-              lang={this.props.lang}
-            />
-
-            <FormattingToolbar textareaRef={this.textareaRef} />
+            {this.renderSpoilerInput()}
+            {this.renderTextarea()}
           </div>
 
-          {this.state.previewOpen && (
-            <FormattingPreview
-              id={this.previewId}
-              text={this.props.text}
-              spoilerText={this.props.spoiler ? this.props.spoilerText : ''}
-            />
-          )}
+          {this.renderPreview()}
 
           <UploadForm />
           <PollForm />
 
-          {this.getSplitPlan() !== undefined && <SplitNotice parts={this.getSplitPlan()} />}
+          {this.renderSplitNotice()}
 
           <div className='compose-form__footer'>
             <div className='compose-form__actions'>
@@ -448,25 +557,13 @@ class ComposeForm extends ImmutablePureComponent {
                 <PollButtonContainer />
                 <SpoilerButtonContainer />
                 <EmojiPickerDropdown onPickEmoji={this.handleEmojiPick} />
-                <IconButton
-                  icon='visibility'
-                  iconComponent={VisibilityIcon}
-                  title={intl.formatMessage(messages.previewToggle)}
-                  active={this.state.previewOpen}
-                  expanded={this.state.previewOpen}
-                  ariaControls={this.state.previewOpen ? this.previewId : undefined}
-                  className={classNames({ 'compose-form__preview-toggle--suggested': !this.state.previewOpen && hasFormatting(this.props.text) })}
-                  onClick={this.handleTogglePreview}
-                  inverted
-                />
+                {this.renderPreviewToggle()}
                 {/* Already-published posts cannot be scheduled. */}
                 <ScheduleButton disabled={this.props.isEditing} />
                 {this.renderCharacterCounter()}
               </div>
 
-              {submitContainer ? createPortal(submitButton, submitContainer) : (
-                <div className='compose-form__submit'>{submitButton}</div>
-              )}
+              {this.renderSubmit()}
             </div>
           </div>
         </div>

@@ -250,8 +250,8 @@ export const Notifications: React.FC<{
   const filterBar = signedIn ? <FilterBar /> : null;
 
   usePullRefresh(async () => {
-    await dispatch(pollRecentNotifications());
-    dispatch(loadPending());
+    await dispatch(pollRecentNotifications({ toPending: true }));
+    return () => dispatch(loadPending());
   }, signedIn && !multiColumn);
 
   const scrollableContent = useMemo(() => {

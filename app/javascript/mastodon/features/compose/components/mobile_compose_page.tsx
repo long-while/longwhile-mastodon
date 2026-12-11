@@ -1,198 +1,287 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { FormattedMessage } from 'react-intl';
+import { defineMessages, useIntl } from 'react-intl';
+import type { IntlShape } from 'react-intl';
 
 import { useAppHistory } from 'mastodon/components/router';
 import {
+  attachComposeUnderlay,
   COMPOSE_SHEET_IN_EASE,
-  COMPOSE_SHEET_MS,
+  COMPOSE_SHEET_IN_MS,
 } from 'mastodon/features/ui/util/page_transition';
 import { prefersReducedMotion } from 'mastodon/features/ui/util/tab_slide';
+import type { RootState } from 'mastodon/store';
+import { useAppSelector } from 'mastodon/store';
 import { goBackInApp } from 'mastodon/utils/app_back';
+import {
+  finishComposeKeyboardHold,
+  releaseComposeKeyboardProxy,
+} from 'mastodon/utils/compose_keyboard';
+import { mountKeyboardDebug } from 'mastodon/utils/keyboard_debug';
+import {
+  KEYBOARD_DOWN_EASE,
+  KEYBOARD_DOWN_MS,
+  KEYBOARD_UP_EASE,
+  KEYBOARD_UP_MS,
+  planKeyboardStep,
+} from 'mastodon/utils/keyboard_motion';
+import type { KeyboardFrame } from 'mastodon/utils/keyboard_motion';
 
 export const COMPOSE_OPEN_CLASS = 'lw-compose-open';
-
-const SNAP_IDLE_MS = 120;
-export const INPUT_VISIBLE_PX = 140;
+const KEYBOARD_CLASS = 'lw-compose-page--keyboard';
 const KEYBOARD_MIN_PX = 120;
-const ABOVE_KEYBOARD_SHARE = 0.5;
 
-export const snapTarget = (scrollTop: number, snapY: number): number | null => {
-  if (snapY <= 0 || scrollTop <= 0 || scrollTop >= snapY) return null;
-  return scrollTop < snapY / 2 ? 0 : snapY;
+export const isKeyboardShown = (layoutHeight: number, visualHeight: number): boolean =>
+  layoutHeight - visualHeight > KEYBOARD_MIN_PX;
+
+const messages = defineMessages({
+  cancel: { id: 'compose_sheet.cancel', defaultMessage: 'Cancel' },
+  titleNew: { id: 'compose_sheet.title.new', defaultMessage: 'New post' },
+  titleReply: { id: 'compose_sheet.title.reply', defaultMessage: 'Reply to {name}' },
+  titleEdit: { id: 'compose_sheet.title.edit', defaultMessage: 'Edit post' },
+  titleEditScheduled: {
+    id: 'compose_sheet.title.edit_scheduled',
+    defaultMessage: 'Edit scheduled post',
+  },
+});
+
+export type ComposeSheetMode = 'new' | 'reply' | 'edit' | 'edit_scheduled';
+
+export interface ComposeSheetTitleInput {
+  mode: ComposeSheetMode;
+  replyName: string | null;
+}
+
+export const composeSheetTitle = (
+  intl: IntlShape,
+  { mode, replyName }: ComposeSheetTitleInput,
+): string => {
+  if (mode === 'edit') return intl.formatMessage(messages.titleEdit);
+  if (mode === 'edit_scheduled') return intl.formatMessage(messages.titleEditScheduled);
+  if (mode === 'reply' && replyName)
+    return intl.formatMessage(messages.titleReply, { name: replyName });
+  return intl.formatMessage(messages.titleNew);
 };
 
-export const inputVisibleScroll = (
-  inputTop: number,
-  viewport: number,
-  snapY: number,
-): number =>
-  Math.max(0, Math.min(snapY, Math.round(inputTop + INPUT_VISIBLE_PX - viewport)));
+const selectTitleInput = (state: RootState): ComposeSheetTitleInput => {
+  const compose = state.compose;
+  if (compose.get('id') !== null) return { mode: 'edit', replyName: null };
+  if (compose.get('scheduled_status_id') !== null)
+    return { mode: 'edit_scheduled', replyName: null };
 
-const offsetWithin = (scroller: HTMLElement, el: Element | null): number => {
-  if (!el) return 0;
-  return (
-    el.getBoundingClientRect().top -
-    scroller.getBoundingClientRect().top +
-    scroller.scrollTop
-  );
+  const replyId = compose.get('in_reply_to') as string | null;
+  if (replyId === null) return { mode: 'new', replyName: null };
+
+  const accountId = state.statuses.getIn([replyId, 'account']) as string | undefined;
+  const account = accountId ? state.accounts.get(accountId) : undefined;
+  const name = account ? account.display_name || account.username : null;
+  return { mode: 'reply', replyName: name };
 };
 
-const snapPoint = (scroller: HTMLElement): number => {
-  if (!scroller.querySelector('.reply-indicator')) return 0;
-  return offsetWithin(
-    scroller,
-    scroller.querySelector(
-      '.compose-form__reply-mentions, .compose-form__highlightable',
-    ),
-  );
+const useSheetTitle = (): string => {
+  const intl = useIntl();
+  const mode = useAppSelector((state) => selectTitleInput(state).mode);
+  const replyName = useAppSelector((state) => selectTitleInput(state).replyName);
+  return composeSheetTitle(intl, { mode, replyName });
 };
 
-const inputTop = (scroller: HTMLElement) =>
-  offsetWithin(scroller, scroller.querySelector('.compose-form__highlightable'));
-
-const keyboardShown = () => {
-  const vv = window.visualViewport;
-  return !!vv && window.innerHeight - vv.height > KEYBOARD_MIN_PX;
+export const translateYOf = (transform: string): number => {
+  const values = /matrix(3d)?\(([^)]+)\)/.exec(transform);
+  if (!values?.[2]) return 0;
+  const parts = values[2].split(',').map((part) => Number.parseFloat(part));
+  return (values[1] ? parts[13] : parts[5]) ?? 0;
 };
 
-const revealInput = (scroller: HTMLElement, smooth: boolean) => {
-  const viewport = keyboardShown()
-    ? scroller.clientHeight
-    : Math.round(scroller.clientHeight * ABOVE_KEYBOARD_SHARE);
-  const target = inputVisibleScroll(inputTop(scroller), viewport, snapPoint(scroller));
-  if (scroller.scrollTop >= target) return;
-  scroller.scrollTo({ top: target, behavior: smooth ? 'smooth' : 'auto' });
+const measureGaps = (page: HTMLElement, bar: HTMLElement) => {
+  const had = page.classList.contains(KEYBOARD_CLASS);
+  const read = (keyboard: boolean) => {
+    page.classList.toggle(KEYBOARD_CLASS, keyboard);
+    const style = getComputedStyle(bar);
+    return (Number.parseFloat(style.bottom) || 0) + (Number.parseFloat(style.paddingBottom) || 0);
+  };
+  const gaps = { keyboard: read(true), none: read(false) };
+  page.classList.toggle(KEYBOARD_CLASS, had);
+  return gaps;
 };
 
-const useVisualViewportBox = (page: React.RefObject<HTMLDivElement>, onSettled: () => void) => {
+const useKeyboardFollow = (
+  pageRef: React.RefObject<HTMLDivElement>,
+  barRef: React.RefObject<HTMLDivElement>,
+) => {
   useEffect(() => {
-    const el = page.current;
+    const page = pageRef.current;
+    const bar = barRef.current;
     const vv = window.visualViewport;
-    if (!el || !vv) return undefined;
+    if (!page || !bar || !vv) return undefined;
 
-    const apply = () => {
-      el.style.setProperty('--lw-vv-top', `${vv.offsetTop}px`);
-      el.style.setProperty('--lw-vv-height', `${vv.height}px`);
+    const gaps = measureGaps(page, bar);
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
+    const layout = (frame: KeyboardFrame, keyboard: boolean) => {
+      page.style.setProperty('--lw-vv-height', `${frame.height}px`);
+      page.classList.toggle(KEYBOARD_CLASS, keyboard);
+    };
+    const moveBar = (y: number, transition = 'none') => {
+      bar.style.transition = transition;
+      bar.style.transform = y ? `translate3d(0, ${y}px, 0)` : '';
     };
 
-    const handleTransitionEnd = (e: TransitionEvent) => {
-      if (e.target === el && e.propertyName === 'height') onSettled();
+    let committed: KeyboardFrame = { height: window.innerHeight, gap: gaps.none };
+    layout(committed, false);
+
+    const apply = () => {
+      const keyboard = isKeyboardShown(window.innerHeight, vv.height);
+      page.style.setProperty('--lw-vv-top', keyboard ? `${vv.offsetTop}px` : '0px');
+      const next: KeyboardFrame = {
+        height: vv.height,
+        gap: keyboard ? gaps.keyboard : gaps.none,
+      };
+      const offset = translateYOf(getComputedStyle(bar).transform);
+      const step = planKeyboardStep(committed, offset, next);
+
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+
+      if (step.kind === 'none') return;
+      if (prefersReducedMotion()) {
+        committed = next;
+        layout(next, keyboard);
+        moveBar(0);
+        return;
+      }
+
+      if (step.kind === 'grow') {
+        committed = next;
+        layout(next, keyboard);
+        moveBar(step.from);
+        void bar.offsetHeight;
+        moveBar(0, `transform ${KEYBOARD_DOWN_MS}ms ${KEYBOARD_DOWN_EASE}`);
+        return;
+      }
+
+      moveBar(step.from);
+      void bar.offsetHeight;
+      moveBar(step.to, `transform ${KEYBOARD_UP_MS}ms ${KEYBOARD_UP_EASE}`);
+      timer = setTimeout(() => {
+        timer = null;
+        committed = next;
+        layout(next, keyboard);
+        moveBar(0);
+      }, KEYBOARD_UP_MS);
     };
 
     apply();
     vv.addEventListener('resize', apply);
     vv.addEventListener('scroll', apply);
-    el.addEventListener('transitionend', handleTransitionEnd);
 
     return () => {
+      if (timer !== null) clearTimeout(timer);
       vv.removeEventListener('resize', apply);
       vv.removeEventListener('scroll', apply);
-      el.removeEventListener('transitionend', handleTransitionEnd);
     };
-  }, [page, onSettled]);
+  }, [pageRef, barRef]);
 };
 
-const useSheetEntrance = (page: React.RefObject<HTMLDivElement>, pushed: boolean) => {
+const useSheetEntrance = (
+  underlay: React.RefObject<HTMLDivElement>,
+  sheet: React.RefObject<HTMLDivElement>,
+  scrim: React.RefObject<HTMLDivElement>,
+  bar: React.RefObject<HTMLDivElement>,
+  pushed: boolean,
+) => {
   useLayoutEffect(() => {
-    const el = page.current;
-    if (!pushed || !el || typeof el.animate !== 'function' || prefersReducedMotion()) return;
+    attachComposeUnderlay(underlay.current);
+    const sheetEl = sheet.current;
+    const scrimEl = scrim.current;
+    if (!pushed || !sheetEl || typeof sheetEl.animate !== 'function' || prefersReducedMotion()) {
+      finishComposeKeyboardHold();
+      return;
+    }
 
-    el.animate([{ translate: '0 100%' }, { translate: '0 0' }], {
-      duration: COMPOSE_SHEET_MS,
-      easing: COMPOSE_SHEET_IN_EASE,
-    });
+    const timing = { duration: COMPOSE_SHEET_IN_MS, easing: COMPOSE_SHEET_IN_EASE };
+    sheetEl
+      .animate([{ translate: '0 100%' }, { translate: '0 0' }], timing)
+      .finished.catch(() => undefined)
+      .finally(finishComposeKeyboardHold);
+    scrimEl?.animate([{ opacity: 0 }, { opacity: 1 }], timing);
+    bar.current?.animate(
+      [{ translate: `0 ${sheetEl.offsetHeight}px` }, { translate: '0 0' }],
+      timing,
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 };
 
-const useTwoStopSnap = (scroller: React.RefObject<HTMLDivElement>) => {
-  useEffect(() => {
-    const el = scroller.current;
-    if (!el) return undefined;
-
-    let touching = false;
-    let idle: ReturnType<typeof setTimeout> | null = null;
-
-    const settle = () => {
-      idle = null;
-      if (touching) return;
-      const target = snapTarget(el.scrollTop, snapPoint(el));
-      if (target === null) return;
-      el.scrollTo({ top: target, behavior: 'smooth' });
-    };
-
-    const schedule = () => {
-      if (idle !== null) clearTimeout(idle);
-      idle = setTimeout(settle, SNAP_IDLE_MS);
-    };
-
-    const handleTouchStart = () => {
-      touching = true;
-    };
-    const handleTouchEnd = (e: TouchEvent) => {
-      touching = e.touches.length > 0;
-      schedule();
-    };
-
-    el.addEventListener('touchstart', handleTouchStart, { passive: true });
-    el.addEventListener('touchend', handleTouchEnd, { passive: true });
-    el.addEventListener('touchcancel', handleTouchEnd, { passive: true });
-    el.addEventListener('scroll', schedule, { passive: true });
-
-    return () => {
-      if (idle !== null) clearTimeout(idle);
-      el.removeEventListener('touchstart', handleTouchStart);
-      el.removeEventListener('touchend', handleTouchEnd);
-      el.removeEventListener('touchcancel', handleTouchEnd);
-      el.removeEventListener('scroll', schedule);
-    };
-  }, [scroller]);
-};
-
 export const MobileComposePage: React.FC<{
-  children: (submitContainer: HTMLElement | null) => React.ReactNode;
+  children: (
+    submitContainer: HTMLElement | null,
+    accessoryContainer: HTMLElement | null,
+  ) => React.ReactNode;
 }> = ({ children }) => {
+  const intl = useIntl();
   const history = useAppHistory();
   const pageRef = useRef<HTMLDivElement>(null);
-  const scrollerRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const scrimRef = useRef<HTMLDivElement>(null);
+  const underlayRef = useRef<HTMLDivElement>(null);
   const [submitSlot, setSubmitSlot] = useState<HTMLDivElement | null>(null);
+  const [accessorySlot, setAccessorySlot] = useState<HTMLDivElement | null>(null);
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const setBar = useCallback((el: HTMLDivElement | null) => {
+    barRef.current = el;
+    setAccessorySlot(el);
+  }, []);
+  const [pushed] = useState(() => history.action === 'PUSH');
+  const title = useSheetTitle();
 
-  const handleCancel = useCallback(() => {
+  const handleClose = useCallback(() => {
     goBackInApp(history);
   }, [history]);
 
-  const [pushed] = useState(() => history.action === 'PUSH');
-
-  const keepInputVisible = useCallback(() => {
-    if (scrollerRef.current) revealInput(scrollerRef.current, true);
-  }, []);
-
   useEffect(() => {
     document.body.classList.add(COMPOSE_OPEN_CLASS);
-    if (scrollerRef.current) revealInput(scrollerRef.current, false);
+    if (window.scrollY !== 0) window.scrollTo(0, 0);
+    const unmountDebug = mountKeyboardDebug();
 
     return () => {
+      unmountDebug();
       document.body.classList.remove(COMPOSE_OPEN_CLASS);
+      releaseComposeKeyboardProxy();
     };
   }, []);
 
-  useSheetEntrance(pageRef, pushed);
-  useVisualViewportBox(pageRef, keepInputVisible);
-  useTwoStopSnap(scrollerRef);
+  useSheetEntrance(underlayRef, sheetRef, scrimRef, barRef, pushed);
+  useKeyboardFollow(pageRef, barRef);
 
   return (
-    <div className='lw-compose-page' ref={pageRef}>
-      <div className='lw-compose-page__bar'>
-        <button type='button' className='lw-compose-page__cancel' onClick={handleCancel}>
-          <FormattedMessage id='confirmation_modal.cancel' defaultMessage='Cancel' />
-        </button>
-        <div className='lw-compose-page__submit' ref={setSubmitSlot} />
+    <div
+      className='lw-compose-page'
+      ref={pageRef}
+      role='dialog'
+      aria-modal='true'
+      aria-label={title}
+    >
+      <div className='lw-compose-page__underlay' ref={underlayRef} aria-hidden />
+      <div className='lw-compose-page__scrim' ref={scrimRef} aria-hidden />
+
+      <div className='lw-compose-page__sheet' ref={sheetRef}>
+        <div className='lw-compose-page__bar'>
+          <button
+            type='button'
+            className='lw-compose-page__close'
+            onClick={handleClose}
+          >
+            {intl.formatMessage(messages.cancel)}
+          </button>
+          <div className='lw-compose-page__submit' ref={setSubmitSlot} />
+        </div>
+
+        <div className='lw-compose-page__scroller'>
+          {children(submitSlot, accessorySlot)}
+        </div>
       </div>
 
-      <div className='lw-compose-page__scroller' ref={scrollerRef}>
-        {children(submitSlot)}
-      </div>
+      <div className='lw-compose-page__accessory' ref={setBar} />
     </div>
   );
 };

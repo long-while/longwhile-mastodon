@@ -94,6 +94,7 @@ import {
 } from './util/async-components';
 import { ColumnsContextProvider } from './util/columns_context';
 import { WrappedSwitch, WrappedRoute } from './util/react_router_helpers';
+import scheduleIdleTask from './util/schedule_idle_task';
 
 const loadTimelineKeepAlive = () => Promise.resolve({ default: TimelineKeepAlive });
 void preloadBundle(loadTimelineKeepAlive);
@@ -444,6 +445,8 @@ class UI extends PureComponent {
 
   componentDidMount() {
     const { signedIn } = this.props.identity;
+
+    scheduleIdleTask(() => void preloadBundle(Compose));
 
     window.addEventListener('focus', this.handleWindowFocus, false);
     window.addEventListener('blur', this.handleWindowBlur, false);

@@ -65,12 +65,11 @@ export const TimelineTabs: React.FC<Props> = ({ onActiveClick }) => {
   const onPublic = pathname === '/public';
   usePullRefresh(async () => {
     if (onPublic) {
-      await dispatch(expandPublicTimeline({ onlyMedia }));
-      dispatch(loadPending(onlyMedia ? 'public:media' : 'public'));
-      return;
+      await dispatch(expandPublicTimeline({ onlyMedia, toPending: true }));
+      return () => dispatch(loadPending(onlyMedia ? 'public:media' : 'public'));
     }
-    await dispatch(expandHomeTimeline());
-    dispatch(loadPending('home'));
+    await dispatch(expandHomeTimeline({ toPending: true }));
+    return () => dispatch(loadPending('home'));
   });
 
   const tabs = useMemo(

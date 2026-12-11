@@ -2,6 +2,7 @@ import type { History, Location } from 'history';
 
 import { takeAppBack } from 'mastodon/utils/app_back';
 import { isBottomBarRoot } from 'mastodon/utils/bottom_bar_routes';
+import { KEYBOARD_UP_EASE, KEYBOARD_UP_MS } from 'mastodon/utils/keyboard_motion';
 
 import { DRAWER_ACTIVE_CLASS } from './drawer_motion';
 import { prefersReducedMotion } from './tab_slide';
@@ -36,9 +37,10 @@ export const layerOffsets = (progress: number, width: number) => ({
 type Action = 'PUSH' | 'POP' | 'REPLACE';
 
 export const COMPOSE_PATH = '/publish';
-export const COMPOSE_SHEET_MS = 220;
-export const COMPOSE_SHEET_IN_EASE = 'cubic-bezier(0.2, 0.9, 0.25, 1)';
-const COMPOSE_SHEET_OUT_EASE = 'cubic-bezier(0.4, 0, 0.9, 0.6)';
+export const COMPOSE_SHEET_IN_MS = KEYBOARD_UP_MS;
+export const COMPOSE_SHEET_IN_EASE = KEYBOARD_UP_EASE;
+export const COMPOSE_SHEET_OUT_MS = 250;
+const COMPOSE_SHEET_OUT_EASE = 'cubic-bezier(0.5, 0.7, 0.3, 0.65)';
 
 export const shouldSlideIn = (from: string, to: string): boolean =>
   from !== to && !isBottomBarRoot(to) && to !== COMPOSE_PATH && from !== COMPOSE_PATH;
@@ -266,12 +268,28 @@ const slideOut = (main: HTMLElement) => {
   });
 };
 
+let composeUnderlay: HTMLElement | null = null;
+let pendingComposeUnderlay: HTMLElement | null = null;
+
+const dropComposeUnderlay = () => {
+  composeUnderlay?.remove();
+  composeUnderlay = null;
+  pendingComposeUnderlay = null;
+};
+
 const holdComposeUnderlay = (main: HTMLElement) => {
+  dropComposeUnderlay();
   const layer = captureSnapshot(main);
-  main.parentElement?.insertBefore(layer, main.nextSibling);
-  setTimeout(() => {
-    layer.remove();
-  }, COMPOSE_SHEET_MS + 120);
+  layer.classList.add('lw-page-layer--compose-underlay');
+  pendingComposeUnderlay = layer;
+};
+
+export const attachComposeUnderlay = (host: HTMLElement | null) => {
+  const layer = pendingComposeUnderlay ?? composeUnderlay;
+  if (!layer || !host || layer.parentElement === host) return;
+  pendingComposeUnderlay = null;
+  host.appendChild(layer);
+  composeUnderlay = layer;
 };
 
 const copyFieldValues = (original: HTMLElement, clone: HTMLElement) => {
@@ -283,21 +301,36 @@ const copyFieldValues = (original: HTMLElement, clone: HTMLElement) => {
 };
 
 const slideComposeDown = (main: HTMLElement) => {
-  const sheet = main.querySelector<HTMLElement>('.lw-compose-page');
-  if (!sheet || typeof sheet.animate !== 'function') return;
+  const page = main.querySelector<HTMLElement>('.lw-compose-page');
+  if (!page || typeof page.animate !== 'function') return;
 
   const layer = blankLayer();
   layer.classList.add('lw-page-layer--sheet');
   layer.inert = true;
-  const clone = sheet.cloneNode(true) as HTMLElement;
-  copyFieldValues(sheet, clone);
+  const clone = page.cloneNode(true) as HTMLElement;
+  copyFieldValues(page, clone);
   silence(clone);
   layer.appendChild(clone);
   document.body.appendChild(layer);
 
-  const motion = layer.animate(
-    [{ transform: 'translate3d(0, 0, 0)' }, { transform: 'translate3d(0, 100%, 0)' }],
-    { duration: COMPOSE_SHEET_MS, easing: COMPOSE_SHEET_OUT_EASE, fill: 'forwards' },
+  const sheet = clone.querySelector<HTMLElement>('.lw-compose-page__sheet') ?? clone;
+  const scrim = clone.querySelector<HTMLElement>('.lw-compose-page__scrim');
+  const bar = clone.querySelector<HTMLElement>('.lw-compose-page__accessory');
+  const timing: KeyframeAnimationOptions = {
+    duration: COMPOSE_SHEET_OUT_MS,
+    easing: COMPOSE_SHEET_OUT_EASE,
+    fill: 'forwards',
+  };
+  const bottom = Math.max(window.innerHeight, document.documentElement.clientHeight);
+  const distance = Math.max(bottom - sheet.getBoundingClientRect().top, sheet.offsetHeight);
+  const motion = sheet.animate(
+    [{ transform: 'translate3d(0, 0, 0)' }, { transform: `translate3d(0, ${distance}px, 0)` }],
+    timing,
+  );
+  scrim?.animate([{ opacity: 1 }, { opacity: 0 }], timing);
+  bar?.animate(
+    [{ translate: '0 0' }, { translate: `0 ${distance}px` }],
+    timing,
   );
   const remove = () => {
     layer.remove();
@@ -327,22 +360,25 @@ const handleChange = <S>(location: Location<S>, action: Action, from: string) =>
 
   if (appBack === 'swipe' || swipeLanding !== null) {
     landSwipe();
+    if (to !== COMPOSE_PATH) dropComposeUnderlay();
     return;
   }
   if (!main || !canAnimate()) {
     finishScene();
+    if (to !== COMPOSE_PATH) dropComposeUnderlay();
     return;
   }
 
   const reduced = prefersReducedMotion();
   if (from === COMPOSE_PATH && to !== COMPOSE_PATH) {
     finishScene();
+    dropComposeUnderlay();
     if (appBack === 'button' && !reduced) slideComposeDown(main);
     return;
   }
   if (action === 'PUSH' && to === COMPOSE_PATH && from !== COMPOSE_PATH) {
     finishScene();
-    if (!reduced) holdComposeUnderlay(main);
+    holdComposeUnderlay(main);
     return;
   }
   if (appBack === 'button') {

@@ -99,7 +99,6 @@ const makeMapStateToProps = () => {
       contextLoaded: !!state.contexts.loadedRoots[props.params.statusId],
       askReplyConfirmation: state.getIn(['compose', 'text']).trim().length !== 0,
       pictureInPicture: getPictureInPicture(state, { id: props.params.statusId }),
-      isMobileLayout: state.getIn(['meta', 'layout']) === 'mobile',
     };
   };
 
@@ -138,7 +137,6 @@ class Status extends ImmutablePureComponent {
     intl: PropTypes.object.isRequired,
     askReplyConfirmation: PropTypes.bool,
     multiColumn: PropTypes.bool,
-    isMobileLayout: PropTypes.bool,
     pictureInPicture: ImmutablePropTypes.contains({
       inUse: PropTypes.bool,
       available: PropTypes.bool,
@@ -151,11 +149,6 @@ class Status extends ImmutablePureComponent {
     showMedia: defaultMediaVisibility(this.props.status),
     loadedStatusId: undefined,
     fetchFailedId: null,
-    headerMenuSlot: null,
-  };
-
-  setHeaderMenuSlot = (headerMenuSlot) => {
-    if (headerMenuSlot !== this.state.headerMenuSlot) this.setState({ headerMenuSlot });
   };
 
   _mounted = false;
@@ -633,7 +626,6 @@ class Status extends ImmutablePureComponent {
         <ColumnHeader
           showBackButton
           multiColumn={multiColumn}
-          extraButton={!multiColumn && this.props.isMobileLayout ? <div className='detailed-status__header-menu' ref={this.setHeaderMenuSlot} /> : undefined}
         />
 
         <ScrollContainer scrollKey='thread' shouldUpdateScroll={this.shouldUpdateScroll}>
@@ -675,7 +667,6 @@ class Status extends ImmutablePureComponent {
                   onReport={this.handleReport}
                   onPin={this.handlePin}
                   onEmbed={this.handleEmbed}
-                  menuContainer={!multiColumn && this.props.isMobileLayout ? this.state.headerMenuSlot : null}
                 />
               </div>
             </HotKeys>

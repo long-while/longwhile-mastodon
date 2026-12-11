@@ -5,7 +5,7 @@ import { defineMessages, useIntl } from 'react-intl';
 
 import { useDispatch, useSelector } from 'react-redux';
 
-import CalendarClockIcon from '@/styles/bird-theme-svg/calendar-clock.svg?react';
+import CalendarClockIcon from '@/styles/bird-theme-svg/tabler-calendar-time.svg?react';
 import { openModal } from 'mastodon/actions/modal';
 
 import { IconButton } from '../../../components/icon_button';

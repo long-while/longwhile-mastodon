@@ -10,6 +10,8 @@ import { planComposeSplit } from 'mastodon/features/compose/util/split_long_text
 import { search as emojiSearch } from 'mastodon/features/emoji/emoji_mart_search_light';
 import { maxCharacters } from 'mastodon/initial_state';
 import { tagHistory } from 'mastodon/settings';
+import { markAppBack } from 'mastodon/utils/app_back';
+import { primeComposeKeyboard } from 'mastodon/utils/compose_keyboard';
 
 import { showAlert, showAlertForError } from './alerts';
 import { refreshLimitsAfterRejection } from './character_limit';
@@ -109,6 +111,7 @@ const messages = defineMessages({
 
 export const ensureComposeIsVisible = (getState) => {
   if (!getState().getIn(['compose', 'mounted'])) {
+    primeComposeKeyboard();
     browserHistory.push('/publish');
   }
 };
@@ -320,6 +323,7 @@ export function submitCompose() {
       },
     }).then(function (response) {
       if ((browserHistory.location.pathname === '/publish' || browserHistory.location.pathname === '/statuses/new') && window.history.state) {
+        markAppBack('button');
         browserHistory.goBack();
       }
 
@@ -411,6 +415,7 @@ const insertSplitPart = (dispatch, getState, status, text) => {
 
 const leaveComposePage = () => {
   if ((browserHistory.location.pathname === '/publish' || browserHistory.location.pathname === '/statuses/new') && window.history.state) {
+    markAppBack('button');
     browserHistory.goBack();
   }
 };
@@ -516,6 +521,7 @@ function submitScheduledCompose() {
       headers: isUpdate ? {} : { 'Idempotency-Key': compose.get('idempotencyKey') },
     }).then(response => {
       if ((browserHistory.location.pathname === '/publish' || browserHistory.location.pathname === '/statuses/new') && window.history.state) {
+        markAppBack('button');
         browserHistory.goBack();
       }
 

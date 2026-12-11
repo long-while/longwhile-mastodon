@@ -63,7 +63,7 @@ const TabsBarPortal = () => {
   return (
     <div className='tabs-bar'>
       <div className='tabs-bar__title'>
-        <div id='tabs-bar__portal' ref={setRef} />
+        <div id='tabs-bar__portal' className='tabs-bar__portal' ref={setRef} />
       </div>
     </div>
   );

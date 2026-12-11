@@ -17,9 +17,7 @@ export const TAB_SWIPING_CLASS = 'lw-tab-swiping';
 const PEEK_VARS = ['x', 'top', 'height', 'shift'].map((name) => `--lw-peek-${name}`);
 
 export const prefersReducedMotion = (): boolean =>
-  document.body.classList.contains('reduce-motion') ||
-  (typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  document.body.classList.contains('reduce-motion');
 
 export interface TabDrag {
   screen: SwipeScreen;

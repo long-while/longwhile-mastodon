@@ -466,9 +466,14 @@ $content-width: 600px;
           margin: 0;
         }
 
-        &:hover,
+        @media (hover: hover) {
+          &:hover {
+            background: var(--color-noti-hover, color-mix(in srgb, currentColor 6%, transparent));
+          }
+        }
+
         &:focus-visible {
-          background: var(--surface-variant-background-color, rgb(127 127 127 / 12%));
+          background: var(--color-noti-hover, color-mix(in srgb, currentColor 6%, transparent));
         }
       }
 
@@ -2904,8 +2909,9 @@ body .text-color-palette {
   margin-bottom: 20px;
   padding: 12px 14px;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--color-brand-longwhile, #{$ui-highlight-color}) 8%, transparent);
-  color: $primary-text-color;
+  border: 1px solid var(--color-button-border, #{$ui-base-lighter-color});
+  background: var(--color-recieve-message-background, color-mix(in srgb, #{$primary-text-color} 6%, transparent));
+  color: var(--color-fg, #{$primary-text-color});
   font-size: 13px;
   line-height: 19px;
 
@@ -2924,7 +2930,7 @@ body .text-color-palette {
     .icon {
       width: 18px;
       height: 18px;
-      color: $highlight-text-color;
+      color: var(--color-dim, #{$darker-text-color});
     }
   }
 

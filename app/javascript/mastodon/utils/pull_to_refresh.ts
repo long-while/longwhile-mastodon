@@ -3,18 +3,18 @@ import {
   isTabSettling,
 } from 'mastodon/features/ui/util/tab_slide';
 
-export const PULL_THRESHOLD = 64;
+export const PULL_THRESHOLD = 52;
+export const INDICATOR_OFFSET = 24;
 
-export const PULL_MAX = 112;
+export const RUBBER_BAND_COEFFICIENT = 0.55;
 
-export const pullDistance = (dy: number): number => {
-  if (dy <= 0) return 0;
+export const pullDistance = (
+  dy: number,
+  height: number = window.innerHeight,
+): number => {
+  if (dy <= 0 || height <= 0) return 0;
 
-  const eased = dy * 0.5;
-
-  return eased < PULL_THRESHOLD
-    ? eased
-    : Math.min(PULL_MAX, PULL_THRESHOLD + (eased - PULL_THRESHOLD) * 0.4);
+  return (1 - 1 / ((dy * RUBBER_BAND_COEFFICIENT) / height + 1)) * height;
 };
 
 const IGNORED_SELECTOR = [
@@ -66,8 +66,10 @@ export const canStartPull = (target: EventTarget | null): boolean => {
   return true;
 };
 
-export const INLINE_HOLD_PX = 58;
+export const INLINE_HOLD_PX = 50;
 export const MIN_SPIN_MS = 500;
+
+export type RefreshCommit = () => void;
 
 type Refresher = () => Promise<unknown>;
 
@@ -88,9 +90,13 @@ export const currentPullRefresh = (): Refresher | null =>
 export const runRefresh = async (
   refresh: Refresher,
   minimum: number = MIN_SPIN_MS,
-): Promise<void> => {
-  await Promise.allSettled([
+): Promise<RefreshCommit | null> => {
+  const [result] = await Promise.allSettled([
     refresh(),
     new Promise((resolve) => setTimeout(resolve, minimum)),
   ]);
+
+  return result.status === 'fulfilled' && typeof result.value === 'function'
+    ? (result.value as RefreshCommit)
+    : null;
 };

@@ -59,6 +59,15 @@ interface Options {
   topZone: (target: HTMLElement) => number;
 }
 
+const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'range', 'submit', 'reset', 'file', 'color', 'image']);
+
+export const isTextEntryFocused = (el: Element | null = document.activeElement): boolean => {
+  if (!el) return false;
+  if (el instanceof HTMLTextAreaElement) return true;
+  if (el instanceof HTMLInputElement) return !NON_TEXT_INPUTS.has(el.type);
+  return el instanceof HTMLElement && el.isContentEditable;
+};
+
 const useScrollDirectionClass = (
   resolveTarget: () => HTMLElement | null | undefined,
   enabled: boolean,
@@ -73,6 +82,11 @@ const useScrollDirectionClass = (
 
     const apply = () => {
       frame = null;
+      if (isTextEntryFocused()) {
+        state = { lastY: window.scrollY, up: 0, down: 0, hidden: false };
+        target.classList.remove(className);
+        return;
+      }
       state = nextHeaderState(state, window.scrollY, topZone(target));
       target.classList.toggle(className, state.hidden);
     };
@@ -162,6 +176,11 @@ const createFollowLoop = (
     frame = null;
     const distance = target.distance();
     const wasHidden = state.offset > 0;
+    if (isTextEntryFocused()) {
+      state = { lastY: clampedScrollY(), offset: 0 };
+      target.apply(0, distance, wasHidden);
+      return;
+    }
     state = nextFollowState(
       state,
       clampedScrollY(),

@@ -8,6 +8,10 @@ import EditIcon from '@/styles/bird-theme-svg/pencil-fill.svg?react';
 import { Icon } from 'mastodon/components/icon';
 import { countableText } from 'mastodon/features/compose/util/counter';
 import { graphemeLength } from 'mastodon/features/compose/util/grapheme_length';
+import {
+  cancelFieldKeyboardHold,
+  focusFieldAboveKeyboard,
+} from 'mastodon/utils/field_keyboard';
 import type { TypographicReplacement } from 'mastodon/utils/typographic_replacements';
 import {
   applyEditToTextarea,
@@ -156,6 +160,7 @@ export const Composer: React.FC<Props> = ({
 }) => {
   const intl = useIntl();
   const textarea = useRef<HTMLTextAreaElement>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const typographic = useRef<TypographicReplacement | null>(null);
 
@@ -323,6 +328,22 @@ export const Composer: React.FC<Props> = ({
     setIsComposing(false);
   }, []);
 
+  const handleTouchStart = useCallback((e: React.TouchEvent<HTMLTextAreaElement>) => {
+    const touch = e.touches[0];
+    touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+  }, []);
+
+  const handleTouchEnd = useCallback((e: React.TouchEvent<HTMLTextAreaElement>) => {
+    const start = touchStart.current;
+    const touch = e.changedTouches[0];
+    touchStart.current = null;
+    if (!start || !touch || e.touches.length > 0) return;
+    if (Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > 10) return;
+    if (focusFieldAboveKeyboard(e.currentTarget)) e.preventDefault();
+  }, []);
+
+  useEffect(() => cancelFieldKeyboardHold, []);
+
   return (
     <div className='dm-composer'>
       {disabledReason && (
@@ -384,6 +405,8 @@ export const Composer: React.FC<Props> = ({
             onBlur={handleBlur}
             onCompositionStart={handleCompositionStart}
             onCompositionEnd={handleCompositionEnd}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
           />
 
           {remaining <= COUNTER_THRESHOLD && (

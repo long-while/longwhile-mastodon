@@ -28,15 +28,7 @@ interface Gesture {
   velocity: number;
 }
 
-const prefersReducedMotion = () => {
-  if (reduceMotion) return true;
-
-  try {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    return false;
-  }
-};
+const prefersReducedMotion = () => Boolean(reduceMotion);
 
 type Phase = 'idle' | 'dragging' | 'settling' | 'leaving';
 

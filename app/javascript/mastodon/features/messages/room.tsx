@@ -60,7 +60,7 @@ import { confirmLeaveRoom } from './util/leave_room';
 import { quotesAnotherMessage, replyTargetFor } from './util/reply_target';
 import { stripLeadingMentions } from './util/strip_leading_mentions';
 import { isSystemEvent } from './util/title_event';
-import { useKeyboardInset } from './util/use_keyboard_inset';
+import { useKeyboardViewport } from './util/use_keyboard_viewport';
 import { useUploads } from './util/use_uploads';
 
 const SCROLL_BUTTON_THRESHOLD = 320;
@@ -199,7 +199,8 @@ const Room: React.FC = () => {
     draftsRef.current = drafts;
   }, [drafts]);
 
-  const keyboardInset = useKeyboardInset();
+  const roomRef = useRef<HTMLDivElement>(null);
+  const keyboardOpen = useKeyboardViewport(roomRef);
 
   const maxAttachments = useAppSelector(selectMaxMediaAttachments);
   const maxCharacters = useAppSelector(selectMaxCharacters);
@@ -214,6 +215,8 @@ const Room: React.FC = () => {
   const scrollArea = useRef<HTMLDivElement>(null);
 
   const atBottomRef = useRef(true);
+
+  const distanceFromBottomRef = useRef(0);
 
   const placedRef = useRef(false);
 
@@ -574,6 +577,7 @@ const Room: React.FC = () => {
 
     const distance = node.scrollHeight - node.scrollTop - node.clientHeight;
 
+    distanceFromBottomRef.current = Math.max(0, distance);
     atBottomRef.current = distance <= node.clientHeight * FOLLOW_RATIO;
     setIsScrolledUp(distance > SCROLL_BUTTON_THRESHOLD);
 
@@ -584,6 +588,25 @@ const Room: React.FC = () => {
 
     if (node.scrollTop < node.clientHeight * OLDER_TRIGGER_RATIO) loadOlder();
   }, [loadOlder, scheduleRead]);
+
+  useEffect(() => {
+    const node = scrollArea.current;
+    if (!node || typeof ResizeObserver === 'undefined') return undefined;
+
+    let lastHeight = node.clientHeight;
+    const observer = new ResizeObserver(() => {
+      if (node.clientHeight === lastHeight) return;
+      lastHeight = node.clientHeight;
+      if (!placedRef.current) return;
+      const distance = atBottomRef.current ? 0 : distanceFromBottomRef.current;
+      node.scrollTop = node.scrollHeight - node.clientHeight - distance;
+    });
+    observer.observe(node);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
 
   const handleScrollToBottom = useCallback(() => {
     scrollToBottom(true);
@@ -689,6 +712,15 @@ const Room: React.FC = () => {
       );
     }
   }, [renderEntries, intl, otherAccount, scheduleRead, scrollToBottom]);
+
+  useLayoutEffect(() => {
+    const node = scrollArea.current;
+    if (!node) return;
+    distanceFromBottomRef.current = Math.max(
+      0,
+      node.scrollHeight - node.scrollTop - node.clientHeight,
+    );
+  }, [renderEntries]);
 
   useEffect(() => {
     if (!roomId || draft.roomId !== roomId) return undefined;
@@ -971,10 +1003,10 @@ const Room: React.FC = () => {
 
   return (
     <div
-      className={keyboardInset ? 'dm-room dm-room--keyboard-open' : 'dm-room'}
+      className={keyboardOpen ? 'dm-room dm-room--keyboard-open' : 'dm-room'}
+      ref={roomRef}
       role='region'
       aria-label={intl.formatMessage(messages.title)}
-      style={keyboardInset ? { paddingBottom: keyboardInset } : undefined}
     >
       <RoomHeader room={room} onLeave={handleLeave} />
 

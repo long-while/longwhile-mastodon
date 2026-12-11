@@ -22,6 +22,7 @@ import { useIdentity } from 'mastodon/identity_context';
 import { selectUnreadNotificationGroupsCount } from 'mastodon/selectors/notifications';
 import { useAppSelector } from 'mastodon/store';
 import { isAdminMessagesPath } from 'mastodon/utils/bottom_bar_routes';
+import { primeComposeKeyboard } from 'mastodon/utils/compose_keyboard';
 import { isRootTap, smoothScrollToTop } from 'mastodon/utils/scroll_to_top';
 
 import { TIMELINE_TAB_PATHS } from './timeline_tabs';
@@ -145,6 +146,7 @@ const ComposeFab: React.FC = () => {
     <Link
       to='/publish'
       className='ui__compose-fab'
+      onClick={primeComposeKeyboard}
       aria-label={intl.formatMessage(messages.publish)}
       title={intl.formatMessage(messages.publish)}
     >

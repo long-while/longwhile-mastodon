@@ -335,6 +335,10 @@ body .admin-wrapper .device-list {
       white-space: nowrap;
     }
   }
+
+  body .admin-wrapper .table-wrapper .table.lw-multi-accounts-table td:first-child {
+    white-space: normal;
+  }
 }
 
 body .icon.tabler-icon,
@@ -713,8 +717,9 @@ body.admin .admin-wrapper .content__heading__tabs a.selected {
 }
 
 body.admin .flash-message:not(.warning, .alert) {
-  border-color: $lw-set-link;
-  color: $lw-set-link;
+  border-color: var(--color-button-border, #{$ui-base-lighter-color});
+  background: var(--color-recieve-message-background, #{$lw-settings-hover});
+  color: $lw-set-fg;
 }
 
 body.admin .react-toggle--checked .react-toggle-track,
@@ -898,7 +903,12 @@ body.admin select option:checked {
     }
 
     body.admin select option:hover,
-    body.admin select option:focus-visible,
+    body.admin select option:focus-visible {
+      outline: 0;
+      background-color: var(--color-recieve-message-background, #{$lw-settings-hover});
+      color: $lw-set-fg;
+    }
+
     body.admin select option:checked {
       outline: 0;
       background-color: $lw-set-brand;

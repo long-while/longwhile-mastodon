@@ -316,12 +316,17 @@ class EmojiPickerDropdown extends PureComponent {
     onPickEmoji: PropTypes.func.isRequired,
     onSkinTone: PropTypes.func.isRequired,
     skinTone: PropTypes.number.isRequired,
+    placement: PropTypes.oneOf(['top', 'bottom']),
+  };
+
+  static defaultProps = {
+    placement: 'bottom',
   };
 
   state = {
     active: false,
     loading: false,
-    placement: 'bottom',
+    placement: this.props.placement,
   };
 
   setRef = (c) => {

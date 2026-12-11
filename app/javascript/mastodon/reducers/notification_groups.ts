@@ -520,7 +520,7 @@ export const notificationGroupsReducer = createReducer<NotificationGroupsState>(
         updateLastReadId(state);
       })
       .addCase(pollRecentNotifications.fulfilled, (state, action) => {
-        if (usePendingItems) {
+        if (usePendingItems || action.meta.arg?.toPending) {
           const gap = ensureLeadingGap(state.pendingGroups);
           state.pendingGroups = fillNotificationsGap(
             state.pendingGroups,

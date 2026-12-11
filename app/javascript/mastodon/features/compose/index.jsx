@@ -126,7 +126,15 @@ class Compose extends PureComponent {
       return (
         <Column onFocus={this.onFocus}>
           <MobileComposePage>
-            {(submitContainer) => <ComposeFormContainer autoFocus withoutNavigation submitContainer={submitContainer} />}
+            {(submitContainer, accessoryContainer) => (
+              <ComposeFormContainer
+                autoFocus
+                withoutNavigation
+                sheet
+                submitContainer={submitContainer}
+                accessoryContainer={accessoryContainer}
+              />
+            )}
           </MobileComposePage>
 
           <Helmet>

@@ -44,7 +44,7 @@ body .lw-maintenance-banner {
     border: 0;
     border-radius: 4px;
     background: transparent;
-    color: $long-while-300;
+    color: var(--color-brand-longwhile-links, #{$long-while-300});
     font: inherit;
     font-size: 15px;
     font-weight: 575;
@@ -68,7 +68,7 @@ body .lw-maintenance-banner {
     }
 
     &:focus-visible {
-      outline: 2px solid $long-while-300;
+      outline: 2px solid var(--color-brand-longwhile-links, #{$long-while-300});
       outline-offset: -2px;
     }
   }
