@@ -137,13 +137,13 @@ export const verifyScheduledStatus = id => (dispatch) =>
 // A 404 here is not a real error: the post published (or was removed elsewhere)
 // in the moments before the request. Drop the row, but say what happened —
 // letting it vanish silently reads as "deleted", which is the opposite of true.
-const handleMissingRecord = (dispatch, id, error) => {
+const handleMissingRecord = (dispatch, id, error, silent = false) => {
   if (error.response?.status !== 404) {
     return false;
   }
 
   dispatch(removeScheduledStatus(id));
-  dispatch(showAlert({ message: messages.gone }));
+  if (!silent) dispatch(showAlert({ message: messages.gone }));
   dispatch(fetchScheduledStatusesUsage());
   return true;
 };
@@ -161,15 +161,15 @@ export const updateScheduledStatus = (id, params) => (dispatch) =>
     throw error;
   });
 
-export const deleteScheduledStatus = id => (dispatch) =>
+export const deleteScheduledStatus = (id, { silent = false } = {}) => (dispatch) =>
   api().delete(`/api/v1/scheduled_statuses/${id}`).then(() => {
     dispatch(removeScheduledStatus(id));
     dispatch(fetchScheduledStatusesUsage());
   }).catch(error => {
-    if (handleMissingRecord(dispatch, id, error)) {
+    if (handleMissingRecord(dispatch, id, error, silent)) {
       return;
     }
 
-    dispatch(showAlertForError(error));
+    if (!silent) dispatch(showAlertForError(error));
     throw error;
   });

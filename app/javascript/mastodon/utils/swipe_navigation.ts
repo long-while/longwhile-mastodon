@@ -40,6 +40,7 @@ export const currentSwipeScreen = (): SwipeScreen | null =>
 export type SwipeAction =
   | { kind: 'drawer' }
   | { kind: 'tab'; to: number }
+  | { kind: 'back' }
   | null;
 
 export const actionFor = (
@@ -98,6 +99,12 @@ export const drawerOpensOnRelease = (
   if (startOpen) return velocity >= DRAWER_FLICK_VELOCITY;
 
   return velocity > -DRAWER_FLICK_VELOCITY;
+};
+
+export const BACK_FLICK_VELOCITY = 0.3; // px/ms
+export const backCommitsOnRelease = (progress: number, velocity: number): boolean => {
+  if (velocity <= -BACK_FLICK_VELOCITY) return false;
+  return velocity >= BACK_FLICK_VELOCITY || progress > 0.5;
 };
 
 export const tabCommitsOnRelease = (

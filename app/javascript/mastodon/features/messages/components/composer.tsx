@@ -11,6 +11,8 @@ import { graphemeLength } from 'mastodon/features/compose/util/grapheme_length';
 import type { TypographicReplacement } from 'mastodon/utils/typographic_replacements';
 import {
   applyEditToTextarea,
+  isHistoryUndo,
+  isTypographicUndoKey,
   replaceTypedSequence,
   undoTypographicReplacement,
 } from 'mastodon/utils/typographic_replacements';
@@ -211,7 +213,10 @@ export const Composer: React.FC<Props> = ({
   );
 
   const undoTypographic = useCallback(
-    (event: React.KeyboardEvent<HTMLTextAreaElement>): boolean => {
+    (event: {
+      currentTarget: HTMLTextAreaElement;
+      preventDefault: () => void;
+    }): boolean => {
       const target = event.currentTarget;
       const edit = undoTypographicReplacement(
         target.value,
@@ -231,6 +236,26 @@ export const Composer: React.FC<Props> = ({
     [onChange],
   );
 
+  useEffect(() => {
+    const node = textarea.current;
+    if (!node) return;
+
+    const handleBeforeInput = (event: Event) => {
+      if (!isHistoryUndo(event)) return;
+      undoTypographic({
+        currentTarget: node,
+        preventDefault: () => {
+          event.preventDefault();
+        },
+      });
+    };
+
+    node.addEventListener('beforeinput', handleBeforeInput);
+    return () => {
+      node.removeEventListener('beforeinput', handleBeforeInput);
+    };
+  }, [undoTypographic]);
+
   const handleSubmit = useCallback(() => {
     if (!canSubmit) return;
     onSubmit();
@@ -249,6 +274,8 @@ export const Composer: React.FC<Props> = ({
         undoTypographic(event);
         return;
       }
+
+      if (isTypographicUndoKey(event) && undoTypographic(event)) return;
 
       if (event.key === 'Enter') {
         if (event.ctrlKey || event.metaKey) {

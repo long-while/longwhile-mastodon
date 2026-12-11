@@ -108,7 +108,9 @@ describe('showAlertForError', () => {
       expect(action.type).toBe(showAlert.type);
       expect(payloadOf(action).title).toBeUndefined();
       expect((payloadOf(action).message as { id: string }).id).toBe(
-        'alert.server_error.message',
+        status === 500
+          ? 'alert.server_failed.message'
+          : 'alert.server_error.message',
       );
     },
   );
@@ -117,7 +119,7 @@ describe('showAlertForError', () => {
     const action = showAlertForError(responseError(500, undefined));
 
     expect((payloadOf(action).message as { id: string }).id).toBe(
-      'alert.server_error.message',
+      'alert.server_failed.message',
     );
   });
 
@@ -145,21 +147,32 @@ describe('showAlertForError', () => {
     expect(action.type).toBe(showAlert.type);
   });
 
-  it('keeps the server-provided message for a 4xx', () => {
+  it('keeps a Korean server-provided message for a 4xx, with no numeric title', () => {
+    const action = showAlertForError(
+      responseError(422, { error: '이름이 너무 깁니다.' }, 'Unprocessable'),
+    );
+
+    expect(payloadOf(action)).toEqual({ message: '이름이 너무 깁니다.' });
+  });
+
+  it('replaces an English server message with a Korean default', () => {
     const action = showAlertForError(
       responseError(422, { error: 'Validation failed' }, 'Unprocessable'),
     );
 
-    expect(payloadOf(action)).toEqual({
-      title: '422',
-      message: 'Validation failed',
-    });
+    expect((payloadOf(action).message as { id: string }).id).toBe(
+      'alert.unprocessable.message',
+    );
+    expect(payloadOf(action).title).toBeUndefined();
   });
 
-  it('falls back to the status text for a 4xx without a message', () => {
+  it('uses the per-status default for a 4xx without a message', () => {
     const action = showAlertForError(responseError(403, '', 'Forbidden'));
 
-    expect(payloadOf(action)).toEqual({ title: '403', message: 'Forbidden' });
+    expect((payloadOf(action).message as { id: string }).id).toBe(
+      'alert.forbidden.message',
+    );
+    expect(payloadOf(action).title).toBeUndefined();
   });
 
   it('keeps the rate limit alert', () => {

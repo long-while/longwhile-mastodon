@@ -50,6 +50,7 @@ const followGesture = (g: Gesture, touch: Touch): boolean => {
       return true;
     if (dy <= 0 || Math.abs(dx) > dy) return false;
     g.decided = true;
+    g.startY = touch.clientY;
   }
 
   if (window.scrollY > 0) return false;
@@ -59,32 +60,54 @@ const followGesture = (g: Gesture, touch: Touch): boolean => {
   return true;
 };
 
+const STRETCH_CLASS = 'tabs-bar__wrapper--stretching';
+const SPINNER_HALF = 14;
+const FALLBACK_ROW_CENTER = 26;
+
 interface Inline {
   page: HTMLElement;
+  header: HTMLElement | null;
   spinner: HTMLElement;
   top: number;
 }
+
+const spinnerTop = (header: HTMLElement | null): number => {
+  const anchor = header?.querySelector('.column-header__logo, .column-header__title');
+  if (anchor) {
+    const rect = anchor.getBoundingClientRect();
+    return rect.top + rect.height / 2 - SPINNER_HALF;
+  }
+  const top = Math.max(0, header?.getBoundingClientRect().top ?? 0);
+  return top + FALLBACK_ROW_CENTER - SPINNER_HALF;
+};
 
 const startInline = (spinner: HTMLElement): Inline | null => {
   const page = document.querySelector<HTMLElement>('.columns-area--mobile');
   if (!page) return null;
 
-  const header = document.querySelector('.tabs-bar__wrapper');
-  const top = Math.max(0, header?.getBoundingClientRect().bottom ?? 0);
+  const header = document.querySelector<HTMLElement>('.tabs-bar__wrapper');
+  const top = spinnerTop(header);
 
-  page.style.transition = 'none';
-  spinner.style.transition = 'none';
+  [page, header, spinner].forEach((el) => {
+    if (el) el.style.transition = 'none';
+  });
+  header?.classList.add(STRETCH_CLASS);
   spinner.style.top = `${top}px`;
 
-  return { page, spinner, top };
+  return { page, header, spinner, top };
 };
 
 const paintInline = (inline: Inline, distance: number) => {
-  const { page, spinner, top } = inline;
+  const { page, header, spinner, top } = inline;
+  const progress = Math.min(1, distance / PULL_THRESHOLD);
 
   page.style.transform = distance > 0 ? `translate3d(0, ${distance}px, 0)` : '';
-  spinner.style.transform = `translate3d(0, ${distance / 2 - 14}px, 0) rotate(${(distance / PULL_THRESHOLD) * 270}deg)`;
-  spinner.style.opacity = String(Math.min(1, distance / PULL_THRESHOLD));
+  if (header) {
+    header.style.setProperty('--lw-pull-d', `${distance}px`);
+    header.style.setProperty('--lw-pull-progress', String(progress));
+  }
+  spinner.style.transform = `translate3d(0, ${distance / 2}px, 0) rotate(${(distance / PULL_THRESHOLD) * 270}deg)`;
+  spinner.style.opacity = String(progress);
   spinner.style.top = `${top}px`;
   spinner.classList.toggle('pull-to-refresh-inline--visible', distance > 0);
 };
@@ -97,6 +120,11 @@ const motionReduced = prefersReducedMotion;
 const settleInline = (inline: Inline, distance: number) => {
   const reduced = motionReduced();
   inline.page.style.transition = reduced ? 'none' : `transform ${SETTLE}`;
+  if (inline.header) {
+    inline.header.style.transition = reduced
+      ? 'none'
+      : `--lw-pull-d ${SETTLE}, --lw-pull-progress ${SETTLE}`;
+  }
   inline.spinner.style.transition = reduced
     ? 'none'
     : `transform ${SETTLE}, opacity ${SETTLE}`;
@@ -108,11 +136,15 @@ const clearInline = (inline: Inline) => {
     'pull-to-refresh-inline--visible',
     'pull-to-refresh-inline--refreshing',
   );
-  [inline.page, inline.spinner].forEach((el) => {
+  [inline.page, inline.header, inline.spinner].forEach((el) => {
+    if (!el) return;
     el.style.transition = '';
     el.style.transform = '';
     el.style.opacity = '';
   });
+  inline.header?.classList.remove(STRETCH_CLASS);
+  inline.header?.style.removeProperty('--lw-pull-progress');
+  inline.header?.style.removeProperty('--lw-pull-d');
 };
 
 const createInlineReleaser = () => {

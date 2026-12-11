@@ -221,7 +221,7 @@ RSpec.describe 'Media' do
           .to start_with('application/json')
         expect(response.parsed_body).to match(
           a_hash_including(
-            error: 'Media attachment is currently used by a status'
+            error: I18n.t('api_errors.media_in_use', locale: :ko)
           )
         )
 

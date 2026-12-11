@@ -1,4 +1,5 @@
 import api from 'mastodon/api';
+import { hasHangul } from 'mastodon/features/multi_account/add_error';
 import { decryptToken } from 'mastodon/utils/multi_account_crypto';
 import { loadEncryptedToken } from 'mastodon/utils/multi_account_db';
 
@@ -96,36 +97,30 @@ export const consumeAuthorizationCode = async (
 
     if (!error?.response) {
       throw new MultiAccountConsumeError(
-        error?.message ||
-          '계정 추가 중 오류가 발생했습니다. 네트워크 연결을 확인해주세요.',
+        '계정을 추가하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.',
         null,
         null,
       );
     }
 
     throw new MultiAccountConsumeError(
-      serverMessage || fallbackConsumeMessage(status, error?.config?.url),
+      hasHangul(serverMessage) ? serverMessage : fallbackConsumeMessage(status),
       status,
       code,
     );
   }
 };
 
-const fallbackConsumeMessage = (
-  status: number | null,
-  url: string | undefined,
-): string => {
+const fallbackConsumeMessage = (status: number | null): string => {
   switch (status) {
-    case 401:
-      return '인증에 실패했습니다. 다시 시도해주세요.';
     case 400:
-      return '잘못된 요청입니다.';
-    case 404:
-      return `API 엔드포인트를 찾을 수 없습니다. (${url})`;
+    case 401:
     case 422:
-      return '요청을 처리할 수 없습니다.';
+      return "계정 추가 시간이 지났거나 이미 끝난 요청입니다. '계정 추가하기'를 다시 눌러 주세요.";
+    case 429:
+      return '요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요.';
     default:
-      return `서버 오류가 발생했습니다 (${status})`;
+      return '계정을 추가하지 못했습니다. 잠시 후 다시 시도해 주세요.';
   }
 };
 

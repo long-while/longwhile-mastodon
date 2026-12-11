@@ -57,14 +57,14 @@ class Api::V1::MediaController < Api::BaseController
   end
 
   def file_type_error
-    { error: 'File type of uploaded media could not be verified' }
+    { error: ApiErrors.message(:media_type) }
   end
 
   def processing_error
-    { error: 'Error processing thumbnail for uploaded media' }
+    { error: ApiErrors.message(:media_processing) }
   end
 
   def in_usage_error
-    { error: 'Media attachment is currently used by a status' }
+    { error: ApiErrors.message(:media_in_use) }
   end
 end

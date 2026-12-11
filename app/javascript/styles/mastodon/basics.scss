@@ -169,6 +169,14 @@ body {
         line-height: 28px;
         font-weight: 450;
       }
+
+      &__message .button {
+        margin-top: 20px;
+      }
+
+      &__message .button + .button {
+        margin-inline-start: 8px;
+      }
     }
   }
 }

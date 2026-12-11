@@ -24,13 +24,13 @@ class Api::V2::SearchController < Api::BaseController
     render json: @search, serializer: REST::SearchSerializer
   rescue Mastodon::SyntaxError => e
     Rails.logger.warn "Search syntax error: #{e.message} (query length: #{params[:q].to_s.length})"
-    render json: { error: 'Invalid search syntax. Please check your query.' }, status: 422
+    render json: { error: ApiErrors.message(:search_syntax) }, status: 422
   rescue ActiveRecord::RecordNotFound => e
     Rails.logger.warn "Search record not found: #{e.message}"
     not_found
   rescue StandardError => e
     Rails.logger.error "Search error: #{e.message} (query length: #{params[:q].to_s.length})"
-    render json: { error: 'Search temporarily unavailable. Please try again.' }, status: 503
+    render json: { error: ApiErrors.message(:search_unavailable) }, status: 503
   end
 
   private
@@ -41,12 +41,12 @@ class Api::V2::SearchController < Api::BaseController
     raise Mastodon::InvalidParameterError, 'Search query must be a single string' unless params[:q].is_a?(String)
     
     if params[:q].length > 500
-      render json: { error: 'Search query too long. Maximum 500 characters allowed.' }, status: 422
+      render json: { error: ApiErrors.message(:search_too_long) }, status: 422
       return
     end
 
     if params[:q].strip.empty?
-      render json: { error: 'Search query cannot be empty.' }, status: 422
+      render json: { error: ApiErrors.message(:search_empty) }, status: 422
       return
     end
   end

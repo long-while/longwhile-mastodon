@@ -13,7 +13,7 @@ module MultiAccountSameOriginConcern
     unknown_origin = site.blank? && origin.blank?
     return unless cross_site || foreign_origin || unknown_origin
 
-    render json: { error: 'Cross-origin request refused' }, status: 403
+    render json: { error: I18n.t('multi_accounts.errors.cross_origin', locale: :ko) }, status: 403
   end
 
   def same_origin_navigation?
@@ -27,7 +27,7 @@ module MultiAccountSameOriginConcern
   def require_same_origin_navigation!
     return if same_origin_navigation?
 
-    render json: { error: 'Cross-origin request refused' }, status: 403
+    render json: { error: I18n.t('multi_accounts.errors.cross_origin', locale: :ko) }, status: 403
   end
 
   def referer_origin

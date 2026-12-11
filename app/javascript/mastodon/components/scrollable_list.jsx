@@ -11,6 +11,7 @@ import { supportsPassiveEvents } from 'detect-passive-events';
 import { throttle } from 'lodash';
 
 import ScrollContainer from 'mastodon/containers/scroll_container';
+import { resetScrollChrome } from 'mastodon/hooks/useHideOnScroll';
 import { getScrollAnchor, saveScrollAnchor, findScrollAnchor, scrollDeltaToAnchor } from 'mastodon/utils/scroll_anchor';
 
 import IntersectionObserverArticleContainer from '../containers/intersection_observer_article_container';
@@ -247,6 +248,7 @@ class ScrollableList extends PureComponent {
     if (!this.node || !anchor) {
       this.setScrollTop(0);
       this.rememberRestingPosition();
+      this.resetChromeAfterRestore();
       return;
     }
 
@@ -266,10 +268,15 @@ class ScrollableList extends PureComponent {
 
       expectedTop = this.getScrollTop();
       this.rememberRestingPosition();
+      this.resetChromeAfterRestore();
     };
 
     apply();
     this.anchorTimers = ANCHOR_SETTLE_DELAYS.map(delay => setTimeout(apply, delay));
+  }
+
+  resetChromeAfterRestore () {
+    if (this.props.bindToDocument) resetScrollChrome();
   }
 
   getScrollPosition = () => {

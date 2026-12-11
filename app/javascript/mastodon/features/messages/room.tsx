@@ -16,6 +16,7 @@ import { Redirect, useHistory, useParams } from 'react-router-dom';
 import type { List as ImmutableList, Map as ImmutableMap } from 'immutable';
 
 import ExpandMoreIcon from '@/material-icons/400-24px/expand_more.svg?react';
+import { showAlert } from 'mastodon/actions/alerts';
 import { saveDmDraft } from 'mastodon/actions/dm_drafts';
 import {
   discardDmMessage,
@@ -96,7 +97,28 @@ const messages = defineMessages({
   },
   loadFailed: {
     id: 'messages.room.load_failed',
-    defaultMessage: 'Could not load this conversation.',
+    defaultMessage:
+      'Could not load this conversation. Check your connection and try again.',
+  },
+  unavailable: {
+    id: 'messages.room.unavailable',
+    defaultMessage:
+      'This conversation cannot be opened. You may have left it, or it may have been deleted.',
+  },
+  loadRetry: { id: 'messages.room.retry', defaultMessage: 'Try again' },
+  backToList: {
+    id: 'messages.room.back_to_list',
+    defaultMessage: 'Back to conversations',
+  },
+  editFailed: {
+    id: 'messages.edit_failed',
+    defaultMessage:
+      'Could not save the edit. Your text is still here, so try saving again.',
+  },
+  editSourceFailed: {
+    id: 'messages.edit_source_failed',
+    defaultMessage:
+      'Could not load the original text, so this message cannot be edited. Try again in a moment.',
   },
   editingBanner: {
     id: 'messages.editing.banner',
@@ -215,12 +237,51 @@ const Room: React.FC = () => {
   const pendingReadRef = useRef(false);
   const latestStatusIdRef = useRef<string | undefined>(undefined);
 
-  useEffect(() => {
+  const [loadFailure, setLoadFailure] = useState<
+    { roomId: string; status?: number } | undefined
+  >(undefined);
+
+  const currentLoadFailure =
+    loadFailure?.roomId === roomId ? loadFailure : undefined;
+
+  const loadAttemptRef = useRef(0);
+
+  const loadRoom = useCallback(() => {
     if (!roomId) return;
 
-    void dispatch(fetchDmRoom({ roomId }));
-    void dispatch(fetchDmRoomStatuses({ roomId }));
+    setLoadFailure(undefined);
+    loadAttemptRef.current += 1;
+    const attempt = loadAttemptRef.current;
+
+    const fail = (rejection: unknown) => {
+      if (attempt !== loadAttemptRef.current) return;
+
+      const status = (
+        rejection as { error?: { response?: { status?: number } } } | undefined
+      )?.error?.response?.status;
+
+      setLoadFailure((current) =>
+        current?.roomId === roomId && current.status !== undefined
+          ? current
+          : { roomId, status },
+      );
+    };
+
+    void dispatch(fetchDmRoom({ roomId, skipAlert: true }))
+      .unwrap()
+      .catch(fail);
+    void dispatch(fetchDmRoomStatuses({ roomId, skipAlert: true }))
+      .unwrap()
+      .catch(fail);
   }, [dispatch, roomId]);
+
+  useEffect(() => {
+    loadRoom();
+  }, [loadRoom]);
+
+  const handleBackToList = useCallback(() => {
+    history.push('/messages');
+  }, [history]);
 
   const statusIds = messageState?.statusIds;
   const previousStatusIdsRef = useRef<
@@ -292,7 +353,9 @@ const Room: React.FC = () => {
   useEffect(() => {
     if (!roomId || !lastStatusId) return;
 
-    void dispatch(markDmRoomRead({ roomId, statusId: lastStatusId }));
+    void dispatch(
+      markDmRoomRead({ roomId, statusId: lastStatusId, skipAlert: true }),
+    );
   }, [dispatch, roomId, lastStatusId]);
 
   const myAccount = useAppSelector((state) => selectMessageAccount(state, me));
@@ -304,8 +367,10 @@ const Room: React.FC = () => {
   const memberUrls = useMemo(
     () =>
       new Set(
-        [...(room?.accounts ?? []).map((account) => account.url), myAccount?.url]
-          .filter((url): url is string => Boolean(url)),
+        [
+          ...(room?.accounts ?? []).map((account) => account.url),
+          myAccount?.url,
+        ].filter((url): url is string => Boolean(url)),
       ),
     [room?.accounts, myAccount?.url],
   );
@@ -449,7 +514,7 @@ const Room: React.FC = () => {
 
       if (!statusId) return;
 
-      void dispatch(markDmRoomRead({ roomId, statusId }));
+      void dispatch(markDmRoomRead({ roomId, statusId, skipAlert: true }));
     }, READ_DEBOUNCE_MS);
   }, [dispatch, roomId]);
 
@@ -572,11 +637,13 @@ const Room: React.FC = () => {
     const node = scrollArea.current;
     const restore = restoreRef.current;
 
-    if (!node || !restore || firstRenderedIdRef.current === firstEntryId) return;
+    if (!node || !restore || firstRenderedIdRef.current === firstEntryId)
+      return;
 
     firstRenderedIdRef.current = firstEntryId;
     restoreRef.current = null;
-    node.scrollTop = node.scrollHeight - restore.scrollHeight + restore.scrollTop;
+    node.scrollTop =
+      node.scrollHeight - restore.scrollHeight + restore.scrollTop;
   }, [firstEntryId]);
 
   useLayoutEffect(() => {
@@ -680,9 +747,58 @@ const Room: React.FC = () => {
 
           return source;
         })
-        .catch(() => undefined);
+        .catch(() => {
+          dispatch(
+            showAlert({
+              message: intl.formatMessage(messages.editSourceFailed),
+            }),
+          );
+        });
     },
-    [roomId, statusesById],
+    [dispatch, intl, roomId, statusesById],
+  );
+
+  const [savingEditId, setSavingEditId] = useState<string | undefined>(
+    undefined,
+  );
+
+  const saveEdit = useCallback(
+    (payload: {
+      roomId: string;
+      statusId: string;
+      text: string;
+      recipientAccts: string[];
+      mediaIds: string[];
+    }) => {
+      setSavingEditId(payload.statusId);
+
+      dispatch(editDmMessage({ ...payload, skipAlert: true }))
+        .unwrap()
+        .then(() => {
+          setEditing((current) =>
+            current?.statusId === payload.statusId ? undefined : current,
+          );
+          setDraft((current) =>
+            current.roomId === payload.roomId
+              ? { roomId: payload.roomId, text: '' }
+              : current,
+          );
+          void dispatch(saveDmDraft({ roomId: payload.roomId, text: '' }));
+
+          return undefined;
+        })
+        .catch(() => {
+          dispatch(
+            showAlert({ message: intl.formatMessage(messages.editFailed) }),
+          );
+        })
+        .finally(() => {
+          setSavingEditId((current) =>
+            current === payload.statusId ? undefined : current,
+          );
+        });
+    },
+    [dispatch, intl],
   );
 
   const handleCancelEdit = useCallback(() => {
@@ -736,6 +852,7 @@ const Room: React.FC = () => {
       const request = dispatch(
         sendDmMessage({
           roomId,
+          skipAlert: true,
           text: payload.text,
           inReplyToId: payload.inReplyToId,
           fallbackInReplyToId: room.root_status_id ?? undefined,
@@ -769,21 +886,15 @@ const Room: React.FC = () => {
     const text = draftText.trimEnd();
 
     if (editingMessage) {
-      if (text === '') return;
+      if (text === '' || savingEditId === editingMessage.statusId) return;
 
-      void dispatch(
-        editDmMessage({
-          roomId,
-          statusId: editingMessage.statusId,
-          text,
-          recipientAccts: room.accounts.map((account) => account.acct),
-          mediaIds: editingMessage.mediaIds,
-        }),
-      );
-
-      setEditing(undefined);
-      setDraft({ roomId, text: '' });
-      void dispatch(saveDmDraft({ roomId, text: '' }));
+      saveEdit({
+        roomId,
+        statusId: editingMessage.statusId,
+        text,
+        recipientAccts: room.accounts.map((account) => account.acct),
+        mediaIds: editingMessage.mediaIds,
+      });
 
       return;
     }
@@ -809,7 +920,17 @@ const Room: React.FC = () => {
     setDraft({ roomId, text: '' });
     void dispatch(saveDmDraft({ roomId, text: '' }));
     uploads.reset();
-  }, [dispatch, draftText, editingMessage, room, roomId, send, uploads]);
+  }, [
+    dispatch,
+    draftText,
+    editingMessage,
+    room,
+    roomId,
+    saveEdit,
+    savingEditId,
+    send,
+    uploads,
+  ]);
 
   const handleRetry = useCallback(
     (localId: string) => {
@@ -863,137 +984,148 @@ const Room: React.FC = () => {
         </p>
       )}
 
-        <div
-          className='dm-room__scroll'
-          ref={scrollArea}
-          onScroll={handleScroll}
-        >
-          {isLoading && sections.length === 0 && <LoadingIndicator />}
+      <div className='dm-room__scroll' ref={scrollArea} onScroll={handleScroll}>
+        {isLoading && sections.length === 0 && <LoadingIndicator />}
 
-          {messageState?.hasError && (
-            <p className='dm-room__empty'>
-              {intl.formatMessage(messages.loadFailed)}
+        {(!!currentLoadFailure || !!messageState?.hasError) && (
+          <div className='dm-room__empty' role='alert'>
+            <p>
+              {intl.formatMessage(
+                currentLoadFailure?.status === 403 ||
+                  currentLoadFailure?.status === 404
+                  ? messages.unavailable
+                  : messages.loadFailed,
+              )}
             </p>
-          )}
 
-          {messageState?.loaded && !messageState.hasMore && (
-            <RoomIntro />
-          )}
-
-          {isEmpty && !messageState.hasError && (
-            <p className='dm-room__empty'>
-              {intl.formatMessage(messages.empty)}
-            </p>
-          )}
-
-          {sections.map((section) => (
-            <div key={section.key}>
-              <DateDivider date={section.date} />
-
-              {section.groups.map((group) => (
-                <div key={group.key} className='dm-room__group'>
-                  {group.messages.map((entry) => (
-                    <Fragment key={entry.message.id}>
-                      {/* {entry.message.id === unreadDividerId && <UnreadDivider />} */}
-
-                      {entry.message.isSystemEvent ? (
-                        <SystemNotice
-                          contentHtml={
-                            entry.message.status?.get('content') as
-                              | string
-                              | undefined
-                          }
-                        />
-                      ) : entry.message.pending ? (
-                        <PendingBubble
-                          pending={entry.message.pending}
-                          isFirstInGroup={entry.isFirstInGroup}
-                          isLastInGroup={entry.isLastInGroup}
-                          isSenderChanged={entry.isSenderChanged}
-                          onRetry={handleRetry}
-                          onDiscard={handleDiscard}
-                        />
-                      ) : (
-                        entry.message.status && (
-                          <MessageBubble
-                            status={entry.message.status}
-                            memberUrls={memberUrls}
-                            isMine={entry.message.accountId === me}
-                            isFirstInGroup={entry.isFirstInGroup}
-                            isLastInGroup={entry.isLastInGroup}
-                            isSenderChanged={entry.isSenderChanged}
-                            showTimestamp={entry.showTimestamp}
-                            showSenderName={Boolean(room?.is_group)}
-                            roomId={roomId}
-                            onEdit={handleEdit}
-                            onRedraft={handleRedraft}
-                            unreadBy={unreadCountFor(
-                              entry.message.id,
-                              entry.message.accountId,
-                            )}
-                          />
-                        )
-                      )}
-                    </Fragment>
-                  ))}
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-
-        {newMessageCount > 0 ? (
-          <button
-            type='button'
-            className='dm-room__to-bottom dm-room__to-bottom--pill'
-            onClick={handleScrollToBottom}
-          >
-            <Icon id='chevron-down' icon={ExpandMoreIcon} />
-            {intl.formatMessage(messages.newMessages, {
-              count: newMessageCount,
-            })}
-          </button>
-        ) : (
-          isScrolledUp && (
-            <button
-              type='button'
-              className='dm-room__to-bottom'
-              title={intl.formatMessage(messages.scrollToBottom)}
-              aria-label={intl.formatMessage(messages.scrollToBottom)}
-              onClick={handleScrollToBottom}
-            >
-              <Icon id='chevron-down' icon={ExpandMoreIcon} />
+            <button type='button' onClick={loadRoom}>
+              {intl.formatMessage(messages.loadRetry)}
             </button>
-          )
-        )}
 
-        <div className='dm-room__live-region' aria-live='polite'>
-          {announcement}
-        </div>
-
-        {editingMessage && (
-          <div className='dm-room__editing'>
-            <span>{intl.formatMessage(messages.editingBanner)}</span>
-
-            <button type='button' onClick={handleCancelEdit}>
-              {intl.formatMessage(messages.editingCancel)}
+            <button type='button' onClick={handleBackToList}>
+              {intl.formatMessage(messages.backToList)}
             </button>
           </div>
         )}
 
-        <Composer
-          maxCharacters={maxCharacters}
-          value={draftText}
-          onChange={handleDraftChange}
-          onSubmit={handleSubmit}
-          isEditing={Boolean(editingMessage)}
-          reservedCharacters={mentionPrefixLength}
-          uploads={uploads.uploads}
-          canAttach={uploads.canAddMore}
-          isUploading={uploads.isBusy}
-          onAttach={uploads.addFiles}
-          onRemoveAttachment={uploads.remove}
-        />
+        {messageState?.loaded && !messageState.hasMore && <RoomIntro />}
+
+        {isEmpty && !messageState.hasError && !currentLoadFailure && (
+          <p className='dm-room__empty'>{intl.formatMessage(messages.empty)}</p>
+        )}
+
+        {sections.map((section) => (
+          <div key={section.key}>
+            <DateDivider date={section.date} />
+
+            {section.groups.map((group) => (
+              <div key={group.key} className='dm-room__group'>
+                {group.messages.map((entry) => (
+                  <Fragment key={entry.message.id}>
+                    {/* {entry.message.id === unreadDividerId && <UnreadDivider />} */}
+
+                    {entry.message.isSystemEvent ? (
+                      <SystemNotice
+                        contentHtml={
+                          entry.message.status?.get('content') as
+                            | string
+                            | undefined
+                        }
+                      />
+                    ) : entry.message.pending ? (
+                      <PendingBubble
+                        pending={entry.message.pending}
+                        isFirstInGroup={entry.isFirstInGroup}
+                        isLastInGroup={entry.isLastInGroup}
+                        isSenderChanged={entry.isSenderChanged}
+                        onRetry={handleRetry}
+                        onDiscard={handleDiscard}
+                      />
+                    ) : (
+                      entry.message.status && (
+                        <MessageBubble
+                          status={entry.message.status}
+                          memberUrls={memberUrls}
+                          isMine={entry.message.accountId === me}
+                          isFirstInGroup={entry.isFirstInGroup}
+                          isLastInGroup={entry.isLastInGroup}
+                          isSenderChanged={entry.isSenderChanged}
+                          showTimestamp={entry.showTimestamp}
+                          showSenderName={Boolean(room?.is_group)}
+                          roomId={roomId}
+                          onEdit={handleEdit}
+                          onRedraft={handleRedraft}
+                          unreadBy={unreadCountFor(
+                            entry.message.id,
+                            entry.message.accountId,
+                          )}
+                        />
+                      )
+                    )}
+                  </Fragment>
+                ))}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+
+      {newMessageCount > 0 ? (
+        <button
+          type='button'
+          className='dm-room__to-bottom dm-room__to-bottom--pill'
+          onClick={handleScrollToBottom}
+        >
+          <Icon id='chevron-down' icon={ExpandMoreIcon} />
+          {intl.formatMessage(messages.newMessages, {
+            count: newMessageCount,
+          })}
+        </button>
+      ) : (
+        isScrolledUp && (
+          <button
+            type='button'
+            className='dm-room__to-bottom'
+            title={intl.formatMessage(messages.scrollToBottom)}
+            aria-label={intl.formatMessage(messages.scrollToBottom)}
+            onClick={handleScrollToBottom}
+          >
+            <Icon id='chevron-down' icon={ExpandMoreIcon} />
+          </button>
+        )
+      )}
+
+      <div className='dm-room__live-region' aria-live='polite'>
+        {announcement}
+      </div>
+
+      {editingMessage && (
+        <div className='dm-room__editing'>
+          <span>{intl.formatMessage(messages.editingBanner)}</span>
+
+          <button type='button' onClick={handleCancelEdit}>
+            {intl.formatMessage(messages.editingCancel)}
+          </button>
+        </div>
+      )}
+
+      <Composer
+        maxCharacters={maxCharacters}
+        value={draftText}
+        onChange={handleDraftChange}
+        onSubmit={handleSubmit}
+        disabled={!room}
+        isSending={Boolean(
+          editingMessage && savingEditId === editingMessage.statusId,
+        )}
+        isEditing={Boolean(editingMessage)}
+        reservedCharacters={mentionPrefixLength}
+        uploads={uploads.uploads}
+        canAttach={uploads.canAddMore}
+        isUploading={uploads.isBusy}
+        onAttach={uploads.addFiles}
+        onRemoveAttachment={uploads.remove}
+      />
 
       <Helmet>
         <title>{intl.formatMessage(messages.title)}</title>

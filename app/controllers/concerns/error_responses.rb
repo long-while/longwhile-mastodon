@@ -63,7 +63,7 @@ module ErrorResponses
     I18n.with_locale(error_page_locale) do
       respond_to do |format|
         format.any  { render "errors/#{code}", layout: 'error', formats: [:html], status: code }
-        format.json { render json: { error: Rack::Utils::HTTP_STATUS_CODES[code] }, status: code }
+        format.json { render json: { error: ApiErrors.for_status(code) }, status: code }
       end
     end
   end

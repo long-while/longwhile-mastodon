@@ -69,8 +69,8 @@ class Api::V1::MultiAccounts::SessionsController < Api::BaseController
       scope: result.access_token.scopes.to_s,
       expires_at: result.access_token.expires_at&.iso8601,
     }
-  rescue ActionController::ParameterMissing => e
-    render json: { error: "필수 파라미터 누락: #{e.param}" }, status: 400
+  rescue ActionController::ParameterMissing
+    render json: { error: I18n.t('multi_accounts.errors.bad_request', locale: :ko) }, status: 400
   rescue MultiAccounts::RefreshService::Error => e
     render json: { error: e.message, code: e.code }.compact, status: e.status
   end

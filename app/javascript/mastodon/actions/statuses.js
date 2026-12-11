@@ -49,6 +49,11 @@ export function fetchStatusRequest(id, skipLoading) {
   };
 }
 
+export const isStatusGone = (error) => {
+  const status = error?.response?.status;
+  return status === 401 || status === 403 || status === 404 || status === 410;
+};
+
 export function fetchStatus(id, forceFetch = false, alsoFetchContext = true) {
   return (dispatch, getState) => {
     const skipLoading = !forceFetch && getState().getIn(['statuses', id], null) !== null;
@@ -58,16 +63,18 @@ export function fetchStatus(id, forceFetch = false, alsoFetchContext = true) {
     }
 
     if (skipLoading) {
-      return;
+      return undefined;
     }
 
     dispatch(fetchStatusRequest(id, skipLoading));
 
-    api().get(`/api/v1/statuses/${id}`).then(response => {
+    return api().get(`/api/v1/statuses/${id}`).then(response => {
       dispatch(importFetchedStatus(response.data));
       dispatch(fetchStatusSuccess(skipLoading));
+      return { failed: false };
     }).catch(error => {
       dispatch(fetchStatusFail(id, error, skipLoading));
+      return { failed: true, gone: isStatusGone(error) };
     });
   };
 }

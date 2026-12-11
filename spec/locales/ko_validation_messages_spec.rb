@@ -24,7 +24,7 @@ RSpec.describe 'I18n' do
 
     it 'names the field of an empty status' do
       expect(full_messages_for(Status.new(account: Fabricate(:account), text: '')))
-        .to include('Text에 내용을 입력해 주세요')
+        .to include('본문에 내용을 입력해 주세요')
     end
 
     it 'keeps the custom message of a status that is too long' do
@@ -68,7 +68,7 @@ RSpec.describe 'I18n' do
 
     it 'keeps the custom message of a scheduled status that is too soon' do
       expect(full_messages_for(ScheduledStatus.new(account: Fabricate(:account), scheduled_at: Time.now.utc, params: {})))
-        .to include('미래의 날짜여야 합니다')
+        .to include(I18n.t('scheduled_statuses.too_soon', locale: :ko))
     end
 
     describe 'API error responses', type: :request do

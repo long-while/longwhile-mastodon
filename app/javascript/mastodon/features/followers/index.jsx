@@ -34,6 +34,7 @@ const mapStateToProps = (state, { params: { acct, id } }) => {
   if (!accountId) {
     return {
       isLoading: true,
+      lookupFailed: !!state.accounts_lookup_failed[normalizeForLookup(acct)],
     };
   }
 
@@ -81,6 +82,7 @@ class Followers extends ImmutablePureComponent {
     dispatch: PropTypes.func.isRequired,
     accountIds: ImmutablePropTypes.list,
     hasMore: PropTypes.bool,
+    lookupFailed: PropTypes.bool,
     isLoading: PropTypes.bool,
     blockedBy: PropTypes.bool,
     isAccount: PropTypes.bool,
@@ -118,12 +120,22 @@ class Followers extends ImmutablePureComponent {
     }
   }
 
+  handleRetryLookup = () => {
+    this.props.dispatch(lookupAccount(this.props.params.acct));
+  };
+
   handleLoadMore = debounce(() => {
     this.props.dispatch(expandFollowers(this.props.accountId));
   }, 300, { leading: true });
 
   render () {
-    const { accountId, accountIds, hasMore, blockedBy, isAccount, multiColumn, isLoading, suspended, hidden, remote, remoteUrl, hideCollections } = this.props;
+    const { accountId, accountIds, hasMore, lookupFailed, blockedBy, isAccount, multiColumn, isLoading, suspended, hidden, remote, remoteUrl, hideCollections } = this.props;
+
+    if (lookupFailed) {
+      return (
+        <BundleColumnError multiColumn={multiColumn} errorType='network' onRetry={this.handleRetryLookup} />
+      );
+    }
 
     if (!isAccount) {
       return (

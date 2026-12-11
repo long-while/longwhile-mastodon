@@ -27,6 +27,8 @@ export interface PendingDmMessage {
   state: 'sending' | 'failed';
 
   rateLimited?: boolean;
+
+  failureReason?: string;
 }
 
 export interface DmRoomMessages {
@@ -57,6 +59,16 @@ const merge = (existing: string[], incoming: string[]) =>
 const isRateLimited = (error: unknown) =>
   (error as { response?: { status?: number } } | undefined)?.response
     ?.status === 429;
+
+const HANGUL = /[가-힣]/;
+
+const koreanReasonOf = (error: unknown): string | undefined => {
+  const text = (
+    error as { response?: { data?: { error?: unknown } } } | undefined
+  )?.response?.data?.error;
+
+  return typeof text === 'string' && HANGUL.test(text) ? text : undefined;
+};
 
 export const dmMessagesReducer = createReducer(initialState, (builder) => {
   builder
@@ -99,6 +111,7 @@ export const dmMessagesReducer = createReducer(initialState, (builder) => {
       if (existing) {
         existing.state = 'sending';
         existing.rateLimited = false;
+        existing.failureReason = undefined;
         return;
       }
 
@@ -132,6 +145,7 @@ export const dmMessagesReducer = createReducer(initialState, (builder) => {
 
       entry.state = 'failed';
       entry.rateLimited = isRateLimited(payload?.error);
+      entry.failureReason = koreanReasonOf(payload?.error);
     })
     .addCase(discardDmMessage, (state, { payload }) => {
       const room = state[payload.roomId];

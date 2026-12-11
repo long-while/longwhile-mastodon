@@ -37,7 +37,7 @@ class Api::V1::MultiAccountsController < Api::BaseController
     application = Doorkeeper::Application.find_by(uid: config[:client_id])
 
     unless application
-      render json: { error: 'Multi-account OAuth application not found' }, status: 500
+      render json: { error: ma_error(:app_unavailable) }, status: 500
       return
     end
 
@@ -46,19 +46,19 @@ class Api::V1::MultiAccountsController < Api::BaseController
 
     if payload_params[:authorization_code].blank? &&
        !MultiAccounts::CallbackGrant.issued_to?(authorization_code, warden.user(:user))
-      render json: { error: '인증 코드를 찾을 수 없거나 이미 사용되었습니다.' }, status: 401
+      render json: { error: ma_error(:state_expired) }, status: 401
       return
     end
 
     grant = authorization_code.present? ? Doorkeeper.config.access_grant_model.by_token(authorization_code) : nil
 
     unless grant
-      render json: { error: '인증 코드를 찾을 수 없거나 이미 사용되었습니다.' }, status: 401
+      render json: { error: ma_error(:state_expired) }, status: 401
       return
     end
 
     unless grant.application_id == application.id
-      render json: { error: '인증 코드가 OAuth 애플리케이션과 일치하지 않습니다.' }, status: 401
+      render json: { error: ma_error(:state_expired) }, status: 401
       return
     end
 
@@ -76,9 +76,9 @@ class Api::V1::MultiAccountsController < Api::BaseController
 
     if token_response.is_a?(Doorkeeper::OAuth::ErrorResponse)
       error_body = token_response.body
-      error_message = error_body[:error_description] || error_body[:error] || '인증 코드를 토큰으로 교환하는데 실패했습니다. 다시 시도해주세요.'
+      error_message = error_body[:error_description] || error_body[:error]
       Rails.logger.warn("Multi-account token exchange failed: #{error_message}")
-      render json: { error: error_message }, status: token_response.status == :unauthorized ? :unauthorized : :bad_request
+      render json: { error: ma_error(token_exchange_error_key(error_body[:error])) }, status: token_response.status == :unauthorized ? :unauthorized : :bad_request
       return
     end
 
@@ -105,7 +105,7 @@ class Api::V1::MultiAccountsController < Api::BaseController
       end
 
     unless resource_owner
-      render json: { error: '계정을 찾을 수 없습니다.' }, status: 404
+      render json: { error: ma_error(:account_not_found) }, status: 404
       return
     end
 
@@ -119,7 +119,7 @@ class Api::V1::MultiAccountsController < Api::BaseController
       end
 
     unless account
-      render json: { error: '계정을 찾을 수 없습니다.' }, status: 404
+      render json: { error: ma_error(:account_not_found) }, status: 404
       return
     end
 
@@ -128,12 +128,12 @@ class Api::V1::MultiAccountsController < Api::BaseController
     rescue MultiAccountLink::GroupTooLargeError => e
       Rails.logger.warn("[MultiAccount] Link group too large on consume: #{e.message}")
       access_token.revoke
-      render json: { error: "연결할 수 있는 계정은 최대 #{MultiAccountLink::MAX_GROUP_SIZE}개입니다.", code: 'multi_account_group_too_large' }, status: 422
+      render json: { error: ma_error(:group_too_large, max: MultiAccountLink::MAX_GROUP_SIZE), code: 'multi_account_group_too_large' }, status: 422
       return
     rescue => e
       Rails.logger.error("[MultiAccount] Failed to link accounts on consume: #{e.class}: #{e.message}")
       access_token.revoke
-      render json: { error: '계정을 연결하지 못했습니다. 다시 시도해주세요.' }, status: 500
+      render json: { error: ma_error(:link_failed) }, status: 500
       return
     end
 
@@ -147,16 +147,16 @@ class Api::V1::MultiAccountsController < Api::BaseController
     }
   rescue MultiAccounts::StateStore::InvalidStateError => e
     Rails.logger.warn("Multi-account invalid state error: #{e.message}")
-    render json: { error: e.message }, status: 401
-  rescue ActionController::ParameterMissing => e
-    render json: { error: "필수 파라미터 누락: #{e.param}" }, status: 400
+    render json: { error: ma_error(:state_expired) }, status: 401
+  rescue ActionController::ParameterMissing
+    render json: { error: ma_error(:bad_request) }, status: 400
   rescue ActiveRecord::RecordNotFound => e
     Rails.logger.error("Multi-account consume error: #{e.message}")
-    render json: { error: '계정을 찾을 수 없습니다.' }, status: 404
+    render json: { error: ma_error(:account_not_found) }, status: 404
   rescue => e
     Rails.logger.error("Multi-account consume error: #{e.message}")
     Rails.logger.error(e.backtrace.join("\n"))
-    render json: { error: '계정을 추가 중 오류가 발생했습니다. 다시 시도해주세요.' }, status: 500
+    render json: { error: ma_error(:add_failed) }, status: 500
   end
 
   def refresh_token
@@ -164,7 +164,7 @@ class Api::V1::MultiAccountsController < Api::BaseController
 
     unless application
       Rails.logger.error('Multi-account application not found for refresh_token')
-      render json: { error: 'Multi-account application not found' }, status: 404
+      render json: { error: ma_error(:app_unavailable) }, status: 404
       return
     end
 
@@ -185,7 +185,7 @@ class Api::V1::MultiAccountsController < Api::BaseController
   rescue => e
     Rails.logger.error("Multi-account token refresh failed: #{e.message}")
     Rails.logger.error(e.backtrace.join("\n"))
-    render json: { error: '토큰을 갱신하는 중 오류가 발생했습니다.' }, status: 500
+    render json: { error: ma_error(:refresh_failed) }, status: 500
   end
 
   def links
@@ -205,10 +205,22 @@ class Api::V1::MultiAccountsController < Api::BaseController
 
   private
 
+  def ma_error(key, **)
+    I18n.t(key, scope: 'multi_accounts.errors', locale: :ko, **)
+  end
+
+  def token_exchange_error_key(error)
+    case error.to_s
+    when 'invalid_grant' then :state_expired
+    when 'invalid_client', 'unauthorized_client', 'invalid_redirect_uri' then :app_unavailable
+    else :add_failed
+    end
+  end
+
   def authorize_links_caller!
     return doorkeeper_authorize!(:read) if doorkeeper_token
 
-    render json: { error: 'This method requires an authenticated user' }, status: 401 unless current_user
+    render json: { error: ApiErrors.message(:unauthorized) }, status: 401 unless current_user
   end
 
   def revocable_switch_token?(token)
@@ -224,7 +236,7 @@ class Api::V1::MultiAccountsController < Api::BaseController
 
   def require_refresh_token_caller!
     unless current_user
-      render json: { error: 'This method requires an authenticated user' }, status: 401
+      render json: { error: ApiErrors.message(:unauthorized) }, status: 401
       return
     end
 

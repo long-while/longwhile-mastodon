@@ -17,12 +17,12 @@ class MultiAccounts::SessionsController < ApplicationController
     user = User.find_by(id: data[:user_id])
 
     unless user
-      render json: { error: 'User not found for state' }, status: :not_found
+      render json: { error: I18n.t('multi_accounts.errors.account_not_found', locale: :ko) }, status: :not_found
       return
     end
 
     if user.disabled? || user.account&.unavailable? || !user.active_for_authentication?
-      render json: { error: 'Account is suspended or disabled' }, status: :forbidden
+      render json: { error: I18n.t('multi_accounts.errors.account_unavailable', locale: :ko) }, status: :forbidden
       return
     end
 
@@ -31,11 +31,11 @@ class MultiAccounts::SessionsController < ApplicationController
 
     head :ok
   rescue MultiAccounts::StateStore::InvalidStateError
-    render json: { error: 'Invalid state or nonce' }, status: :unauthorized
-  rescue ActionController::ParameterMissing => e
-    render json: { error: "Missing parameter: #{e.param}" }, status: :bad_request
+    render json: { error: I18n.t('multi_accounts.errors.state_expired', locale: :ko) }, status: :unauthorized
+  rescue ActionController::ParameterMissing
+    render json: { error: I18n.t('multi_accounts.errors.bad_request', locale: :ko) }, status: :bad_request
   rescue StandardError => e
     Rails.logger.error("Failed to restore multi-account session: #{e.message}")
-    render json: { error: 'Failed to restore session' }, status: :internal_server_error
+    render json: { error: I18n.t('multi_accounts.errors.restore_failed', locale: :ko) }, status: :internal_server_error
   end
 end

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { fetchDmRoomStatuses } from '../../actions/dm_rooms';
+import { fetchDmRoomStatuses, sendDmMessage } from '../../actions/dm_rooms';
 import type { DmMessagesState } from '../dm_messages';
 import { dmMessagesReducer } from '../dm_messages';
 
@@ -112,5 +112,48 @@ describe('dmMessagesReducer room loading', () => {
       loaded: true,
       statusIds: ['5'],
     });
+  });
+});
+
+describe('dmMessagesReducer send failure', () => {
+  const arg: Parameters<typeof sendDmMessage.pending>[1] = {
+    roomId: '1',
+    text: 'hi',
+    recipientAccts: ['b'],
+    recipientIds: ['2'],
+    localId: 'local-1',
+    idempotencyKey: 'key',
+    createdAt: '2026-12-09T00:00:00Z',
+  };
+
+  const failWith = (error: unknown) => {
+    const sending = dmMessagesReducer(
+      { '1': room() },
+      sendDmMessage.pending('request-id', arg),
+    );
+
+    return dmMessagesReducer(
+      sending,
+      sendDmMessage.rejected(null, 'request-id', arg, { error }),
+    );
+  };
+
+  it('keeps a Korean server reason on the failed bubble', () => {
+    const next = failWith({
+      response: { status: 422, data: { error: '글자 수를 넘었습니다.' } },
+    });
+
+    expect(next['1']?.pending[0]).toMatchObject({
+      state: 'failed',
+      failureReason: '글자 수를 넘었습니다.',
+    });
+  });
+
+  it('drops an English server reason so the screen shows its own text', () => {
+    const next = failWith({
+      response: { status: 422, data: { error: 'Validation failed' } },
+    });
+
+    expect(next['1']?.pending[0]?.failureReason).toBeUndefined();
   });
 });

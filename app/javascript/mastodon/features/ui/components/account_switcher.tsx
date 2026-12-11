@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FC, ReactNode } from 'react';
 
 import { useIntl } from 'react-intl';
-import type { MessageDescriptor } from 'react-intl';
 
 import { useSelector } from 'react-redux';
 
@@ -18,6 +17,12 @@ import api, { suspendSessionRecovery } from 'mastodon/api';
 import type * as MultiAccountsApi from 'mastodon/api/multi_accounts';
 import { MULTI_ACCOUNT_REQUEST_TIMEOUT } from 'mastodon/api/multi_accounts_constants';
 import { Icon } from 'mastodon/components/icon';
+import {
+  addErrorMessages,
+  describeAddAccountError,
+  hasHangul,
+  OAUTH_POPUP_CLOSED,
+} from 'mastodon/features/multi_account/add_error';
 import type * as CallbackHandler from 'mastodon/features/multi_account/callback_handler';
 import {
   closeBlankOAuthPopup,
@@ -29,8 +34,6 @@ import {
   savePendingAdd,
 } from 'mastodon/features/multi_account/pending_add';
 import {
-  REDIRECT_MINT_FAILED,
-  REDIRECT_STORAGE_UNAVAILABLE,
   navigateTo,
   startRedirectAdd,
 } from 'mastodon/features/multi_account/redirect_flow';
@@ -54,6 +57,7 @@ import {
   getDismissedLinkNoticeCount,
   setDismissedLinkNoticeCount,
 } from 'mastodon/utils/multi_account_storage';
+import { openHomeForNewSession } from 'mastodon/utils/session_home';
 
 import { AccountSheet } from './account_sheet';
 import { AccountLinkNotice } from './account_switcher_link_notice';
@@ -99,15 +103,6 @@ interface AccountSwitcherProps {
 }
 const firstNonEmpty = (...values: (string | null | undefined)[]): string =>
   values.find((value) => !!value && value.length > 0) ?? '';
-
-const OAUTH_POPUP_CLOSED =
-  'OAuth popup was closed before authorization completed';
-
-const knownErrorMessages: Record<string, MessageDescriptor> = {
-  [OAUTH_POPUP_CLOSED]: messages.oauthPopupClosed,
-  [REDIRECT_MINT_FAILED]: messages.redirectMintFailed,
-  [REDIRECT_STORAGE_UNAVAILABLE]: messages.redirectStorageUnavailable,
-};
 
 export const AccountSwitcher: FC<AccountSwitcherProps> = ({
   renderTrigger,
@@ -377,7 +372,9 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
       try {
         const registered = await ensureAccountRegistered(accountId);
         if (!registered) {
-          throw new Error('해당 계정을 불러오지 못했습니다.');
+          throw new Error(
+            '이 계정을 불러오지 못했습니다. 새로고침한 뒤 다시 시도해 주세요.',
+          );
         }
 
         await dispatch(switchAccount(accountId) as unknown as any);
@@ -403,7 +400,7 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
         dispatch(
           showAlert({
             message:
-              error instanceof Error
+              error instanceof Error && hasHangul(error.message)
                 ? error.message
                 : intl.formatMessage(messages.switchError),
           }),
@@ -622,18 +619,24 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
               },
               timeout: MULTI_ACCOUNT_REQUEST_TIMEOUT,
             });
+            window.location.reload();
           } catch (signOutError) {
             console.error(
               'Failed to sign out after removing active account:',
               signOutError,
             );
+            const signOutStatus = (
+              signOutError as { response?: { status?: number } } | undefined
+            )?.response?.status;
+            if (signOutStatus === 401 || signOutStatus === 403) {
+              window.location.reload();
+              return;
+            }
             dispatch(
               showAlert({
                 message: intl.formatMessage(messages.manageSignOutFailure),
               }),
             );
-          } finally {
-            window.location.reload();
           }
         }
       } catch (error) {
@@ -740,11 +743,7 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
         releaseSessionRecovery();
         finishAddProcessing();
 
-        const knownMessage =
-          error instanceof Error
-            ? knownErrorMessages[error.message]
-            : undefined;
-        dispatch(showAlert({ message: knownMessage ?? messages.addError }));
+        dispatch(showAlert({ message: describeAddAccountError(error, intl) }));
       }
     };
 
@@ -752,6 +751,7 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
   }, [
     dispatch,
     finishAddProcessing,
+    intl,
     mintAndStoreCurrentToken,
     sessionAccountId,
   ]);
@@ -806,7 +806,9 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
         closeBlankOAuthPopup(popup);
         finishAddProcessing();
         dispatch(
-          showAlert({ message: intl.formatMessage(messages.addTimeout) }),
+          showAlert({
+            message: intl.formatMessage(addErrorMessages.timeout),
+          }),
         );
       };
 
@@ -931,20 +933,14 @@ export const AccountSwitcher: FC<AccountSwitcherProps> = ({
 
         if (releaseSessionRecovery && (await pageTokenWasRevoked())) {
           reloading = true;
-          window.location.reload();
+          openHomeForNewSession();
           return;
         }
 
-        const knownMessage =
-          error instanceof Error
-            ? knownErrorMessages[error.message]
-            : undefined;
-        const message =
-          knownMessage ??
-          (error instanceof Error ? error.message : messages.addError);
-
         if (!isStale()) {
-          dispatch(showAlert({ message }));
+          dispatch(
+            showAlert({ message: describeAddAccountError(error, intl) }),
+          );
         }
       } finally {
         if (!reloading) {

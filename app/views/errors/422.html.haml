@@ -3,3 +3,7 @@
 
 - content_for :content do
   = t('errors.422.content')
+
+- if (back_path = error_back_path)
+  - content_for :actions do
+    %a{ class: 'button', href: back_path }= t('errors.go_back')

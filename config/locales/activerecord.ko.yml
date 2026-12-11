@@ -2,6 +2,8 @@
 ko:
   activerecord:
     attributes:
+      media_attachment:
+        file: 파일
       poll:
         expires_at: 마감 기한
         options: 선택지
@@ -10,6 +12,8 @@ ko:
         email: 이메일 주소
         locale: 언어
         password: 암호
+      status:
+        text: 본문
       user/account:
         username: 사용자명
       user/invite_request:
@@ -51,6 +55,16 @@ ko:
             account_id:
               taken: 이미 목록에 존재합니다
           must_be_following: 팔로우한 계정이어야 합니다
+        poll:
+          attributes:
+            expires_at:
+              format: "%{message}"
+            options:
+              format: "%{message}"
+        scheduled_status:
+          attributes:
+            scheduled_at:
+              format: "%{message}"
         site_upload:
           attributes:
             file:

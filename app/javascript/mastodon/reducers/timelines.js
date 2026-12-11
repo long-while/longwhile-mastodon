@@ -31,6 +31,7 @@ const initialTimeline = ImmutableMap({
   online: false,
   top: true,
   isLoading: false,
+  hasError: false,
   hasMore: true,
   pendingItems: ImmutableList(),
   items: ImmutableList(),
@@ -48,6 +49,7 @@ const expandNormalizedTimeline = (state, timeline, statuses, next, isPartial, is
 
   return state.update(timeline, initialTimeline, map => map.withMutations(mMap => {
     mMap.set('isLoading', false);
+    mMap.set('hasError', false);
     mMap.set('isPartial', isPartial);
 
     if (!next && !isLoadingRecent) mMap.set('hasMore', false);
@@ -195,9 +197,9 @@ export default function timelines(state = initialState, action) {
     return state.update(action.timeline, initialTimeline, map =>
       map.update('items', list => map.get('pendingItems').concat(list.take(40))).set('pendingItems', ImmutableList()).set('unread', 0));
   case TIMELINE_EXPAND_REQUEST:
-    return state.update(action.timeline, initialTimeline, map => map.set('isLoading', true));
+    return state.update(action.timeline, initialTimeline, map => map.set('isLoading', true).set('hasError', false));
   case TIMELINE_EXPAND_FAIL:
-    return state.update(action.timeline, initialTimeline, map => map.set('isLoading', false));
+    return state.update(action.timeline, initialTimeline, map => map.set('isLoading', false).set('hasError', true));
   case TIMELINE_EXPAND_SUCCESS:
     return expandNormalizedTimeline(state, action.timeline, fromJS(action.statuses), action.next, action.partial, action.isLoadingRecent, action.usePendingItems);
   case TIMELINE_UPDATE:

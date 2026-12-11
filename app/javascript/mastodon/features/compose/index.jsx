@@ -18,13 +18,13 @@ import PublicIcon from '@/material-icons/400-24px/public.svg?react';
 import SettingsIcon from '@/material-icons/400-24px/settings-fill.svg?react';
 import { openModal } from 'mastodon/actions/modal';
 import Column from 'mastodon/components/column';
-import { ColumnHeader } from 'mastodon/components/column_header';
 import { Icon }  from 'mastodon/components/icon';
 
 import { changeComposing, mountCompose, unmountCompose } from '../../actions/compose';
 import { isMobile } from '../../is_mobile';
 import { DeckDrawerResizer } from '../ui/components/deck_drawer_resizer';
 
+import { MobileComposePage } from './components/mobile_compose_page';
 import { Search } from './components/search';
 import ComposeFormContainer from './containers/compose_form_container';
 
@@ -122,10 +122,22 @@ class Compose extends PureComponent {
       );
     }
 
+    if (this.props.isMobileLayout) {
+      return (
+        <Column onFocus={this.onFocus}>
+          <MobileComposePage>
+            {(submitContainer) => <ComposeFormContainer autoFocus withoutNavigation submitContainer={submitContainer} />}
+          </MobileComposePage>
+
+          <Helmet>
+            <meta name='robots' content='noindex' />
+          </Helmet>
+        </Column>
+      );
+    }
+
     return (
       <Column onFocus={this.onFocus}>
-        {this.props.isMobileLayout && <ColumnHeader showBackButton />}
-
         <ComposeFormContainer autoFocus />
 
         <Helmet>

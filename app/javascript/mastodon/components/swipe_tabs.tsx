@@ -112,8 +112,10 @@ const useIndicator = (
       const rect = mixRect(from, to, state ? state.progress : 0);
       indicator.style.transform = `translate3d(${rect.left}px, 0, 0)`;
       indicator.style.width = `${rect.width}px`;
+
+      if (rememberKey && state?.progress === 1) lastActiveTab.set(rememberKey, state.to);
     },
-    [active, measure],
+    [active, measure, rememberKey],
   );
 
   const firstPaint = useRef(true);

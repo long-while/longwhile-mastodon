@@ -77,7 +77,7 @@ RSpec.describe 'blocking domains through the moderation interface' do
       submit_domain_block('', 'noop')
 
       expect(page)
-        .to have_text(/아래 \d+개 오류/)
+        .to have_text(/아래 \d+개 항목/)
     end
   end
 

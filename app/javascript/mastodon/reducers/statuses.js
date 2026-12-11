@@ -31,6 +31,7 @@ import {
   STATUS_TRANSLATE_UNDO,
   STATUS_FETCH_REQUEST,
   STATUS_FETCH_FAIL,
+  isStatusGone,
 } from '../actions/statuses';
 
 const importStatus = (state, status) => state.withMutations(map => {
@@ -95,8 +96,13 @@ export default function statuses(state = initialState, action) {
   switch(action.type) {
   case STATUS_FETCH_REQUEST:
     return state.setIn([action.id, 'isLoading'], true);
-  case STATUS_FETCH_FAIL:
-    return state.delete(action.id);
+  case STATUS_FETCH_FAIL: {
+    const existing = state.get(action.id);
+    if (isStatusGone(action.error) || !existing || existing.size <= 1) {
+      return state.delete(action.id);
+    }
+    return state.setIn([action.id, 'isLoading'], false);
+  }
   case STATUS_IMPORT:
     return importStatus(state, action.status);
   case STATUSES_IMPORT:

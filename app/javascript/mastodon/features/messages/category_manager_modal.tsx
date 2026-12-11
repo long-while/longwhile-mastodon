@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 
 import { defineMessages, FormattedMessage, useIntl } from 'react-intl';
 
@@ -33,6 +33,8 @@ const useDeleteCategory = () => {
   const intl = useIntl();
   const dispatch = useAppDispatch();
 
+  const deletingRef = useRef(new Set<string>());
+
   return useCallback(
     (category: ApiDmRoomCategoryJSON) => {
       dispatch(
@@ -45,7 +47,15 @@ const useDeleteCategory = () => {
             }),
             confirm: intl.formatMessage(messages.deleteConfirm),
             onConfirm: () => {
-              void dispatch(deleteDmRoomCategory({ id: category.id }));
+              if (deletingRef.current.has(category.id)) return;
+
+              deletingRef.current.add(category.id);
+
+              dispatch(deleteDmRoomCategory({ id: category.id }))
+                .finally(() => {
+                  deletingRef.current.delete(category.id);
+                })
+                .catch(() => undefined);
             },
           },
         }),

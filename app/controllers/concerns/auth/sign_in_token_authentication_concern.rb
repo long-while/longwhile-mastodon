@@ -37,6 +37,7 @@ module Auth::SignInTokenAuthenticationConcern
     if resend || user.sign_in_token_expired?
       user.generate_sign_in_token && user.save
       UserMailer.sign_in_token(user, request.remote_ip, request.user_agent, Time.now.utc.to_s).deliver_later!
+      flash.now[:notice] = I18n.t('users.sign_in_token_resent') if resend || flash.now[:alert].present?
     end
 
     register_attempt_in_session(user)

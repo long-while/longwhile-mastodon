@@ -34,7 +34,7 @@ RSpec.describe 'Admin::DomainAllows' do
       expect { submit_form }
         .to not_change(DomainAllow, :count)
       expect(page)
-        .to have_text(/아래 \d+개 오류/)
+        .to have_text(/아래 \d+개 항목/)
 
       # Submit valid with domain present
       fill_in 'domain_allow_domain', with: domain

@@ -9,6 +9,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import CalendarClockIcon from '@/styles/bird-theme-svg/calendar-clock.svg?react';
 import { addColumn, moveColumn, removeColumn } from 'mastodon/actions/columns';
+import { showAlert } from 'mastodon/actions/alerts';
 import { openModal } from 'mastodon/actions/modal';
 import {
   deleteScheduledStatus,
@@ -20,6 +21,7 @@ import { CheckBox } from 'mastodon/components/check_box';
 import { Column } from 'mastodon/components/column';
 import { ColumnHeader } from 'mastodon/components/column_header';
 import ScrollableList from 'mastodon/components/scrollable_list';
+import { TimelineLoadError } from 'mastodon/components/timeline_load_error';
 import { serverNow } from 'mastodon/utils/server_clock';
 
 import { ScheduledStatusItem } from './components/scheduled_status_item';
@@ -28,6 +30,8 @@ const messages = defineMessages({
   title: { id: 'column.scheduled_statuses', defaultMessage: 'Scheduled posts' },
   confirmDeleteMultipleTitle: { id: 'scheduled_statuses.confirm_delete_multiple.title', defaultMessage: 'Delete scheduled posts?' },
   confirmDeleteMultipleMessage: { id: 'scheduled_statuses.confirm_delete_multiple.message', defaultMessage: 'You are about to discard {count, plural, one {one scheduled post} other {# scheduled posts}}. They will never be published.' },
+  bulkDeleteFailed: { id: 'scheduled_statuses.bulk_delete_failed', defaultMessage: '{count, plural, one {# post} other {# posts}} could not be deleted. Please try again.' },
+  loadFailed: { id: 'scheduled_statuses.load_failed', defaultMessage: 'Could not load your scheduled posts.' },
   confirmDeleteMultipleButton: { id: 'scheduled_statuses.confirm_delete_multiple.button', defaultMessage: '{count, plural, one {Delete post} other {Delete posts}}' },
 });
 
@@ -73,6 +77,7 @@ const ScheduledStatuses = ({ columnId, multiColumn }) => {
 
   const items = useSelector(state => state.getIn(['scheduled_statuses', 'items']));
   const isLoading = useSelector(state => state.getIn(['scheduled_statuses', 'isLoading']));
+  const loadFailed = useSelector(state => !!state.getIn(['scheduled_statuses', 'loadFailed']));
   const hasMore = useSelector(state => !!state.getIn(['scheduled_statuses', 'next']));
   const usage = useSelector(state => state.getIn(['scheduled_statuses', 'usage']));
   const editingId = useSelector(state => state.getIn(['compose', 'scheduled_status_id']));
@@ -166,6 +171,10 @@ const ScheduledStatuses = ({ columnId, multiColumn }) => {
     dispatch(moveColumn(columnId, dir));
   }, [dispatch, columnId]);
 
+  const handleRetryLoad = useCallback(() => {
+    dispatch(fetchScheduledStatuses());
+  }, [dispatch]);
+
   const handleLoadMore = useCallback(() => {
     dispatch(expandScheduledStatuses());
   }, [dispatch]);
@@ -195,8 +204,12 @@ const ScheduledStatuses = ({ columnId, multiColumn }) => {
         message: intl.formatMessage(messages.confirmDeleteMultipleMessage, { count: ids.length }),
         confirm: intl.formatMessage(messages.confirmDeleteMultipleButton, { count: ids.length }),
         onConfirm: () => {
-          ids.forEach(id => {
-            dispatch(deleteScheduledStatus(id)).catch(() => {});
+          Promise.allSettled(ids.map(id => dispatch(deleteScheduledStatus(id, { silent: true })))).then(results => {
+            const failedCount = results.filter(result => result.status === 'rejected').length;
+
+            if (failedCount > 0) {
+              dispatch(showAlert({ message: messages.bulkDeleteFailed, values: { count: failedCount } }));
+            }
           });
           setCheckedIds([]);
           setSelectionMode(false);
@@ -329,7 +342,9 @@ const ScheduledStatuses = ({ columnId, multiColumn }) => {
         showLoading={isLoading && items.size === 0}
         hasMore={hasMore}
         onLoadMore={handleLoadMore}
-        emptyMessage={<FormattedMessage id='empty_column.scheduled_statuses' defaultMessage='You have no scheduled posts. Use the clock button in the composer to schedule one.' />}
+        emptyMessage={loadFailed
+          ? <TimelineLoadError onRetry={handleRetryLoad} message={intl.formatMessage(messages.loadFailed)} />
+          : <FormattedMessage id='empty_column.scheduled_statuses' defaultMessage='You have no scheduled posts. Use the clock button in the composer to schedule one.' />}
       >
         {rows}
       </ScrollableList>

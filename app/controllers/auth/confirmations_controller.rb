@@ -19,7 +19,7 @@ class Auth::ConfirmationsController < Devise::ConfirmationsController
     reset_session
     session.update old_session_values.except('session_id')
 
-    super
+    super { |resource| surface_invalid_confirmation_token(resource) }
   end
 
   def new
@@ -45,6 +45,13 @@ class Auth::ConfirmationsController < Devise::ConfirmationsController
   helper_method :redirect_to_app?
 
   private
+
+  def surface_invalid_confirmation_token(resource)
+    return unless resource.errors.include?(:confirmation_token)
+
+    resource.errors.delete(:confirmation_token)
+    resource.errors.add(:base, I18n.t('auth.invalid_confirmation_token'))
+  end
 
   def require_captcha_if_needed!
     render :captcha if captcha_required?

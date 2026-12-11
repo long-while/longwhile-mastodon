@@ -42,6 +42,14 @@ export const messages = defineMessages({
     defaultMessage:
       'This capture includes direct messages. Be careful who you show it to.',
   },
+  loadFailed: {
+    id: 'thread_capture.load_failed',
+    defaultMessage: 'Could not load the conversation.',
+  },
+  retry: {
+    id: 'thread_capture.retry',
+    defaultMessage: 'Try again',
+  },
   loading: {
     id: 'thread_capture.loading',
     defaultMessage: 'Loading the conversation…',

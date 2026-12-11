@@ -116,6 +116,22 @@ export const undoTypographicReplacement = (
   };
 };
 
+export const isTypographicUndoKey = (event: {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+}): boolean => {
+  if (event.key === 'Backspace') return true;
+  if (event.shiftKey || event.altKey) return false;
+
+  return (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z';
+};
+
+export const isHistoryUndo = (event: Event): boolean =>
+  (event as InputEvent).inputType === 'historyUndo';
+
 export const applyEditToTextarea = (
   node: HTMLTextAreaElement,
   edit: TypographicEdit,

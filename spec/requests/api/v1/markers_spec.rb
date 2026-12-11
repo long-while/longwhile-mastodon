@@ -74,7 +74,7 @@ RSpec.describe 'API Markers' do
         expect(response.content_type)
           .to start_with('application/json')
         expect(response.parsed_body)
-          .to include(error: /Conflict during update/)
+          .to include(error: I18n.t('api_errors.marker_conflict', locale: :ko))
       end
     end
   end

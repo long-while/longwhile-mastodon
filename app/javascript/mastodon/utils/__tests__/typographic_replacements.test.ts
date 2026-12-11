@@ -1,5 +1,7 @@
 import type { TypographicReplacement } from '../typographic_replacements';
 import {
+  isHistoryUndo,
+  isTypographicUndoKey,
   replaceTypedSequence,
   undoTypographicReplacement,
 } from '../typographic_replacements';
@@ -83,5 +85,35 @@ describe('undoTypographicReplacement', () => {
 
     expect(undoTypographicReplacement(value, 0, 0, last)).toBeNull();
     expect(undoTypographicReplacement(value, 0, 2, last)).toBeNull();
+  });
+});
+
+describe('isTypographicUndoKey', () => {
+  const key = (k: string, mods: Partial<Record<'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey', boolean>> = {}) => ({
+    key: k,
+    ctrlKey: false,
+    metaKey: false,
+    shiftKey: false,
+    altKey: false,
+    ...mods,
+  });
+
+  it('takes Backspace, Ctrl+Z and Cmd+Z', () => {
+    expect(isTypographicUndoKey(key('Backspace'))).toBe(true);
+    expect(isTypographicUndoKey(key('z', { ctrlKey: true }))).toBe(true);
+    expect(isTypographicUndoKey(key('Z', { metaKey: true }))).toBe(true);
+  });
+
+  it('leaves redo and plain z alone', () => {
+    expect(isTypographicUndoKey(key('z', { ctrlKey: true, shiftKey: true }))).toBe(false);
+    expect(isTypographicUndoKey(key('z'))).toBe(false);
+    expect(isTypographicUndoKey(key('z', { ctrlKey: true, altKey: true }))).toBe(false);
+  });
+});
+
+describe('isHistoryUndo', () => {
+  it('matches only the undo input type', () => {
+    expect(isHistoryUndo(new InputEvent('beforeinput', { inputType: 'historyUndo' }))).toBe(true);
+    expect(isHistoryUndo(new InputEvent('beforeinput', { inputType: 'insertText' }))).toBe(false);
   });
 });

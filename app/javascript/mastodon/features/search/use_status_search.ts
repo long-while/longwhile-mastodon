@@ -72,7 +72,9 @@ const serverMessage = (error: unknown): string | null => {
   const data = (error as { response?: { data?: { error?: unknown } } }).response
     ?.data;
 
-  return typeof data?.error === 'string' ? data.error : null;
+  const text = data?.error;
+
+  return typeof text === 'string' && /[가-힣]/.test(text) ? text : null;
 };
 
 export const useStatusSearch = (query: StatusSearchQuery, enabled: boolean) => {

@@ -39,6 +39,7 @@ import { useSwipeDrawerScreen } from 'mastodon/hooks/useSwipeDrawerScreen';
 import type { SearchResults as SearchResultsType } from 'mastodon/models/search';
 import type { Hashtag as HashtagType } from 'mastodon/models/tags';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
+import { markAppBack } from 'mastodon/utils/app_back';
 
 import { PostFilterChips } from './components/post_filter_chips';
 import { SearchSection } from './components/search_section';
@@ -386,6 +387,7 @@ const SearchBarLeading: React.FC<{ q: string }> = ({ q }) => {
   const intl = useIntl();
   const history = useHistory();
   const handleBack = useCallback(() => {
+    markAppBack('button');
     history.replace({ pathname: '/search', search: '' });
   }, [history]);
 

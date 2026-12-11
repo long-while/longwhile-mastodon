@@ -28,17 +28,27 @@ const messages = defineMessages({
     defaultMessage: 'Removed from the queue.',
   },
   undo: { id: 'pending-mentions.undo', defaultMessage: 'Undo' },
+  dismissFailed: {
+    id: 'pending-mentions.dismiss_failed',
+    defaultMessage: "Couldn't remove it from the queue. Please try again.",
+  },
+  restoreFailed: {
+    id: 'pending-mentions.restore_failed',
+    defaultMessage: "Couldn't undo that. Please try again.",
+  },
 });
 
 export const dismissPendingMention = createDataLoadingThunk(
   'pendingMentions/dismiss',
-  ({ statusId }: { statusId: string }) => apiDismissPendingMention(statusId),
+  ({ statusId }: { statusId: string; skipAlert?: boolean }) =>
+    apiDismissPendingMention(statusId),
   { useLoadingBar: false },
 );
 
 export const restorePendingMention = createDataLoadingThunk(
   'pendingMentions/restore',
-  ({ statusId }: { statusId: string }) => apiRestorePendingMention(statusId),
+  ({ statusId }: { statusId: string; skipAlert?: boolean }) =>
+    apiRestorePendingMention(statusId),
   { useLoadingBar: false },
 );
 
@@ -49,12 +59,23 @@ export const performPendingMentionDismissal = createAppAsyncThunk(
       status,
       action,
       remember,
-    }: { status: Status; action: PendingMentionDismissAction; remember: boolean },
+    }: {
+      status: Status;
+      action: PendingMentionDismissAction;
+      remember: boolean;
+    },
     { dispatch },
   ) => {
     const statusId = status.get('id') as string;
 
-    await dispatch(dismissPendingMention({ statusId })).unwrap();
+    try {
+      await dispatch(
+        dismissPendingMention({ statusId, skipAlert: true }),
+      ).unwrap();
+    } catch {
+      dispatch(showAlert({ message: messages.dismissFailed }));
+      return;
+    }
 
     if (remember) {
       dispatch(changeSetting([...PENDING_MENTION_DISMISS_SETTING], action));
@@ -69,7 +90,11 @@ export const performPendingMentionDismissal = createAppAsyncThunk(
         message: messages.dismissed,
         action: messages.undo,
         onClick: () => {
-          void dispatch(restorePendingMention({ statusId }));
+          void dispatch(restorePendingMention({ statusId, skipAlert: true }))
+            .unwrap()
+            .catch(() => {
+              dispatch(showAlert({ message: messages.restoreFailed }));
+            });
         },
       }),
     );

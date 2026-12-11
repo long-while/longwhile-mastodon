@@ -10,11 +10,17 @@ import { useAppDispatch } from 'mastodon/store';
 const messages = defineMessages({
   tooMany: {
     id: 'messages.upload.too_many',
-    defaultMessage: 'You can attach up to {limit} files. The rest were dropped.',
+    defaultMessage:
+      'You can attach up to {limit} files. The rest were dropped.',
   },
   videoAlone: {
     id: 'messages.upload.video_alone',
     defaultMessage: 'A video or audio file has to be sent on its own.',
+  },
+  processingFailed: {
+    id: 'messages.composer.processing_failed',
+    defaultMessage:
+      'The file could not be processed. Save it in another format and upload it again.',
   },
 });
 
@@ -86,12 +92,21 @@ export const useUploads = (limit: number) => {
     );
   }, []);
 
+  const notifyProcessingFailed = useCallback(() => {
+    if (!mountedRef.current) return;
+
+    dispatch(
+      showAlert({ message: intl.formatMessage(messages.processingFailed) }),
+    );
+  }, [dispatch, intl]);
+
   const poll = useCallback(
     (localId: string, mediaId: string, tryCount: number) => {
       if (!mountedRef.current) return;
 
       if (tryCount > MAX_POLLS) {
         update(localId, { state: 'failed' });
+        notifyProcessingFailed();
         return;
       }
 
@@ -115,9 +130,10 @@ export const useUploads = (limit: number) => {
         })
         .catch(() => {
           update(localId, { state: 'failed' });
+          notifyProcessingFailed();
         });
     },
-    [update],
+    [notifyProcessingFailed, update],
   );
 
   const upload = useCallback(
@@ -177,10 +193,13 @@ export const useUploads = (limit: number) => {
 
       const blockedByExclusive =
         current.some((entry) => entry.exclusive) ||
-        (incoming.some(isExclusive) && (current.length > 0 || incoming.length > 1));
+        (incoming.some(isExclusive) &&
+          (current.length > 0 || incoming.length > 1));
 
       if (blockedByExclusive) {
-        dispatch(showAlert({ message: intl.formatMessage(messages.videoAlone) }));
+        dispatch(
+          showAlert({ message: intl.formatMessage(messages.videoAlone) }),
+        );
         return;
       }
 
@@ -189,7 +208,9 @@ export const useUploads = (limit: number) => {
 
       if (accepted.length < incoming.length) {
         dispatch(
-          showAlert({ message: intl.formatMessage(messages.tooMany, { limit }) }),
+          showAlert({
+            message: intl.formatMessage(messages.tooMany, { limit }),
+          }),
         );
       }
 

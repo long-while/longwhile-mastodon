@@ -16,6 +16,7 @@ import { LimitedAccountHint } from 'mastodon/features/account_timeline/component
 import BundleColumnError from 'mastodon/features/ui/components/bundle_column_error';
 import Column from 'mastodon/features/ui/components/column';
 import { useAccountId } from 'mastodon/hooks/useAccountId';
+import { useAccountLookupError } from 'mastodon/hooks/useAccountLookupError';
 import { useAccountVisibility } from 'mastodon/hooks/useAccountVisibility';
 import type { MediaAttachment } from 'mastodon/models/media_attachment';
 import type { RootState } from 'mastodon/store';
@@ -58,6 +59,7 @@ export const AccountGallery: React.FC<{
 }> = ({ multiColumn }) => {
   const dispatch = useAppDispatch();
   const accountId = useAccountId();
+  const retryLookup = useAccountLookupError();
   const attachments = useAppSelector((state) =>
     accountId
       ? getAccountGallery(state, accountId)
@@ -146,6 +148,16 @@ export const AccountGallery: React.FC<{
     },
     [dispatch],
   );
+
+  if (retryLookup) {
+    return (
+      <BundleColumnError
+        multiColumn={multiColumn}
+        errorType='network'
+        onRetry={retryLookup}
+      />
+    );
+  }
 
   if (accountId === null) {
     return <BundleColumnError multiColumn={multiColumn} errorType='routing' />;

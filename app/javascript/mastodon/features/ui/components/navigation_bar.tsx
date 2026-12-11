@@ -22,6 +22,7 @@ import { useIdentity } from 'mastodon/identity_context';
 import { selectUnreadNotificationGroupsCount } from 'mastodon/selectors/notifications';
 import { useAppSelector } from 'mastodon/store';
 import { isAdminMessagesPath } from 'mastodon/utils/bottom_bar_routes';
+import { isRootTap, smoothScrollToTop } from 'mastodon/utils/scroll_to_top';
 
 import { TIMELINE_TAB_PATHS } from './timeline_tabs';
 
@@ -40,6 +41,8 @@ const messages = defineMessages({
   },
 });
 
+const NO_ROOT_TAP: readonly string[] = [];
+
 const NavItem = ({
   to,
   icon,
@@ -48,6 +51,7 @@ const NavItem = ({
   exact = true,
   activePaths,
   isExcluded,
+  rootPaths,
 }: {
   to: string;
   icon: React.ReactNode;
@@ -56,6 +60,7 @@ const NavItem = ({
   exact?: boolean;
   activePaths?: string[];
   isExcluded?: (pathname: string) => boolean;
+  rootPaths?: readonly string[];
 }) => {
   const location = useLocation();
   const isActive =
@@ -68,6 +73,16 @@ const NavItem = ({
       }),
     );
   const matchesActive = useCallback(() => isActive, [isActive]);
+  const handleClick = useCallback(
+    (e: React.MouseEvent) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      if (!isRootTap(location.pathname, rootPaths ?? [to])) return;
+
+      e.preventDefault();
+      smoothScrollToTop();
+    },
+    [location.pathname, rootPaths, to],
+  );
 
   return (
     <NavLink
@@ -77,6 +92,7 @@ const NavItem = ({
       className='ui__navigation-bar__item'
       activeClassName='active'
       aria-label={label}
+      onClick={handleClick}
     >
       {isActive && activeIcon ? activeIcon : icon}
     </NavLink>
@@ -158,6 +174,7 @@ export const NavigationBar: React.FC = () => {
             to='/home'
             exact
             activePaths={TIMELINE_TAB_PATHS}
+            rootPaths={TIMELINE_TAB_PATHS}
             icon={<Icon id='' icon={HomeIcon} />}
             activeIcon={<Icon id='' icon={HomeActiveIcon} />}
             label={intl.formatMessage(messages.home)}
@@ -166,6 +183,7 @@ export const NavigationBar: React.FC = () => {
           <NavItem
             to='/search'
             exact={false}
+            rootPaths={NO_ROOT_TAP}
             icon={<Icon id='' icon={SearchIcon} />}
             label={intl.formatMessage(messages.search)}
           />

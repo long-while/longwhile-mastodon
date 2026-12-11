@@ -13,35 +13,18 @@ export const messages = defineMessages({
     id: 'account_switcher.adding_account',
     defaultMessage: 'Adding account...',
   },
-  addError: {
-    id: 'account_switcher.add_error',
-    defaultMessage: 'Failed to add account.',
-  },
   switchError: {
     id: 'account_switcher.switch_error',
-    defaultMessage: 'Failed to switch account.',
+    defaultMessage: 'Could not switch accounts. Please reload and try again.',
   },
   popupBlocked: {
     id: 'account_switcher.popup_blocked',
-    defaultMessage: 'Popup was blocked. Please allow popups for this site.',
+    defaultMessage:
+      'The sign-in window was blocked. Allow popups in your browser and try again. (iPhone: Settings > Safari > turn off Block Pop-ups)',
   },
   popupLoading: {
     id: 'account_switcher.popup_loading',
     defaultMessage: 'Loading the login screen…',
-  },
-  redirectMintFailed: {
-    id: 'account_switcher.redirect_mint_failed',
-    defaultMessage:
-      'Could not prepare to come back to this account. Please try again.',
-  },
-  redirectStorageUnavailable: {
-    id: 'account_switcher.redirect_storage_unavailable',
-    defaultMessage:
-      'This browser cannot store the sign-in progress, so an account cannot be added here.',
-  },
-  oauthPopupClosed: {
-    id: 'account_switcher.oauth_popup_closed',
-    defaultMessage: 'OAuth popup was closed before authorization completed.',
   },
   manageAccounts: {
     id: 'account_switcher.manage_accounts',
@@ -96,7 +79,7 @@ export const messages = defineMessages({
   manageSignOutFailure: {
     id: 'account_switcher.manage_sign_out_failure',
     defaultMessage:
-      'Account was removed locally, but signing out on the server failed.',
+      'The account was removed on this device, but signing out did not finish. Please reload and sign out again.',
   },
   manageLogoutAll: {
     id: 'account_switcher.manage_logout_all',
@@ -109,11 +92,6 @@ export const messages = defineMessages({
   manageCancelAdd: {
     id: 'account_switcher.cancel_add',
     defaultMessage: 'Cancel',
-  },
-  addTimeout: {
-    id: 'account_switcher.add_timeout',
-    defaultMessage:
-      'Adding an account took too long and was cancelled. Please try again.',
   },
   sheetTitle: {
     id: 'account_switcher.sheet_title',

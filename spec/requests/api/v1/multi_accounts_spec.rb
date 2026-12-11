@@ -252,7 +252,7 @@ RSpec.describe 'Api::V1::MultiAccountsController', type: :request do
         post '/api/v1/multi_accounts/session/refresh', params: {}, headers: same_origin_headers
 
         expect(response).to have_http_status(:bad_request)
-        expect(JSON.parse(response.body)['error']).to include('refresh_token')
+        expect(JSON.parse(response.body)['error']).to eq(I18n.t('multi_accounts.errors.bad_request', locale: :ko))
       end
     end
   end

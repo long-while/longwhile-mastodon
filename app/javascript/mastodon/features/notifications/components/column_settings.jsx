@@ -58,7 +58,7 @@ class ColumnSettings extends PureComponent {
         {alertsEnabled && browserSupport && browserPermission === 'denied' && (
           <section>
             <span className='warning-hint'>
-              <FormattedMessage id='notifications.permission_denied' defaultMessage='Desktop notifications are unavailable due to previously denied browser permissions request' />
+              <FormattedMessage id='notifications.permission_denied' defaultMessage='Notifications are blocked for this site in your browser. Please allow them in your browser settings.' />
             </span>
           </section>
         )}

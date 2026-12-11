@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { defineMessages, FormattedMessage, useIntl } from 'react-intl';
 
@@ -6,6 +6,7 @@ import { useHistory } from 'react-router-dom';
 
 import MoreHorizIcon from '@/material-icons/400-24px/more_horiz.svg?react';
 import PersonAddIcon from '@/material-icons/400-24px/person_add.svg?react';
+import { showAlert } from 'mastodon/actions/alerts';
 import {
   createDmRoom,
   removeDmRoomMember,
@@ -22,7 +23,13 @@ import { useAppDispatch, useAppSelector } from 'mastodon/store';
 
 import { selectDmRoom, selectMessageAccount } from './selectors';
 
+const NICKNAME_MAX_LENGTH = 30;
+
 const messages = defineMessages({
+  nicknameTooLong: {
+    id: 'messages.members.nickname_too_long',
+    defaultMessage: 'A nickname can be up to {max} characters.',
+  },
   more: { id: 'status.more', defaultMessage: 'More' },
   message: {
     id: 'messages.members.message',
@@ -88,7 +95,13 @@ const MemberRow: React.FC<{
     onEditNickname(accountId, displayName);
   }, [accountId, displayName, onEditNickname]);
 
+  const startingRef = useRef(false);
+
   const handleMessage = useCallback(() => {
+    if (startingRef.current) return;
+
+    startingRef.current = true;
+
     const pending = dispatch(
       createDmRoom({ accountIds: [accountId] }),
     ) as unknown as Promise<{
@@ -97,6 +110,8 @@ const MemberRow: React.FC<{
     }>;
 
     void pending.then((result) => {
+      startingRef.current = false;
+
       if (result.meta.requestStatus === 'fulfilled' && result.payload) {
         history.push(`/messages/${result.payload.id}`);
       }
@@ -212,6 +227,17 @@ const DmMemberModal: React.FC<{
       const next = window.prompt(label, current);
 
       if (next === null) return;
+
+      if (Array.from(next.trim()).length > NICKNAME_MAX_LENGTH) {
+        dispatch(
+          showAlert({
+            message: intl.formatMessage(messages.nicknameTooLong, {
+              max: NICKNAME_MAX_LENGTH,
+            }),
+          }),
+        );
+        return;
+      }
 
       setBusy(true);
       void (

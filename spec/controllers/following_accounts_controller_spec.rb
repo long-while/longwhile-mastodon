@@ -85,7 +85,7 @@ RSpec.describe FollowingAccountsController do
             expect(response)
               .to have_http_status(403)
             expect(response.parsed_body)
-              .to include(error: /forbidden/i)
+              .to include(error: I18n.t('api_errors.forbidden', locale: :ko))
           end
         end
 

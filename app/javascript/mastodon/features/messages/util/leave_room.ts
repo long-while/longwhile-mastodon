@@ -1,6 +1,7 @@
 import type { IntlShape } from 'react-intl';
 import { defineMessages } from 'react-intl';
 
+import { showAlert } from 'mastodon/actions/alerts';
 import { saveDmDraft } from 'mastodon/actions/dm_drafts';
 import { leaveDmRoom } from 'mastodon/actions/dm_rooms';
 import { openModal } from 'mastodon/actions/modal';
@@ -20,6 +21,10 @@ const messages = defineMessages({
     id: 'confirmations.leave_dm_room.confirm',
     defaultMessage: 'Leave',
   },
+  failed: {
+    id: 'messages.leave_failed',
+    defaultMessage: 'Could not leave the conversation. Try again.',
+  },
 });
 
 export const confirmLeaveRoom = (
@@ -36,10 +41,24 @@ export const confirmLeaveRoom = (
         message: intl.formatMessage(messages.message),
         confirm: intl.formatMessage(messages.confirm),
         onConfirm: () => {
-          void dispatch(leaveDmRoom({ roomId }));
+          dispatch(leaveDmRoom({ roomId, skipAlert: true }))
+            .unwrap()
+            .then(
+              () => {
+                void dispatch(saveDmDraft({ roomId, text: '' }));
+                onLeft?.();
 
-          void dispatch(saveDmDraft({ roomId, text: '' }));
-          onLeft?.();
+                return undefined;
+              },
+              () => {
+                dispatch(
+                  showAlert({ message: intl.formatMessage(messages.failed) }),
+                );
+              },
+            )
+            .catch((error: unknown) => {
+              console.error('Failed after leaving the DM room:', error);
+            });
         },
       },
     }),

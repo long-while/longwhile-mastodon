@@ -194,17 +194,40 @@ class Rack::Attack
     req.throttleable_remote_ip if req.get? && (req.path_matches?('/multi_accounts/entry') || req.path_matches?('/multi_accounts/callback'))
   end
 
+  throttled_html_page = lambda do |minutes|
+    I18n.with_locale(ApiErrors::LOCALE) do
+      ApplicationController.render(
+        template: 'errors/throttled',
+        layout: 'error',
+        locals: { minutes: minutes },
+        formats: [:html]
+      )
+    end
+  rescue => e
+    Rails.logger.warn "Throttled page render failed: #{e.class}: #{e.message}"
+    message = ERB::Util.html_escape(I18n.t('errors.throttled', minutes: minutes, locale: :ko))
+    "<!DOCTYPE html><html lang=\"ko\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head><body><p>#{message}</p><p><a href=\"/\">#{ERB::Util.html_escape(I18n.t('errors.go_home', locale: :ko))}</a></p></body></html>"
+  end
+
   self.throttled_responder = lambda do |request|
     now        = Time.now.utc
     match_data = request.env['rack.attack.match_data']
+    reset_in   = match_data[:period] - (now.to_i % match_data[:period])
 
     headers = {
       'Content-Type' => 'application/json',
       'X-RateLimit-Limit' => match_data[:limit].to_s,
       'X-RateLimit-Remaining' => '0',
-      'X-RateLimit-Reset' => (now + (match_data[:period] - (now.to_i % match_data[:period]))).iso8601(6),
+      'X-RateLimit-Reset' => (now + reset_in).iso8601(6),
     }
 
-    [429, headers, [{ error: I18n.t('errors.429') }.to_json]]
+    html_page = !request.path.start_with?('/api/') && request.get_header('HTTP_ACCEPT').to_s.include?('text/html')
+    if html_page
+      headers['Content-Type'] = 'text/html; charset=utf-8'
+      headers['Retry-After'] = reset_in.to_s
+      return [429, headers, [throttled_html_page.call([(reset_in / 60.0).ceil, 1].max)]]
+    end
+
+    [429, headers, [{ error: ApiErrors.message(:too_many_requests) }.to_json]]
   end
 end

@@ -5,7 +5,7 @@ class Api::V1::DmRooms::MembersController < Api::BaseController
   include Api::DmRoomLastStatusFilter
 
   rescue_from DmRoom::DuplicateRoomError do
-    render json: { error: I18n.t('dm_rooms.errors.room_exists') }, status: 422
+    render json: { error: I18n.t('dm_rooms.errors.room_exists', locale: :ko) }, status: 422
   end
 
   before_action -> { doorkeeper_authorize! :write, :'write:conversations' }

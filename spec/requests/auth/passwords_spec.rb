@@ -29,6 +29,13 @@ RSpec.describe 'Auth Passwords' do
           .to be_present
           .and be_valid_password(user.password)
       end
+
+      it 'shows why the reset failed instead of an empty error box' do
+        put user_password_path, params: { user: { password: password, password_confirmation: password, reset_password_token: 'some_invalid_value' } }
+
+        expect(Capybara.string(response.body))
+          .to have_css('.flash-message.alert', text: I18n.t('auth.invalid_reset_password_token', locale: :ko))
+      end
     end
 
     context 'with a valid reset_password_token' do

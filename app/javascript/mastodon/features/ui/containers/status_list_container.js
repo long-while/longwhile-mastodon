@@ -70,6 +70,7 @@ const makeMapStateToProps = () => {
       statusIds: ownProps.threadPreview ? withoutShownThreadHeads(state, statusIds, timelineId) : statusIds,
       lastId:    state.getIn(['timelines', timelineId, 'items'])?.last(),
       isLoading: state.getIn(['timelines', timelineId, 'isLoading'], true),
+      hasError:  state.getIn(['timelines', timelineId, 'hasError'], false),
       isPartial: state.getIn(['timelines', timelineId, 'isPartial'], false),
       hasMore:   state.getIn(['timelines', timelineId, 'hasMore']),
       numPending: getPendingStatusIds(state, { type: timelineId }).size,

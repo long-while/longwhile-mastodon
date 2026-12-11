@@ -1,3 +1,9 @@
+- content_for :page_title do
+  = t('doorkeeper.authorizations.error.title')
+
 .form-container
   .flash-message
-    = @pre_auth.error_response.body[:error_description]
+    %strong= t('doorkeeper.authorizations.error.title')
+    %p= @pre_auth.error_response.body[:error_description]
+  .form-footer
+    %a{ class: 'button button-secondary', href: root_path }= t('errors.go_home')

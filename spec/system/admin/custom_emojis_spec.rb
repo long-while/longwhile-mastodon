@@ -28,7 +28,7 @@ RSpec.describe 'Admin::CustomEmojis' do
       expect { submit_form }
         .to_not change(CustomEmoji, :count)
       expect(page)
-        .to have_text(/아래 \d+개 오류/)
+        .to have_text(/아래 \d+개 항목/)
 
       fill_in I18n.t('admin.custom_emojis.shortcode'),
               with: 'test'

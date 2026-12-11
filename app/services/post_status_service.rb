@@ -92,7 +92,7 @@ class PostStatusService < BaseService
     @scheduled_at = @options[:scheduled_at]&.to_datetime
     @scheduled_at = nil if scheduled_in_the_past?
   rescue ArgumentError
-    raise ActiveRecord::RecordInvalid
+    raise Mastodon::ValidationError, ApiErrors.message(:scheduled_time_invalid)
   end
 
   def permitted_visibility?(visibility)
@@ -189,7 +189,7 @@ class PostStatusService < BaseService
         @status = @account.scheduled_statuses.create!(scheduled_status_attributes)
       end
     else
-      raise ActiveRecord::RecordInvalid
+      raise ActiveRecord::RecordInvalid, status_for_validation
     end
   rescue Antispam::SilentlyDrop
     @status = @account.scheduled_statuses.new(scheduled_status_attributes).tap(&:delete)

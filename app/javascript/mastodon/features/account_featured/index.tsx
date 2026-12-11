@@ -19,6 +19,7 @@ import { AccountHeader } from 'mastodon/features/account_timeline/components/acc
 import BundleColumnError from 'mastodon/features/ui/components/bundle_column_error';
 import Column from 'mastodon/features/ui/components/column';
 import { useAccountId } from 'mastodon/hooks/useAccountId';
+import { useAccountLookupError } from 'mastodon/hooks/useAccountLookupError';
 import { useAccountVisibility } from 'mastodon/hooks/useAccountVisibility';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
 
@@ -35,6 +36,7 @@ const AccountFeatured: React.FC<{ multiColumn: boolean }> = ({
   multiColumn,
 }) => {
   const accountId = useAccountId();
+  const retryLookup = useAccountLookupError();
   const { suspended, blockedBy, hidden } = useAccountVisibility(accountId);
   const forceEmptyState = suspended || blockedBy || hidden;
   const { acct = '' } = useParams<Params>();
@@ -79,6 +81,16 @@ const AccountFeatured: React.FC<{ multiColumn: boolean }> = ({
         ImmutableList(),
       ) as ImmutableList<string>,
   );
+
+  if (retryLookup) {
+    return (
+      <BundleColumnError
+        multiColumn={multiColumn}
+        errorType='network'
+        onRetry={retryLookup}
+      />
+    );
+  }
 
   if (accountId === null) {
     return <BundleColumnError multiColumn={multiColumn} errorType='routing' />;

@@ -106,7 +106,7 @@ RSpec.describe 'Media API', :attachment_processing do
 
           expect(response.parsed_body)
             .to be_a(Hash)
-            .and include(error: /File type/)
+            .and include(error: I18n.t('api_errors.media_type', locale: :ko))
         end
       end
 
@@ -126,7 +126,7 @@ RSpec.describe 'Media API', :attachment_processing do
 
           expect(response.parsed_body)
             .to be_a(Hash)
-            .and include(error: /processing/)
+            .and include(error: I18n.t('api_errors.media_processing', locale: :ko))
         end
       end
     end

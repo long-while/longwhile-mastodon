@@ -52,9 +52,14 @@ body .lw-maintenance-banner {
     white-space: nowrap;
     cursor: pointer;
 
-    &:hover,
     &:active {
-      background: rgba($ui-base-color, 0.85);
+      background: rgba($white, 0.14);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: rgba($white, 0.1);
+      }
     }
 
     &:disabled {

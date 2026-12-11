@@ -57,7 +57,7 @@ class MultiAccounts::EntriesController < ApplicationController
     )
 
     render json: {
-      error: '계정 전환 기능이 아직 설정되지 않았습니다. 서버 관리자에게 문의해주세요.',
+      error: I18n.t('multi_accounts.errors.app_unavailable', locale: :ko),
     }, status: :service_unavailable
   end
 

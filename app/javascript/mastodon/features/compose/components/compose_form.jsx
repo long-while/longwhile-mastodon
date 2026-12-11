@@ -1,5 +1,6 @@
 import PropTypes from 'prop-types';
 import { createRef, Fragment } from 'react';
+import { createPortal } from 'react-dom';
 
 import { defineMessages, injectIntl, FormattedMessage } from 'react-intl';
 
@@ -100,6 +101,7 @@ class ComposeForm extends ImmutablePureComponent {
     onPickEmoji: PropTypes.func.isRequired,
     autoFocus: PropTypes.bool,
     withoutNavigation: PropTypes.bool,
+    submitContainer: PropTypes.instanceOf(typeof Element === 'undefined' ? Object : Element),
     anyMedia: PropTypes.bool,
     missingAltText: PropTypes.bool,
     isInReply: PropTypes.bool,
@@ -129,6 +131,7 @@ class ComposeForm extends ImmutablePureComponent {
   constructor(props) {
     super(props);
     this.textareaRef = createRef(null);
+    this.formId = `compose-form-${Math.random().toString(36).slice(2, 10)}`;
     previewIdCounter += 1;
     this.previewId = `compose-formatting-preview-${previewIdCounter}`;
   }
@@ -326,9 +329,19 @@ class ComposeForm extends ImmutablePureComponent {
     const { intl, onPaste, autoFocus, withoutNavigation } = this.props;
     const { highlighted } = this.state;
     const disabled = this.props.isSubmitting;
+    const { submitContainer } = this.props;
+    const submitButton = (
+      <Button
+        type='submit'
+        form={this.formId}
+        compact
+        text={this.submitLabel()}
+        disabled={!this.canSubmit()}
+      />
+    );
 
     return (
-      <form className='compose-form' onSubmit={this.handleSubmit}>
+      <form className='compose-form' id={this.formId} onSubmit={this.handleSubmit}>
         <ReplyIndicator />
         {!withoutNavigation && <NavigationBar />}
         <Warning />
@@ -451,14 +464,9 @@ class ComposeForm extends ImmutablePureComponent {
                 {this.renderCharacterCounter()}
               </div>
 
-              <div className='compose-form__submit'>
-                <Button
-                  type='submit'
-                  compact
-                  text={this.submitLabel()}
-                  disabled={!this.canSubmit()}
-                />
-              </div>
+              {submitContainer ? createPortal(submitButton, submitContainer) : (
+                <div className='compose-form__submit'>{submitButton}</div>
+              )}
             </div>
           </div>
         </div>

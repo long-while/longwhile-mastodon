@@ -7,6 +7,7 @@ import classNames from 'classnames';
 import MegaphoneFillIcon from '@/styles/bird-theme-svg/megaphone-fill.svg?react';
 import MegaphoneIcon from '@/styles/bird-theme-svg/megaphone.svg?react';
 import { fetchAnnouncements, toggleShowAnnouncements } from 'mastodon/actions/announcements';
+import { HeightCollapse } from 'mastodon/components/height_collapse';
 import { IconWithBadge } from 'mastodon/components/icon_with_badge';
 import AnnouncementsContainer from 'mastodon/features/getting_started/containers/announcements_container';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
@@ -63,5 +64,9 @@ export const AnnouncementsPanel = () => {
   const hasAnnouncements = useAppSelector((state) => !state.getIn(['announcements', 'items']).isEmpty());
   const show = useAppSelector((state) => state.getIn(['announcements', 'show']));
 
-  return hasAnnouncements && show ? <AnnouncementsContainer /> : null;
+  return (
+    <HeightCollapse open={hasAnnouncements && show}>
+      <AnnouncementsContainer />
+    </HeightCollapse>
+  );
 };

@@ -35,8 +35,8 @@ const messages = defineMessages({
   },
 });
 
-const nullIfMissing = (path: string) =>
-  path.endsWith('missing.png') ? null : path;
+const isDefaultImage = (path: string | undefined) =>
+  !path || path.endsWith('missing.png');
 
 interface ApiAccountErrors {
   display_name?: unknown;
@@ -94,17 +94,11 @@ export const Profile: React.FC<{
   );
 
   const avatarPreview = useMemo(
-    () =>
-      avatar
-        ? URL.createObjectURL(avatar)
-        : nullIfMissing(account?.avatar ?? 'i_missing.png'),
+    () => (avatar ? URL.createObjectURL(avatar) : (account?.avatar ?? null)),
     [avatar, account],
   );
   const headerPreview = useMemo(
-    () =>
-      header
-        ? URL.createObjectURL(header)
-        : nullIfMissing(account?.header ?? 'h_missing.png'),
+    () => (header ? URL.createObjectURL(header) : (account?.header ?? null)),
     [header, account],
   );
 
@@ -173,7 +167,11 @@ export const Profile: React.FC<{
 
               <Icon
                 id=''
-                icon={headerPreview ? EditIcon : AddPhotoAlternateIcon}
+                icon={
+                  header || !isDefaultImage(account?.header)
+                    ? EditIcon
+                    : AddPhotoAlternateIcon
+                }
               />
             </label>
 
@@ -196,7 +194,11 @@ export const Profile: React.FC<{
 
               <Icon
                 id=''
-                icon={avatarPreview ? EditIcon : AddPhotoAlternateIcon}
+                icon={
+                  avatar || !isDefaultImage(account?.avatar)
+                    ? EditIcon
+                    : AddPhotoAlternateIcon
+                }
               />
             </label>
           </div>
@@ -259,7 +261,6 @@ export const Profile: React.FC<{
               </div>
             </div>
           </div>
-
         </div>
 
         <div className='spacer' />

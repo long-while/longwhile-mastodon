@@ -1,6 +1,8 @@
+import { defineMessages } from 'react-intl';
+
 import api from '../api';
 
-import { showAlertForError } from './alerts';
+import { showAlert, showAlertForError } from './alerts';
 import { importFetchedStatus } from './importer';
 import { normalizeAnnouncement } from './importer/normalizer';
 
@@ -25,6 +27,11 @@ export const ANNOUNCEMENTS_REACTION_REMOVE_FAIL    = 'ANNOUNCEMENTS_REACTION_REM
 export const ANNOUNCEMENTS_REACTION_UPDATE = 'ANNOUNCEMENTS_REACTION_UPDATE';
 
 export const ANNOUNCEMENTS_TOGGLE_SHOW = 'ANNOUNCEMENTS_TOGGLE_SHOW';
+
+const messages = defineMessages({
+  pinned: { id: 'announcements.pinned_toast', defaultMessage: 'Added to announcements.' },
+  unpinned: { id: 'announcements.unpinned_toast', defaultMessage: 'Removed from announcements.' },
+});
 
 const noOp = () => {};
 
@@ -182,13 +189,25 @@ export const deleteAnnouncement = id => ({
   id,
 });
 
-export const toggleStatusAnnouncement = status => (dispatch) => {
-  const path = status.get('announced') ? 'unannounce' : 'announce';
+const announcementsInFlight = new Set();
 
-  return api().post(`/api/v1/statuses/${status.get('id')}/${path}`).then(response => {
+export const toggleStatusAnnouncement = status => (dispatch) => {
+  const id = status.get('id');
+
+  if (announcementsInFlight.has(id)) return Promise.resolve();
+
+  const announced = status.get('announced');
+  const path = announced ? 'unannounce' : 'announce';
+
+  announcementsInFlight.add(id);
+
+  return api().post(`/api/v1/statuses/${id}/${path}`).then(response => {
     dispatch(importFetchedStatus(response.data));
     dispatch(fetchAnnouncements());
+    dispatch(showAlert({ message: announced ? messages.unpinned : messages.pinned }));
   }).catch(error => {
     dispatch(showAlertForError(error));
+  }).finally(() => {
+    announcementsInFlight.delete(id);
   });
 };

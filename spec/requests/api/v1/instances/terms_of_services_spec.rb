@@ -34,7 +34,7 @@ RSpec.describe 'Terms of Service' do
 
         expect(response.parsed_body)
           .to be_present
-          .and include(error: /not found/i)
+          .and include(error: I18n.t('api_errors.not_found', locale: :ko))
       end
     end
   end
@@ -72,7 +72,7 @@ RSpec.describe 'Terms of Service' do
 
         expect(response.parsed_body)
           .to be_present
-          .and include(error: /not found/i)
+          .and include(error: I18n.t('api_errors.not_found', locale: :ko))
       end
     end
   end

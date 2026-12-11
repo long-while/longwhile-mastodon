@@ -13,6 +13,7 @@ import StatusContainer from '../containers/status_container';
 
 import { LoadGap } from './load_gap';
 import ScrollableList from './scrollable_list';
+import { TimelineLoadError } from './timeline_load_error';
 import { ThreadPreviewItem } from './thread_preview_item';
 
 export default class StatusList extends ImmutablePureComponent {
@@ -27,6 +28,7 @@ export default class StatusList extends ImmutablePureComponent {
     trackScroll: PropTypes.bool,
     isLoading: PropTypes.bool,
     isPartial: PropTypes.bool,
+    hasError: PropTypes.bool,
     hasMore: PropTypes.bool,
     prepend: PropTypes.node,
     emptyMessage: PropTypes.node,
@@ -84,14 +86,20 @@ export default class StatusList extends ImmutablePureComponent {
     }
   }
 
+  handleRetry = () => {
+    const { onLoadMore } = this.props;
+    if (onLoadMore) onLoadMore();
+  };
+
   setRef = c => {
     this.node = c;
   };
 
   render () {
-    const { statusIds, featuredStatusIds, onLoadMore, timelineId, threadPreview, ...other }  = this.props;
+    const { statusIds, featuredStatusIds, onLoadMore, timelineId, threadPreview, hasError, ...other }  = this.props;
     const Item = threadPreview ? ThreadPreviewItem : StatusContainer;
     const { isLoading, isPartial } = other;
+    const showLoadError = !!hasError && !isLoading && statusIds.size === 0 && !featuredStatusIds?.size && !(other.numPending > 0);
 
     if (isPartial) {
       return <RegenerationIndicator />;
@@ -145,6 +153,12 @@ export default class StatusList extends ImmutablePureComponent {
           withCounters={this.props.withCounters}
         />
       )).concat(scrollableContent);
+    }
+
+    if (showLoadError) {
+      return (
+        <ScrollableList {...other} hasMore={false} emptyMessage={onLoadMore ? <TimelineLoadError onRetry={this.handleRetry} /> : other.emptyMessage} showLoading={false} onLoadMore={undefined} ref={this.setRef} />
+      );
     }
 
     return (

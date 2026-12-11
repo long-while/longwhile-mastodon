@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 
 import ArrowBackIcon from '@/material-icons/400-24px/arrow_back.svg?react';
 import MoreHorizIcon from '@/material-icons/400-24px/more_horiz.svg?react';
+import { showAlert } from 'mastodon/actions/alerts';
 import { setDmRoomTitle } from 'mastodon/actions/dm_rooms';
 import { openModal } from 'mastodon/actions/modal';
 import type { ApiDmRoomJSON } from 'mastodon/api_types/dm_rooms';
@@ -14,6 +15,7 @@ import { Icon } from 'mastodon/components/icon';
 import { MENU_ICONS } from 'mastodon/components/menu_icons';
 import type { MenuItem } from 'mastodon/models/dropdown_menu';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
+import { markAppBack } from 'mastodon/utils/app_back';
 
 import { selectMessageAccount } from '../selectors';
 
@@ -26,6 +28,10 @@ const messages = defineMessages({
   viewProfile: {
     id: 'messages.intro.view_profile',
     defaultMessage: 'View profile',
+  },
+  titleFailed: {
+    id: 'messages.title_failed',
+    defaultMessage: 'Could not change the conversation title. Try again.',
   },
   editTitle: {
     id: 'messages.title.edit',
@@ -49,6 +55,10 @@ interface Props {
   room?: ApiDmRoomJSON;
   onLeave: () => void;
 }
+
+const markBack = () => {
+  markAppBack('button');
+};
 
 export const RoomHeader: React.FC<Props> = ({ room, onLeave }) => {
   const intl = useIntl();
@@ -111,8 +121,14 @@ export const RoomHeader: React.FC<Props> = ({ room, onLeave }) => {
 
     if (next === (room?.title ?? '')) return;
 
-    void dispatch(setDmRoomTitle({ roomId, title: next }));
-  }, [dispatch, draft, room?.title, roomId]);
+    dispatch(setDmRoomTitle({ roomId, title: next, skipAlert: true }))
+      .unwrap()
+      .catch(() => {
+        dispatch(
+          showAlert({ message: intl.formatMessage(messages.titleFailed) }),
+        );
+      });
+  }, [dispatch, draft, intl, room?.title, roomId]);
 
   const handleTitleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -215,6 +231,7 @@ export const RoomHeader: React.FC<Props> = ({ room, onLeave }) => {
       <Link
         className='dm-room-header__back'
         to='/messages'
+        onClick={markBack}
         aria-label={intl.formatMessage(messages.back)}
         title={intl.formatMessage(messages.back)}
       >

@@ -461,6 +461,7 @@ export const composeReducer = (state = initialState, action) => {
       map.set('scheduled_status_id', null);
       map.set('in_reply_to', action.status.get('id'));
       map.set('text', '');
+      map.set('poll', null);
       map.set('reply_mentions', statusToMentionAccts(action.status));
       map.set('reply_candidates', statusToMentionCandidates(action.status));
       map.set('privacy', privacyPreference(action.status.get('visibility'), state.get('default_privacy')));

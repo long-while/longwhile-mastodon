@@ -7,6 +7,12 @@ export const HIDE_AFTER_SCROLL_DOWN = 8;
 
 export const HIDDEN_CLASS = 'tabs-bar__wrapper--hidden';
 
+export const CHROME_RESET_EVENT = 'lw:scroll-chrome-reset';
+
+export const resetScrollChrome = () => {
+  window.dispatchEvent(new Event(CHROME_RESET_EVENT));
+};
+
 interface State {
   lastY: number;
   down: number;
@@ -80,12 +86,19 @@ const useScrollDirectionClass = (
       target.classList.remove(className);
     };
 
+    const handleReset = () => {
+      state = { lastY: window.scrollY, up: 0, down: 0, hidden: false };
+      target.classList.remove(className);
+    };
+
     window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener(CHROME_RESET_EVENT, handleReset);
     target.addEventListener('focusin', handleFocusIn);
 
     return () => {
       if (frame !== null) window.cancelAnimationFrame(frame);
       window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener(CHROME_RESET_EVENT, handleReset);
       target.removeEventListener('focusin', handleFocusIn);
       target.classList.remove(className);
     };
@@ -215,6 +228,7 @@ const useScrollFollow = (
     window.addEventListener('touchend', handleTouchEnd, { passive: true });
     window.addEventListener('touchcancel', handleTouchEnd, { passive: true });
     target.element.addEventListener('focusin', loop.reset);
+    window.addEventListener(CHROME_RESET_EVENT, loop.reset);
     target.apply(0, target.distance(), false);
 
     return () => {
@@ -224,6 +238,7 @@ const useScrollFollow = (
       window.removeEventListener('touchend', handleTouchEnd);
       window.removeEventListener('touchcancel', handleTouchEnd);
       target.element.removeEventListener('focusin', loop.reset);
+      window.removeEventListener(CHROME_RESET_EVENT, loop.reset);
       target.apply(0, 0, false);
     };
   }, [resolveTarget, enabled]);

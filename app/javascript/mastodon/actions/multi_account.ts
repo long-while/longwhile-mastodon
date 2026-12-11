@@ -18,6 +18,7 @@ import {
 } from '../utils/multi_account_db';
 import { decryptToken, encryptToken } from '../utils/multi_account_crypto';
 import { MULTI_ACCOUNT_REQUEST_TIMEOUT } from '../api/multi_accounts_constants';
+import { openHomeForNewSession } from '../utils/session_home';
 import { importFetchedAccount } from './importer';
 import SwitchLogger from '../utils/switch_logger';
 import { resetLinkedAccountIdsCache } from '../utils/multi_account_links';
@@ -125,15 +126,6 @@ export const switchAccount =
 
     let sessionSwitched = false;
 
-    const reloadToMatchSession = () => {
-      if (
-        typeof window !== 'undefined' &&
-        typeof window.location !== 'undefined'
-      ) {
-        window.location.reload();
-      }
-    };
-
     try {
       const state: any = getState();
       const hasGetIn = typeof state?.getIn === 'function';
@@ -159,7 +151,7 @@ export const switchAccount =
       if (!encryptedPayload) {
         throw new MultiAccountSwitchError(
           SwitchErrorCode.TOKEN_MISSING,
-          '저장된 토큰을 찾을 수 없습니다. 계정을 다시 추가해주세요.',
+          "이 계정의 로그인이 만료되었습니다. 목록에서 지운 뒤 '계정 추가하기'로 다시 로그인해 주세요.",
         );
       }
 
@@ -173,7 +165,7 @@ export const switchAccount =
         );
         throw new MultiAccountSwitchError(
           SwitchErrorCode.TOKEN_INVALID,
-          '저장된 계정 토큰을 복호화할 수 없습니다. 계정을 다시 추가해주세요.',
+          "이 계정의 로그인이 만료되었습니다. 목록에서 지운 뒤 '계정 추가하기'로 다시 로그인해 주세요.",
         );
       }
 
@@ -241,13 +233,13 @@ export const switchAccount =
 
             throw new MultiAccountSwitchError(
               SwitchErrorCode.TOKEN_INVALID,
-              '저장된 계정 토큰을 쓸 수 없습니다. 계정을 다시 로그인하여 추가해주세요.',
+              "이 계정의 로그인이 만료되었습니다. 목록에서 지운 뒤 '계정 추가하기'로 다시 로그인해 주세요.",
             );
           }
 
           const rejectionMessage = (() => {
             if (status === 429) {
-              return '요청이 너무 잦습니다. 잠시 후 다시 시도해주세요.';
+              return '요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요.';
             }
 
             if (
@@ -256,18 +248,18 @@ export const switchAccount =
                 'multi_account_not_linked'
             ) {
               resetLinkedAccountIdsCache();
-              return '이 계정은 지금 로그인한 계정과 연결되어 있지 않습니다. 계정 추가로 다시 로그인해 주세요.';
+              return "보안을 위해 이 계정과의 연결이 풀렸습니다(비밀번호 변경 등). '계정 추가하기'로 한 번 더 로그인하면 다시 전환할 수 있습니다.";
             }
 
             if (status === 403) {
-              return '지금은 이 계정으로 전환할 수 없습니다. 계정이 정지되었거나 계정 전환이 꺼져 있을 수 있습니다.';
+              return '지금은 이 계정으로 전환할 수 없습니다. 계정이 정지되었거나 계정 전환 기능이 꺼져 있을 수 있습니다.';
             }
 
             if (status === 404) {
               return '그 계정을 찾을 수 없습니다. 삭제되었거나 이전되었을 수 있습니다.';
             }
 
-            return '계정 전환에 실패했습니다. 잠시 후 다시 시도해주세요.';
+            return '계정을 전환하지 못했습니다. 잠시 후 다시 시도해 주세요.';
           })();
 
           if (serverMessage) {
@@ -288,7 +280,7 @@ export const switchAccount =
       if (!sessionToken) {
         throw new MultiAccountSwitchError(
           SwitchErrorCode.SESSION_TOKEN_MISSING,
-          '세션 토큰을 발급받지 못했습니다.',
+          '계정을 전환하지 못했습니다. 새로고침한 뒤 다시 시도해 주세요.',
         );
       }
 
@@ -382,7 +374,7 @@ export const switchAccount =
 
           if (isInvalidToken) {
             throw new Error(
-              '저장된 계정 토큰이 만료되었거나 사용할 수 없습니다. 계정을 다시 로그인하여 추가해주세요.',
+              "이 계정의 로그인이 만료되었습니다. 목록에서 지운 뒤 '계정 추가하기'로 다시 로그인해 주세요.",
             );
           }
 
@@ -402,7 +394,7 @@ export const switchAccount =
       markSwitchIntent(accountId);
       SwitchLogger.logSwitchSuccess(activatedAccountId, startTime);
 
-      reloadToMatchSession();
+      openHomeForNewSession();
 
       return sessionToken;
     } catch (error) {
@@ -413,7 +405,7 @@ export const switchAccount =
 
       if (sessionSwitched) {
         markSwitchIntent(accountId);
-        reloadToMatchSession();
+        openHomeForNewSession();
         return null;
       }
 

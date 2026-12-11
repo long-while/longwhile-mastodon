@@ -530,7 +530,7 @@ function submitScheduledCompose() {
         onClick: () => browserHistory.push('/scheduled_statuses'),
       }));
     }).catch(error => {
-      dispatch(submitComposeFail(error));
+      dispatch(submitComposeFail(error, true));
       dispatch(refreshLimitsAfterRejection(error));
 
       // The record published (or was removed elsewhere) while it was being
@@ -568,10 +568,11 @@ export function submitComposeSuccess(status) {
   };
 }
 
-export function submitComposeFail(error) {
+export function submitComposeFail(error, skipAlert = false) {
   return {
     type: COMPOSE_SUBMIT_FAIL,
     error: error,
+    skipAlert,
   };
 }
 
@@ -833,7 +834,7 @@ const fetchComposeSuggestionsAccounts = throttle((dispatch, getState, token) => 
     dispatch(readyComposeSuggestionsAccounts(token, response.data));
   }).catch(error => {
     if (!axios.isCancel(error)) {
-      dispatch(showAlertForError(error));
+      console.warn('compose suggestions failed', error);
     }
   }).finally(() => {
     fetchComposeSuggestionsAccountsController = undefined;
@@ -868,7 +869,7 @@ const fetchComposeSuggestionsTags = throttle((dispatch, getState, token) => {
     dispatch(readyComposeSuggestionsTags(token, data.hashtags));
   }).catch(error => {
     if (!axios.isCancel(error)) {
-      dispatch(showAlertForError(error));
+      console.warn('compose suggestions failed', error);
     }
   }).finally(() => {
     fetchComposeSuggestionsTagsController = undefined;

@@ -542,6 +542,12 @@ RSpec.describe Auth::SessionsController do
 
           expect(UserMailer).to have_received(:sign_in_token)
         end
+
+        it 'tells the user a new code was sent' do
+          subject
+
+          expect(flash[:notice]).to eq I18n.t('users.sign_in_token_resent')
+        end
       end
     end
 

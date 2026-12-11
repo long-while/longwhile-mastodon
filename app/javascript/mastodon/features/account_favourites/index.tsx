@@ -12,6 +12,7 @@ import { AccountHeader } from 'mastodon/features/account_timeline/components/acc
 import BundleColumnError from 'mastodon/features/ui/components/bundle_column_error';
 import Column from 'mastodon/features/ui/components/column';
 import { useAccountId } from 'mastodon/hooks/useAccountId';
+import { useAccountLookupError } from 'mastodon/hooks/useAccountLookupError';
 import { me } from 'mastodon/initial_state';
 import { getStatusList } from 'mastodon/selectors';
 import { useAppSelector, useAppDispatch } from 'mastodon/store';
@@ -30,6 +31,7 @@ export const AccountFavourites: React.FC<{
 }> = ({ multiColumn }) => {
   const dispatch = useAppDispatch();
   const accountId = useAccountId();
+  const retryLookup = useAccountLookupError();
   const isOwnProfile = !!accountId && accountId === me;
 
   const statusIds = useAppSelector((state) =>
@@ -52,6 +54,16 @@ export const AccountFavourites: React.FC<{
   const handleLoadMore = useCallback(() => {
     dispatch(expandFavouritedStatuses());
   }, [dispatch]);
+
+  if (retryLookup) {
+    return (
+      <BundleColumnError
+        multiColumn={multiColumn}
+        errorType='network'
+        onRetry={retryLookup}
+      />
+    );
+  }
 
   // `undefined` still means the lookup is in flight; only a resolved account
   // that is not ours is a dead end.

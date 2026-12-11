@@ -1420,6 +1420,30 @@ en:
     new_software_updates:
       body: New Mastodon versions have been released, you may want to update!
       subject: New Mastodon versions are available for %{instance}!
+  api_errors:
+    bad_request: Bad Request
+    csrf: Can't verify CSRF token authenticity.
+    duplicate: Duplicate record
+    email_unconfirmed: Your login is missing a confirmed e-mail address
+    forbidden: This action is not allowed
+    invalid_date: Invalid date supplied
+    login_disabled: Your login is currently disabled
+    marker_conflict: Conflict during update, please try again
+    media_in_use: Media attachment is currently used by a status
+    media_processing: Error processing thumbnail for uploaded media
+    media_type: File type of uploaded media could not be verified
+    not_found: Record not found
+    pending_approval: Your login is currently pending approval
+    scheduled_time_invalid: Scheduled time is invalid
+    search_empty: Search query cannot be empty.
+    search_syntax: Invalid search syntax. Please check your query.
+    search_too_long: Search query too long. Maximum 500 characters allowed.
+    search_unavailable: Search temporarily unavailable. Please try again.
+    too_many_requests: Too many requests
+    two_factor_required: Your role requires two-factor authentication to be enabled
+    unauthorized: Not authorized
+    unavailable: There was a temporary problem serving your request, please try again
+    unprocessable: Unprocessable Content
   appearance:
     advanced_settings: Advanced settings
     advanced_web_interface_hint: Splits the screen into several columns.
@@ -1473,6 +1497,7 @@ en:
     didnt_get_confirmation: Didn't receive a confirmation link?
     dont_have_your_security_key: Don't have your security key?
     forgot_password: Forgot your password?
+    invalid_confirmation_token: This confirmation link is invalid or has expired. Enter your e-mail address below to get a new confirmation e-mail.
     invalid_reset_password_token: Password reset token is invalid or expired. Please request a new one.
     link_to_otp: Enter a two-factor code from your phone or a recovery code
     link_to_webauth: Use your security key device
@@ -1634,11 +1659,11 @@ en:
       your_appeal_rejected: Your appeal has been rejected
   dm_room_categories:
     errors:
-      blank_name: Enter a name for the category.
-      duplicate_name: You already have a category with that name.
-      limit: You can have up to %{limit} categories.
-      name_too_long: A category name cannot be longer than %{max} characters.
-      unknown_category: That category does not exist.
+      blank_name: Enter a name for the folder.
+      duplicate_name: You already have a folder with that name.
+      limit: You can have up to %{limit} folders.
+      name_too_long: A folder name cannot be longer than %{max} characters.
+      unknown_category: That folder does not exist. It may have been deleted on another device, so refresh the list.
   dm_rooms:
     errors:
       blocked_member: You cannot invite people to a conversation with someone you have blocked. Unblock them or start a new conversation.
@@ -1718,6 +1743,7 @@ en:
       content: We're sorry, but something went wrong on our end.
       title: This page is not correct
     '503': The page could not be served due to a temporary server failure.
+    go_back: Go back
     go_home: Go home
     maintenance:
       content: The server is being updated. This page will reload by itself in a moment.
@@ -1725,6 +1751,7 @@ en:
       title: Under maintenance
     loading: Loading…
     noscript_html: To use the Mastodon web application, please enable JavaScript. Alternatively, try one of the <a href="%{apps_path}">native apps</a> for Mastodon for your platform.
+    throttled: Too many attempts. Please try again in about %{minutes} minutes.
   existing_username_validator:
     not_found: could not find a local user with that username
     not_found_multiple: could not find %{usernames}
@@ -2002,6 +2029,22 @@ en:
     cancel_add: Stop adding an account and go back to the original one
     description: Account switching connections saved from other devices with "Add another account". Revoke any you do not recognize. A revoked device has to use "Add another account" again before it can switch.
     empty: There are no saved account switching connections.
+    errors:
+      account_not_found: The account could not be found. It may have been deleted or moved.
+      account_unavailable: This account cannot be used. It may be suspended or disabled.
+      add_failed: Could not add the account. Please try again in a moment.
+      add_failed_popup: Could not add the account. Please close this window and try again.
+      app_unavailable: Account switching has not been set up yet. Please let the administrators know.
+      bad_request: The request was not valid. Please reload and try again.
+      cancelled: Adding the account was cancelled.
+      cross_origin: The request did not come from this site. Please reload and try again.
+      group_too_large: At most %{max} accounts can be linked. Remove accounts you no longer use and try again.
+      link_failed: Could not link the account. Please try again in a moment.
+      not_started_here: Please try again from the app where you started adding the account.
+      refresh_failed: Could not prepare account switching on this device. Please try again in a moment.
+      restore_failed: Could not go back to the original account. Please sign in again from the sign-in page.
+      state_expired: Adding the account timed out or was already finished. Press "Add an account" again.
+      state_expired_popup: Adding the account timed out. Close this window and press "Add an account" again.
     ip: Last IP
     issued_at: Connected
     last_used: Last used
@@ -2594,6 +2637,7 @@ en:
     rate_limited: Too many authentication attempts, try again later.
     role_requirement: Your role requires you to set up two-factor authentication before you can continue.
     seamless_external_login: You are logged in via an external service, so password and email settings are not available.
+    sign_in_token_resent: A new security code was sent by e-mail. If you can't find it, check your spam folder.
     signed_in_as: 'Signed in as:'
   webauthn_credentials:
     add: Add new security key

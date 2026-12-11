@@ -37,6 +37,7 @@ import { UploadArea } from './components/upload_area';
 import { HashtagMenuController } from './components/hashtag_menu_controller';
 import { NavigationBar } from './components/navigation_bar';
 import { StandalonePullToRefresh } from './components/pull_to_refresh';
+import { PageTransitions } from './components/page_transitions';
 import { SwipeNavigation } from './components/swipe_navigation';
 import { TimelineKeepAlive } from './components/timeline_keep_alive';
 import ColumnsAreaContainer from './containers/columns_area_container';
@@ -652,6 +653,7 @@ class UI extends PureComponent {
           {layout === 'mobile' && <NavigationBar />}
           {layout === 'mobile' && <StandalonePullToRefresh />}
           {layout === 'mobile' && <SwipeNavigation />}
+          {layout === 'mobile' && <PageTransitions />}
           <AlertsController />
           <MaintenanceBanner />
           {this.props.identity.signedIn && <PwaBanners />}

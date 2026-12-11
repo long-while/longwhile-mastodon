@@ -20,7 +20,7 @@ class MultiAccounts::CallbacksController < ApplicationController
     data = MultiAccounts::StateStore.fetch(@state)
 
     if data.blank?
-      render_error('인증 세션이 만료되었거나 유효하지 않습니다. 다시 시도해주세요.')
+      render_error(error_text(:state_expired_popup))
       return
     end
 
@@ -32,12 +32,12 @@ class MultiAccounts::CallbacksController < ApplicationController
     return redirect_back_to_app if data[:mode] == 'redirect'
 
     assign_redirect_origin(data[:redirect_uri])
-  rescue ActionController::ParameterMissing => e
-    render_error("필수 파라미터 누락: #{e.param}")
+  rescue ActionController::ParameterMissing
+    render_error(error_text(:add_failed_popup))
   rescue StandardError => e
     Rails.logger.error("Multi-account OAuth callback error: #{e.message}")
     Rails.logger.error(e.backtrace.join("\n"))
-    render_error('계정 추가 중 오류가 발생했습니다. 다시 시도해주세요.')
+    render_error(error_text(:add_failed_popup))
   end
 
   private
@@ -59,13 +59,13 @@ class MultiAccounts::CallbacksController < ApplicationController
   def redirect_back_to_app
     return redirect_to(APP_RETURN_PATH) if @broadcast
 
-    render_error('계정 추가를 시작한 앱에서 다시 시도해주세요.')
+    render_error(error_text(:not_started_here))
   end
 
   def handle_missing_code(data)
     return redirect_to(multi_accounts_return_path) if data[:mode] == 'redirect' && bound_to_this_browser?
 
-    render_error('필수 파라미터 누락: code')
+    render_error(error_text(params[:error] == 'access_denied' ? :cancelled : :add_failed_popup))
   end
 
   def assign_redirect_origin(redirect_uri)
@@ -81,6 +81,10 @@ class MultiAccounts::CallbacksController < ApplicationController
   def set_script_nonce_directive
     # Enable nonce for script-src to allow inline scripts
     request.content_security_policy_nonce_directives = %w(script-src)
+  end
+
+  def error_text(key)
+    I18n.t(key, scope: 'multi_accounts.errors', locale: :ko)
   end
 
   def render_error(message)

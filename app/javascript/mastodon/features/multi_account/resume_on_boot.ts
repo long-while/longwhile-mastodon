@@ -7,6 +7,7 @@ import { registerAccount } from 'mastodon/actions/multi_account';
 import { consumeAuthorizationCode } from 'mastodon/api/multi_accounts';
 import type { MultiAccountEntry } from 'mastodon/types/multi_account';
 
+import { addAccountErrorMessage } from './add_error';
 import type { ConsumedAccount } from './redirect_flow';
 import { resumePendingAdd } from './redirect_flow';
 
@@ -15,10 +16,6 @@ const messages = defineMessages({
     id: 'account_switcher.add_resumed',
     defaultMessage:
       'The account was added. You can switch accounts from the account menu.',
-  },
-  failed: {
-    id: 'account_switcher.add_resume_failed',
-    defaultMessage: 'Failed to add the account: {reason}',
   },
 });
 
@@ -53,8 +50,7 @@ export const resumePendingAddOnBoot = async (
   if (result.status === 'failed' && result.mode === 'redirect') {
     store.dispatch(
       showAlert({
-        message: messages.failed,
-        values: { reason: result.message },
+        message: addAccountErrorMessage(new Error(result.message)),
       }),
     );
   }

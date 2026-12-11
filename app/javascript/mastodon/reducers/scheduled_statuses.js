@@ -17,6 +17,7 @@ const initialState = ImmutableMap({
   items: ImmutableList(),
   isLoading: false,
   loaded: false,
+  loadFailed: false,
   next: null,
   usage: ImmutableMap({
     total: 0,
@@ -64,9 +65,11 @@ const upsert = (state, scheduledStatus) => {
 export const scheduledStatusesReducer = (state = initialState, action) => {
   switch (action.type) {
   case SCHEDULED_STATUSES_FETCH_REQUEST:
+    return state.set('isLoading', true).set('loadFailed', false);
   case SCHEDULED_STATUSES_EXPAND_REQUEST:
     return state.set('isLoading', true);
   case SCHEDULED_STATUSES_FETCH_FAIL:
+    return state.set('isLoading', false).set('loadFailed', true);
   case SCHEDULED_STATUSES_EXPAND_FAIL:
     return state.set('isLoading', false);
   // fetchScheduledStatuses pulls the entire queue (see the note there), so this
@@ -78,6 +81,7 @@ export const scheduledStatusesReducer = (state = initialState, action) => {
       map.set('next', action.next);
       map.set('isLoading', false);
       map.set('loaded', true);
+      map.set('loadFailed', false);
     });
   case SCHEDULED_STATUSES_EXPAND_SUCCESS:
     return state.withMutations(map => {

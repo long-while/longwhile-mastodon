@@ -9,11 +9,11 @@ class Api::V1::Statuses::TranslationsController < Api::V1::Statuses::BaseControl
   rescue_from TranslationService::UnexpectedResponseError, with: :service_unavailable
 
   rescue_from TranslationService::QuotaExceededError do
-    render json: { error: I18n.t('translation.errors.quota_exceeded') }, status: 503
+    render json: { error: I18n.t('translation.errors.quota_exceeded', locale: ApiErrors::LOCALE) }, status: 503
   end
 
   rescue_from TranslationService::TooManyRequestsError do
-    render json: { error: I18n.t('translation.errors.too_many_requests') }, status: 503
+    render json: { error: I18n.t('translation.errors.too_many_requests', locale: ApiErrors::LOCALE) }, status: 503
   end
 
   def create

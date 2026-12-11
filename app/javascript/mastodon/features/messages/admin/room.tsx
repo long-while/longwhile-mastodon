@@ -38,8 +38,10 @@ const messages = defineMessages({
   },
   loadFailed: {
     id: 'messages.room.load_failed',
-    defaultMessage: 'Could not load this conversation.',
+    defaultMessage:
+      'Could not load this conversation. Check your connection and try again.',
   },
+  loadRetry: { id: 'messages.room.retry', defaultMessage: 'Try again' },
 });
 
 interface AdminMessage extends GroupableMessage {
@@ -66,12 +68,16 @@ export const AdminRoom: React.FC = () => {
   );
   const statusesById = useAppSelector(selectMessageStatuses);
 
-  useEffect(() => {
+  const loadRoom = useCallback(() => {
     if (!roomId) return;
 
     void dispatch(fetchAdminDmRoom({ roomId }));
     void dispatch(fetchAdminDmRoomStatuses({ roomId }));
   }, [dispatch, roomId]);
+
+  useEffect(() => {
+    loadRoom();
+  }, [loadRoom]);
 
   const leftAccountId = room?.accounts[0]?.id;
 
@@ -153,9 +159,13 @@ export const AdminRoom: React.FC = () => {
         {isLoading && sections.length === 0 && <LoadingIndicator />}
 
         {messageState?.hasError && (
-          <p className='dm-room__empty'>
-            {intl.formatMessage(messages.loadFailed)}
-          </p>
+          <div className='dm-room__empty' role='alert'>
+            <p>{intl.formatMessage(messages.loadFailed)}</p>
+
+            <button type='button' onClick={loadRoom}>
+              {intl.formatMessage(messages.loadRetry)}
+            </button>
+          </div>
         )}
 
         {sections.map((section) => (

@@ -100,12 +100,18 @@ class Auth::RegistrationsController < Devise::RegistrationsController
   def check_enabled_registrations
     return if allowed_registration?(request.remote_ip, @invite)
 
-    alert = if Setting.site_contact_email.present?
-              I18n.t('devise.failure.closed_registrations', email: Setting.site_contact_email)
-            else
-              I18n.t('devise.failure.closed_registrations_without_contact')
-            end
-    redirect_to new_user_session_path, alert: alert
+    redirect_to new_user_session_path, alert: registration_blocked_message
+  end
+
+  def registration_blocked_message
+    return I18n.t('devise.failure.invalid_invite') if invalid_invite_presented?
+    return I18n.t('devise.failure.closed_registrations', email: Setting.site_contact_email) if Setting.site_contact_email.present?
+
+    I18n.t('devise.failure.closed_registrations_without_contact')
+  end
+
+  def invalid_invite_presented?
+    invite_code.present? && @invite.nil? && !Rails.configuration.x.single_user_mode && !omniauth_only? && !ip_blocked?(request.remote_ip)
   end
 
   def invite_code

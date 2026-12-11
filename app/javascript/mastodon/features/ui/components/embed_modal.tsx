@@ -1,12 +1,21 @@
 import { useRef, useState, useEffect } from 'react';
 
-import { FormattedMessage } from 'react-intl';
+import { FormattedMessage, defineMessages } from 'react-intl';
 
-import { showAlertForError } from 'mastodon/actions/alerts';
+import { AxiosError } from 'axios';
+
+import { showAlert, showAlertForError } from 'mastodon/actions/alerts';
 import api from 'mastodon/api';
 import { CopyPasteText } from 'mastodon/components/copy_paste_text';
 import { ModalShell } from 'mastodon/components/modal_shell';
 import { useAppDispatch } from 'mastodon/store';
+
+const messages = defineMessages({
+  privateUnavailable: {
+    id: 'embed.private_unavailable',
+    defaultMessage: "Private posts can't be embedded.",
+  },
+});
 
 interface OEmbedResponse {
   html: string;
@@ -56,6 +65,11 @@ const EmbedModal: React.FC<{
         return '';
       })
       .catch((error: unknown) => {
+        if (error instanceof AxiosError && error.response?.status === 404) {
+          dispatch(showAlert({ message: messages.privateUnavailable }));
+          return;
+        }
+
         dispatch(showAlertForError(error));
       });
   }, [dispatch, id, setOembed]);

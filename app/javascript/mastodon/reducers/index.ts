@@ -9,7 +9,10 @@ import { RESET_ALL } from '../actions/store';
 
 import { accountsReducer } from './accounts';
 import { accountsFamiliarFollowersReducer } from './accounts_familiar_followers';
-import { accountsMapReducer } from './accounts_map';
+import {
+  accountsLookupFailedReducer,
+  accountsMapReducer,
+} from './accounts_map';
 import { adminDmRoomsReducer } from './admin_dm_rooms';
 import { alertsReducer } from './alerts';
 import announcements from './announcements';
@@ -65,6 +68,7 @@ const reducers = {
   status_lists,
   accounts: accountsReducer,
   accounts_map: accountsMapReducer,
+  accounts_lookup_failed: accountsLookupFailedReducer,
   accounts_familiar_followers: accountsFamiliarFollowersReducer,
   statuses,
   relationships: relationshipsReducer,

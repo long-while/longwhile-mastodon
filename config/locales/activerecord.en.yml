@@ -2,6 +2,8 @@
 en:
   activerecord:
     attributes:
+      media_attachment:
+        file: File
       poll:
         expires_at: Deadline
         options: Choices
@@ -10,6 +12,8 @@ en:
         email: E-mail address
         locale: Locale
         password: Password
+      status:
+        text: Text
       user/account:
         username: Username
       user/invite_request:

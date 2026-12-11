@@ -97,6 +97,25 @@ RSpec.describe 'Multi-account popup' do
       get '/multi_accounts/callback', params: { state: 'state-1' }
 
       expect(response).to have_http_status(400)
+      expect(response.body).to include('계정을 추가하지 못했습니다')
+      expect(response.body).to_not include('파라미터')
+    end
+
+    it 'says the account addition was cancelled when the consent was denied' do
+      store_state
+
+      get '/multi_accounts/callback', params: { state: 'state-1', error: 'access_denied' }
+
+      expect(response).to have_http_status(400)
+      expect(response.body).to include('계정 추가를 취소했습니다')
+    end
+
+    it 'tells an expired state to start over without jargon' do
+      get '/multi_accounts/callback', params: { state: 'unknown', code: 'the-code' }
+
+      expect(response.body).to include('계정 추가 시간이 지났습니다')
+      visible_text = response.parsed_body.xpath('//body//text()[not(ancestor::script)]').text
+      expect(visible_text).to_not include('세션')
     end
   end
 

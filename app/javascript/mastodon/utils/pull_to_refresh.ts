@@ -24,6 +24,7 @@ const IGNORED_SELECTOR = [
   '.account-switcher__manage-overlay',
   '.dropdown-menu',
   '.dm-room',
+  '.lw-compose-page',
   '.dm-room-list--selecting',
   '.media-gallery',
   '.video-player',

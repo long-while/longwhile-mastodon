@@ -11,6 +11,8 @@ const loadEncryptedToken = vi.fn();
 const deleteEncryptedToken = vi.fn();
 const saveEncryptedToken = vi.fn();
 const decryptToken = vi.fn();
+const apiGet = vi.fn();
+const openHomeForNewSession = vi.fn();
 
 vi.mock('../../api/multi_accounts', () => ({
   refreshSession: (token: string) => refreshSession(token) as unknown,
@@ -30,9 +32,13 @@ vi.mock('../../utils/multi_account_crypto', () => ({
 }));
 
 vi.mock('../../api', () => ({
-  default: () => ({ get: vi.fn() }),
+  default: () => ({ get: apiGet }),
   setActiveAccountToken: vi.fn(),
   updateCSRFToken: vi.fn(),
+}));
+
+vi.mock('../../utils/session_home', () => ({
+  openHomeForNewSession: () => openHomeForNewSession() as unknown,
 }));
 
 vi.mock('../importer', () => ({
@@ -137,7 +143,7 @@ describe('switchAccount', () => {
       (error: unknown) =>
         error instanceof MultiAccountSwitchError &&
         error.code === SwitchErrorCode.REFRESH_REJECTED &&
-        error.message.includes('계정 추가로 다시 로그인'),
+        error.message.includes('연결이 풀렸습니다'),
     );
 
     expect(deleteEncryptedToken).not.toHaveBeenCalled();
@@ -183,5 +189,32 @@ describe('switchAccount', () => {
     );
 
     expect(refreshSession).not.toHaveBeenCalled();
+    expect(openHomeForNewSession).not.toHaveBeenCalled();
+  });
+
+  it('opens the home timeline of the new account after switching', async () => {
+    refreshSession.mockResolvedValue({ data: { token: 'session-token' } });
+    apiGet.mockResolvedValue({ data: { id: TARGET, acct: 'b' } });
+
+    await expect(runSwitch()).resolves.toBe('session-token');
+
+    expect(openHomeForNewSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the home timeline when it fails after the session changed', async () => {
+    refreshSession.mockResolvedValue({ data: { token: 'session-token' } });
+    apiGet.mockRejectedValue(httpError(500));
+
+    await expect(runSwitch()).resolves.toBeNull();
+
+    expect(openHomeForNewSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays on the page when the switch fails before the session changed', async () => {
+    refreshSession.mockRejectedValue(httpError(429));
+
+    await expect(runSwitch()).rejects.toThrow();
+
+    expect(openHomeForNewSession).not.toHaveBeenCalled();
   });
 });

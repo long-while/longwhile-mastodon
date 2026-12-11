@@ -205,6 +205,48 @@ RSpec.describe Auth::RegistrationsController do
     end
 
     it_behaves_like 'registration mode based responses', :new
+
+    context 'with an expired or used up invite code' do
+      let(:invite) { Fabricate(:invite, max_uses: 1, uses: 1) }
+
+      before do
+        Setting.registrations_mode = 'none'
+        allow(Rails.configuration.x).to receive(:single_user_mode).and_return(false)
+      end
+
+      it 'explains that the invite is no longer usable' do
+        get :new, params: { invite_code: invite.code }
+
+        expect(response).to redirect_to '/auth/sign_in'
+        expect(flash[:alert]).to eq I18n.t('devise.failure.invalid_invite')
+      end
+    end
+
+    context 'with an unknown invite code' do
+      before do
+        Setting.registrations_mode = 'none'
+        allow(Rails.configuration.x).to receive(:single_user_mode).and_return(false)
+      end
+
+      it 'explains that the invite is no longer usable' do
+        get :new, params: { invite_code: 'doesnotexist' }
+
+        expect(flash[:alert]).to eq I18n.t('devise.failure.invalid_invite')
+      end
+    end
+
+    context 'without an invite code while registrations are closed' do
+      before do
+        Setting.registrations_mode = 'none'
+        allow(Rails.configuration.x).to receive(:single_user_mode).and_return(false)
+      end
+
+      it 'keeps the network policy message' do
+        get :new
+
+        expect(flash[:alert]).to eq I18n.t('devise.failure.closed_registrations_without_contact')
+      end
+    end
   end
 
   describe 'POST #create' do

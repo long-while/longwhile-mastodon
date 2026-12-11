@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { defineMessages, useIntl, FormattedMessage } from 'react-intl';
 
@@ -26,6 +26,7 @@ const messages = defineMessages({
   publishNow: { id: 'scheduled_statuses.publish_now', defaultMessage: 'Post now' },
   delete: { id: 'scheduled_statuses.delete', defaultMessage: 'Delete' },
   retry: { id: 'scheduled_statuses.retry', defaultMessage: 'Retry' },
+  failedReason: { id: 'scheduled_statuses.failed_reason', defaultMessage: 'Could not publish. Publish again or edit the post.' },
   stalledHint: { id: 'scheduled_statuses.stalled_hint', defaultMessage: 'This should already have been published. Changing the time queues it again.' },
   confirmDeleteTitle: { id: 'scheduled_statuses.confirm_delete.title', defaultMessage: 'Delete scheduled post?' },
   confirmDeleteMessage: { id: 'scheduled_statuses.confirm_delete.message', defaultMessage: 'This scheduled post will be discarded and never published.' },
@@ -35,9 +36,12 @@ const messages = defineMessages({
   confirmPublishNowButton: { id: 'scheduled_statuses.confirm_publish_now.button', defaultMessage: 'Post now' },
 });
 
+const HANGUL = /[\uAC00-\uD7A3]/;
+
 export const ScheduledStatusItem = ({ scheduledStatus, showCheckbox, checked, onToggleCheck, isDue, isStalled, isEditing }) => {
   const intl = useIntl();
   const dispatch = useDispatch();
+  const [busy, setBusy] = useState(false);
 
   const id = scheduledStatus.get('id');
   const scheduledAt = scheduledStatus.get('scheduled_at');
@@ -64,9 +68,13 @@ export const ScheduledStatusItem = ({ scheduledStatus, showCheckbox, checked, on
     dispatch(setComposeToScheduledStatus(scheduledStatus.toJS()));
   }, [dispatch, scheduledStatus]);
 
-  const reschedule = useCallback(() => (
-    dispatch(updateScheduledStatus(id, { scheduled_at: toOffsetISOString(earliestScheduledAt()) })).catch(() => {})
-  ), [dispatch, id]);
+  const reschedule = useCallback(() => {
+    setBusy(true);
+
+    return dispatch(updateScheduledStatus(id, { scheduled_at: toOffsetISOString(earliestScheduledAt()) }))
+      .catch(() => {})
+      .finally(() => setBusy(false));
+  }, [dispatch, id]);
 
   const handlePublishNow = useCallback(() => {
     dispatch(openModal({
@@ -90,7 +98,8 @@ export const ScheduledStatusItem = ({ scheduledStatus, showCheckbox, checked, on
         message: intl.formatMessage(messages.confirmDeleteMessage),
         confirm: intl.formatMessage(messages.confirmDeleteButton),
         onConfirm: () => {
-          dispatch(deleteScheduledStatus(id)).catch(() => {});
+          setBusy(true);
+          dispatch(deleteScheduledStatus(id)).catch(() => {}).finally(() => setBusy(false));
         },
       },
     }));
@@ -196,16 +205,20 @@ export const ScheduledStatusItem = ({ scheduledStatus, showCheckbox, checked, on
               <strong>
                 <FormattedMessage id='scheduled_statuses.failed' defaultMessage='Publishing failed' />
               </strong>
-              {lastError && <div className='scheduled-status__failure__reason'>{lastError}</div>}
+              {lastError && (
+                <div className='scheduled-status__failure__reason'>
+                  {HANGUL.test(lastError) ? lastError : intl.formatMessage(messages.failedReason)}
+                </div>
+              )}
 
               {/* Retrying as-is only helps a transient failure. When the cause is
                   the post itself (a deleted reply target, a missing attachment),
                   editing is the way out — so offer both. */}
               <div className='scheduled-status__failure__actions'>
-                <button type='button' className='link-button' onClick={reschedule}>
+                <button type='button' className='link-button' onClick={reschedule} disabled={busy}>
                   {intl.formatMessage(messages.retry)}
                 </button>
-                <button type='button' className='link-button' onClick={handleEditContent}>
+                <button type='button' className='link-button' onClick={handleEditContent} disabled={busy}>
                   {intl.formatMessage(messages.editContent)}
                 </button>
               </div>
@@ -223,7 +236,7 @@ export const ScheduledStatusItem = ({ scheduledStatus, showCheckbox, checked, on
           icon='ellipsis-h'
           iconComponent={MoreHorizIcon}
           title={intl.formatMessage(messages.more)}
-          disabled={isPublishing}
+          disabled={isPublishing || busy}
         />
       </div>
     </div>

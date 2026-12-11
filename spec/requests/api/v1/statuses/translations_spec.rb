@@ -61,7 +61,7 @@ RSpec.describe 'API V1 Statuses Translations' do
           expect(response.media_type)
             .to eq('application/json')
           expect(response.parsed_body)
-            .to include(error: /not allowed/)
+            .to include(error: I18n.t('api_errors.forbidden', locale: :ko))
         end
       end
 
@@ -76,7 +76,7 @@ RSpec.describe 'API V1 Statuses Translations' do
           expect(response.media_type)
             .to eq('application/json')
           expect(response.parsed_body)
-            .to include(error: /not allowed/)
+            .to include(error: I18n.t('api_errors.forbidden', locale: :ko))
         end
       end
     end

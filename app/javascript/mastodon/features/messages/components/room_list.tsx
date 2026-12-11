@@ -7,6 +7,7 @@ import { useHistory, useRouteMatch } from 'react-router-dom';
 
 import AddIcon from '@/styles/bird-theme-svg/message-plus.svg?react';
 import SearchIcon from '@/styles/bird-theme-svg/search.svg?react';
+import { showAlert } from 'mastodon/actions/alerts';
 import { fetchDmRooms, markDmRoomRead } from 'mastodon/actions/dm_rooms';
 import { openModal } from 'mastodon/actions/modal';
 import { Icon } from 'mastodon/components/icon';
@@ -34,6 +35,11 @@ const messages = defineMessages({
   title: { id: 'column.messages', defaultMessage: 'Messages' },
   compose: { id: 'messages.new.title', defaultMessage: 'New message' },
   search: { id: 'messages.search', defaultMessage: 'Search' },
+  markAllFailed: {
+    id: 'messages.mark_all_read_failed',
+    defaultMessage:
+      'Could not mark some conversations as read. Try again in a moment.',
+  },
 });
 
 const matchesQuery = (
@@ -167,11 +173,33 @@ export const RoomList: React.FC<RoomListProps> = ({ headerControls }) => {
     [order, rooms],
   );
 
+  const [markingAllRead, setMarkingAllRead] = useState(false);
+
   const handleMarkAllRead = useCallback(() => {
-    unreadRoomIds.forEach((roomId) => {
-      void dispatch(markDmRoomRead({ roomId }));
+    if (markingAllRead) return;
+
+    setMarkingAllRead(true);
+
+    void Promise.allSettled(
+      unreadRoomIds.map((roomId) =>
+        dispatch(markDmRoomRead({ roomId, skipAlert: true })).unwrap(),
+      ),
+    ).then((results) => {
+      setMarkingAllRead(false);
+
+      if (results.some((result) => result.status === 'rejected')) {
+        dispatch(
+          showAlert({ message: intl.formatMessage(messages.markAllFailed) }),
+        );
+      }
+
+      return results;
     });
-  }, [dispatch, unreadRoomIds]);
+  }, [dispatch, intl, markingAllRead, unreadRoomIds]);
+
+  const handleRetryLoad = useCallback(() => {
+    void dispatch(fetchDmRooms({}));
+  }, [dispatch]);
 
   const isSearching = query.trim() !== '';
 
@@ -191,7 +219,7 @@ export const RoomList: React.FC<RoomListProps> = ({ headerControls }) => {
 
         <RoomFilterMenu
           active={filter}
-          hasUnread={unreadRoomIds.length > 0}
+          hasUnread={unreadRoomIds.length > 0 && !markingAllRead}
           onSelect={setFilter}
           onMarkAllRead={handleMarkAllRead}
         />
@@ -271,10 +299,25 @@ export const RoomList: React.FC<RoomListProps> = ({ headerControls }) => {
         }
         emptyMessage={
           hasError ? (
-            <FormattedMessage
-              id='messages.load_failed'
-              defaultMessage='Could not load your conversations.'
-            />
+            <div role='alert'>
+              <p>
+                <FormattedMessage
+                  id='messages.load_failed'
+                  defaultMessage='Could not load your conversations. Check your connection and try again.'
+                />
+              </p>
+
+              <button
+                type='button'
+                className='dm-room-list__retry'
+                onClick={handleRetryLoad}
+              >
+                <FormattedMessage
+                  id='messages.load_retry'
+                  defaultMessage='Try again'
+                />
+              </button>
+            </div>
           ) : isSearching ? (
             <FormattedMessage
               id='messages.search_no_results'

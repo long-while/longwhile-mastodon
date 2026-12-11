@@ -128,7 +128,7 @@ export const AdminRoomList: React.FC = () => {
           hasError ? (
             <FormattedMessage
               id='messages.load_failed'
-              defaultMessage='Could not load your conversations.'
+              defaultMessage='Could not load your conversations. Check your connection and try again.'
             />
           ) : isSearching ? (
             <FormattedMessage

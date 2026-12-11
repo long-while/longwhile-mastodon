@@ -44,7 +44,7 @@ RSpec.describe '/api/v1/accounts' do
         expect(response).to have_http_status(404)
         expect(response.content_type)
           .to start_with('application/json')
-        expect(response.parsed_body[:error]).to eq('Record not found')
+        expect(response.parsed_body[:error]).to eq(I18n.t('api_errors.not_found', locale: :ko))
       end
     end
 
@@ -116,7 +116,7 @@ RSpec.describe '/api/v1/accounts' do
 
         expect(response.parsed_body)
           .to include(
-            error: 'This method requires an client credentials authentication'
+            error: I18n.t('api_errors.forbidden', locale: :ko)
           )
       end
     end

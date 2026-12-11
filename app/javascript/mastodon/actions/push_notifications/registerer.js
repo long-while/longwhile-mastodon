@@ -124,12 +124,12 @@ export function saveSettings() {
     const alerts = state.get('alerts');
     const data = { alerts };
 
-    api().put(`/api/web/push_subscriptions/${subscription.get('id')}`, {
+    return api().put(`/api/web/push_subscriptions/${subscription.get('id')}`, {
       data,
     }).then(() => {
       if (me) {
         pushNotificationsSetting.set(me, data);
       }
-    }).catch(console.warn);
+    });
   };
 }

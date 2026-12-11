@@ -27,7 +27,7 @@ RSpec.describe 'Admin Warning Presets' do
         expect { submit_form }
           .to_not change(AccountWarningPreset, :count)
         expect(page)
-          .to have_text(/아래 \d+개 오류/)
+          .to have_text(/아래 \d+개 항목/)
 
         # Valid submission
         fill_in 'account_warning_preset_text', with: 'You cant do that here'

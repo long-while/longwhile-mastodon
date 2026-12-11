@@ -3,6 +3,7 @@ import { useCallback, useMemo } from 'react';
 import { defineMessages, useIntl } from 'react-intl';
 
 import MoreHorizIcon from '@/material-icons/400-24px/more_horiz.svg?react';
+import { showAlert } from 'mastodon/actions/alerts';
 import { toggleStatusBookmark } from 'mastodon/actions/bookmark_toggle';
 import { hideDmMessage } from 'mastodon/actions/dm_rooms';
 import { openModal } from 'mastodon/actions/modal';
@@ -15,6 +16,10 @@ import { unescapeHTML } from 'mastodon/utils/html';
 const messages = defineMessages({
   more: { id: 'status.more', defaultMessage: 'More' },
   copy: { id: 'messages.menu.copy', defaultMessage: 'Copy text' },
+  copied: {
+    id: 'copy_icon_button.copied',
+    defaultMessage: 'Copied to clipboard',
+  },
   edit: { id: 'messages.menu.edit', defaultMessage: 'Edit' },
   deleteForMe: {
     id: 'messages.menu.delete_for_me',
@@ -112,8 +117,15 @@ export const MessageMenu: React.FC<Props> = ({
 
     if (!text) return;
 
-    void navigator.clipboard.writeText(text).catch(() => undefined);
-  }, [contentHtml]);
+    void navigator.clipboard
+      .writeText(text)
+      .then(() => {
+        dispatch(showAlert({ message: intl.formatMessage(messages.copied) }));
+
+        return undefined;
+      })
+      .catch(() => undefined);
+  }, [contentHtml, dispatch, intl]);
 
   const handleDeleteForMe = useCallback(() => {
     if (!roomId) return;

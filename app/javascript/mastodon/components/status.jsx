@@ -37,6 +37,7 @@ import { RelativeTimestamp } from './relative_timestamp';
 import StatusActionBar from './status_action_bar';
 import StatusContent from './status_content';
 import { StatusThreadLabel } from './status_thread_label';
+import { isStatusDetailPath } from 'mastodon/utils/status_detail_path';
 
 const domParser = new DOMParser();
 
@@ -301,6 +302,8 @@ class Status extends ImmutablePureComponent {
 
     if (newTab) {
       window.open(path, '_blank', 'noopener');
+    } else if (isStatusDetailPath(history.location?.pathname)) {
+      history.replace(path, { lwInDetail: true });
     } else {
       history.push(path);
     }

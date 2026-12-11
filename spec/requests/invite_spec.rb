@@ -47,7 +47,7 @@ RSpec.describe 'invites' do
         expect(response.media_type)
           .to eq 'application/json'
         expect(response.parsed_body)
-          .to include(error: /This action is not allowed/)
+          .to include(error: I18n.t('api_errors.forbidden', locale: :ko))
       end
     end
   end

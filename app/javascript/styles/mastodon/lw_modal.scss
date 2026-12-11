@@ -73,11 +73,11 @@ body .modal-root__modal.safety-action-modal {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  body:not(.reduce-motion) .modal-root:has(.schedule-modal) .modal-root__overlay {
+  body:not(.reduce-motion) .modal-root:has(.lw-modal, .safety-action-modal) .modal-root__overlay {
     animation: lw-account-sheet-scrim 200ms ease-out;
   }
 
-  body:not(.reduce-motion) .modal-root__modal.schedule-modal {
+  body:not(.reduce-motion) .modal-root__modal:is(.lw-modal, .safety-action-modal) {
     animation: lw-account-sheet-pop 160ms ease-out;
   }
 }

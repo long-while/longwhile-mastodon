@@ -76,7 +76,7 @@ RSpec.describe 'Auth Registration' do
           expect { fill_in_and_submit_form(apply: true) }
             .to_not change(User, :count)
           expect(page)
-            .to have_text(/아래 \d+개 오류/)
+            .to have_text(/아래 \d+개 항목/)
 
           # Providing the invite text succeeds
           expect { fill_in_and_submit_form(apply: true, invite_text: 'Hello world') }
@@ -220,7 +220,7 @@ RSpec.describe 'Auth Registration' do
         expect { fill_in_and_submit_form }
           .to not_change(User, :count)
         expect(page)
-          .to have_text(/아래 \d+개 오류/)
+          .to have_text(/아래 \d+개 항목/)
       end
     end
 

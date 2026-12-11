@@ -3,7 +3,7 @@
   %head
     %meta{ 'content' => 'text/html; charset=UTF-8', 'http-equiv' => 'Content-Type' }/
     %meta{ charset: 'utf-8' }/
-    %title= safe_join([yield(:page_title), Setting.default_settings['site_title']], ' - ')
+    %title= safe_join([yield(:page_title), error_page_site_title], ' - ')
     %meta{ content: 'width=device-width,initial-scale=1', name: 'viewport' }/
     = vite_client_tag
     = vite_react_refresh_tag
@@ -15,4 +15,5 @@
         %img{ alt: '', src: '/work-in-progress.png', width: 133, height: 133 }/
       .dialog__message
         %h1= yield :content
+        = yield :actions
         %a{ class: 'button button-secondary', href: '/' }= t('errors.go_home')

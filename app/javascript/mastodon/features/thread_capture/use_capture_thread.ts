@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { fetchContext } from 'mastodon/actions/statuses_typed';
 import {
@@ -15,6 +15,8 @@ const NO_IDS: string[] = [];
 
 export interface CaptureThread {
   loading: boolean;
+  loadFailed: boolean;
+  retry: () => void;
   ancestorsIds: string[];
   descendantsIds: string[];
   posts: CapturePost[];
@@ -42,9 +44,27 @@ export const useCaptureThread = (statusId: string): CaptureThread => {
   const accounts = useAppSelector((state) => state.accounts);
   const polls = useAppSelector((state) => state.polls);
 
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
-    if (!contextLoaded) void dispatch(fetchContext({ statusId }));
-  }, [dispatch, statusId, contextLoaded]);
+    if (contextLoaded) return;
+
+    let active = true;
+    setLoadFailed(false);
+
+    void dispatch(fetchContext({ statusId })).then((result) => {
+      if (active && fetchContext.rejected.match(result)) setLoadFailed(true);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [dispatch, statusId, contextLoaded, attempt]);
+
+  const retry = useCallback(() => {
+    setAttempt((count) => count + 1);
+  }, []);
 
   const posts = useMemo(
     () =>
@@ -56,7 +76,9 @@ export const useCaptureThread = (statusId: string): CaptureThread => {
   );
 
   return {
-    loading: !contextLoaded,
+    loading: !contextLoaded && !loadFailed,
+    loadFailed: !contextLoaded && loadFailed,
+    retry,
     ancestorsIds,
     descendantsIds,
     posts,

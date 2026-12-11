@@ -12,7 +12,7 @@ import { changeSetting } from '../../../actions/settings';
 import ColumnSettings from '../components/column_settings';
 
 const messages = defineMessages({
-  permissionDenied: { id: 'notifications.permission_denied_alert', defaultMessage: 'Desktop notifications can\'t be enabled, as browser permission has been denied before' },
+  permissionDenied: { id: 'notifications.permission_denied_alert', defaultMessage: 'Notifications are blocked for this site in your browser. Please allow them in your browser settings.' },
 });
 
 /**

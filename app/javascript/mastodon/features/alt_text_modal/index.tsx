@@ -16,7 +16,6 @@ import { useSpring, animated } from '@react-spring/web';
 import Textarea from 'react-textarea-autosize';
 import { length } from 'stringz';
 
-import { showAlertForError } from 'mastodon/actions/alerts';
 import { uploadThumbnail } from 'mastodon/actions/compose';
 import { changeUploadCompose } from 'mastodon/actions/compose_typed';
 import { Button } from 'mastodon/components/button';
@@ -321,15 +320,15 @@ export const AltTextModal = forwardRef<ModalRef, Props & Partial<RestoreProps>>(
           focus: `${((position[0] - 0.5) * 2).toFixed(2)},${((position[1] - 0.5) * -2).toFixed(2)}`,
         }),
       )
+        .unwrap()
         .then(() => {
           setIsSaving(false);
           dirtyRef.current = false;
           onClose();
           return '';
         })
-        .catch((err: unknown) => {
+        .catch(() => {
           setIsSaving(false);
-          dispatch(showAlertForError(err));
         });
     }, [dispatch, setIsSaving, mediaId, onClose, position, description]);
 

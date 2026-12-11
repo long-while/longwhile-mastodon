@@ -62,6 +62,8 @@ import { FollowersCounter, FollowingCounter } from 'mastodon/components/counters
 import { ShortNumber } from 'mastodon/components/short_number';
 import { me } from 'mastodon/initial_state';
 import { isStandaloneDisplay } from 'mastodon/utils/display_mode';
+import { isUserTouching } from 'mastodon/is_mobile';
+import { isRootTap, smoothScrollToTop } from 'mastodon/utils/scroll_to_top';
 
 import { enableDrawerPush, settleDrawer } from '../util/drawer_motion';
 
@@ -348,6 +350,14 @@ class NavigationPanel extends Component {
     return match || TIMELINE_TAB_PATHS.includes(location.pathname);
   };
 
+  handleHomeClick = (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    if (!isRootTap(window.location.pathname, TIMELINE_TAB_PATHS)) return;
+
+    e.preventDefault();
+    smoothScrollToTop();
+  };
+
   render() {
     const { intl, isBelowFullBreakpoint, isMobileBreakpoint } = this.props;
     const { signedIn } = this.props.identity;
@@ -448,7 +458,7 @@ class NavigationPanel extends Component {
 
         {!inBottomBar && (
           <>
-            <ColumnLink transparent to='/home' isActive={this.isTimelineTabActive} icon='home' iconComponent={HomeIcon} activeIconComponent={HomeActiveIcon} text={homeLabel} />
+            <ColumnLink transparent to='/home' onClick={this.handleHomeClick} isActive={this.isTimelineTabActive} icon='home' iconComponent={HomeIcon} activeIconComponent={HomeActiveIcon} text={homeLabel} />
             <NotificationsLink />
             <ColumnLink transparent to='/pending-mentions' icon='pending' iconComponent={PendingMentionsIcon} activeIconComponent={PendingMentionsActiveIcon} text={pendingMentionsLabel} />
           </>
@@ -507,6 +517,11 @@ const useDrawerFocusAndScrollLock = (active, wrapperRef) => {
       root.classList.remove('navigation-panel-open');
 
       if (!wrapperRef.current?.contains(document.activeElement)) return;
+
+      if (isUserTouching()) {
+        document.activeElement?.blur?.();
+        return;
+      }
 
       const target = returnFocus instanceof HTMLElement && returnFocus.isConnected && returnFocus !== document.body
         ? returnFocus

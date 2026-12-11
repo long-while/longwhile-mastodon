@@ -1,4 +1,4 @@
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 
 import { FormattedMessage, defineMessages, useIntl } from 'react-intl';
 
@@ -21,12 +21,11 @@ import {
 } from 'mastodon/features/pwa/components/header_install_button';
 import { MobileMenuAvatarButton } from 'mastodon/features/ui/components/mobile_menu_avatar_button';
 import { ButtonInTabsBar } from 'mastodon/features/ui/util/columns_context';
+import { useHideOnScroll } from 'mastodon/hooks/useHideOnScroll';
 import { useIdentity } from 'mastodon/identity_context';
 import { useAppSelector } from 'mastodon/store';
-import {
-  backFallbackPath,
-  isBottomBarRoot,
-} from 'mastodon/utils/bottom_bar_routes';
+import { goBackInApp } from 'mastodon/utils/app_back';
+import { isBottomBarRoot } from 'mastodon/utils/bottom_bar_routes';
 
 import { useAppHistory } from './router';
 
@@ -51,11 +50,7 @@ export const BackButton: React.FC<{
   const intl = useIntl();
 
   const handleBackClick = useCallback(() => {
-    if (history.location.state?.fromMastodon) {
-      history.goBack();
-    } else {
-      history.push(backFallbackPath(history.location.pathname));
-    }
+    goBackInApp(history);
   }, [history]);
 
   return (
@@ -144,9 +139,13 @@ export const ColumnHeader: React.FC<Props> = ({
     onMove?.(1);
   }, [onMove]);
 
-  const handleTransitionEnd = useCallback(() => {
-    setAnimating(false);
-  }, [setAnimating]);
+  const handleTransitionEnd = useCallback(
+    (e: React.TransitionEvent<HTMLDivElement>) => {
+      if (e.target !== e.currentTarget) return;
+      setAnimating(false);
+    },
+    [setAnimating],
+  );
 
   const handlePin = useCallback(() => {
     if (!pinned) {
@@ -166,6 +165,9 @@ export const ColumnHeader: React.FC<Props> = ({
     !multiColumn &&
     !tabs &&
     !isBottomBarRoot(pathname);
+
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  useHideOnScroll(wrapperRef, isSubpage);
 
   const collapsibleClassName = classNames('column-header__collapsible', {
     collapsed,
@@ -306,7 +308,7 @@ export const ColumnHeader: React.FC<Props> = ({
   const showMenuAvatar = !backButton && !multiColumn;
 
   const component = (
-    <div className={wrapperClassName}>
+    <div className={wrapperClassName} ref={wrapperRef}>
       <h1
         className={buttonClassName}
         aria-labelledby={tabs && hasTitle ? hiddenTitleId : undefined}

@@ -1,10 +1,13 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 
 import { FormattedMessage, useIntl } from 'react-intl';
 
 import ArrowBackIcon from '@/material-icons/400-24px/arrow_back.svg?react';
 import { Icon } from 'mastodon/components/icon';
 import { ButtonInTabsBar } from 'mastodon/features/ui/util/columns_context';
+import { useHideOnScroll } from 'mastodon/hooks/useHideOnScroll';
+import { useAppSelector } from 'mastodon/store';
+import { goBackInApp } from 'mastodon/utils/app_back';
 
 import { useAppHistory } from './router';
 
@@ -16,10 +19,8 @@ function useHandleClick(onClick?: OnClickCallback) {
   return useCallback(() => {
     if (onClick) {
       onClick();
-    } else if (history.location.state?.fromMastodon) {
-      history.goBack();
     } else {
-      history.push('/');
+      goBackInApp(history);
     }
   }, [history, onClick]);
 }
@@ -31,6 +32,11 @@ export const ColumnBackButton: React.FC<{
 }> = ({ onClick, title, subtitle }) => {
   const intl = useIntl();
   const handleClick = useHandleClick(onClick);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const isMobileLayout = useAppSelector(
+    (state) => state.meta.get('layout') === 'mobile',
+  );
+  useHideOnScroll(buttonRef, isMobileLayout);
   const label = intl.formatMessage({
     id: 'column_back_button.label',
     defaultMessage: 'Back',
@@ -38,6 +44,7 @@ export const ColumnBackButton: React.FC<{
 
   const component = (
     <button
+      ref={buttonRef}
       onClick={handleClick}
       className='column-back-button'
       aria-label={title ? label : undefined}

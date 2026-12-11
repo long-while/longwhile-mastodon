@@ -33,7 +33,7 @@ RSpec.describe 'Admin Rules' do
         expect { submit_form }
           .to_not change(Rule, :count)
         expect(page)
-          .to have_text(/아래 \d+개 오류/)
+          .to have_text(/아래 \d+개 항목/)
 
         # Valid submission
         fill_in 'rule_text', with: 'No yelling on the bus!'

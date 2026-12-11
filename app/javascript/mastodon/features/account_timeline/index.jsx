@@ -38,6 +38,7 @@ const mapStateToProps = (state, { params: { acct, id, tagged }, withReplies = fa
   } else if (!accountId) {
     return {
       isLoading: true,
+      lookupFailed: !!state.accounts_lookup_failed[normalizeForLookup(acct)],
       statusIds: emptyList,
     };
   }
@@ -50,6 +51,7 @@ const mapStateToProps = (state, { params: { acct, id, tagged }, withReplies = fa
     statusIds: state.getIn(['timelines', `account:${path}`, 'items'], emptyList),
     isLoading: state.getIn(['timelines', `account:${path}`, 'isLoading']),
     hasMore: state.getIn(['timelines', `account:${path}`, 'hasMore']),
+    hasError: state.getIn(['timelines', `account:${path}`, 'hasError'], false),
     suspended: state.getIn(['accounts', accountId, 'suspended'], false),
     hidden: getAccountHidden(state, accountId),
     blockedBy: state.getIn(['relationships', accountId, 'blocked_by'], false),
@@ -69,6 +71,8 @@ class AccountTimeline extends ImmutablePureComponent {
     statusIds: ImmutablePropTypes.list,
     isLoading: PropTypes.bool,
     hasMore: PropTypes.bool,
+    hasError: PropTypes.bool,
+    lookupFailed: PropTypes.bool,
     withReplies: PropTypes.bool,
     blockedBy: PropTypes.bool,
     isAccount: PropTypes.bool,
@@ -122,6 +126,10 @@ class AccountTimeline extends ImmutablePureComponent {
     }
   }
 
+  handleRetryLookup = () => {
+    this.props.dispatch(lookupAccount(this.props.params.acct));
+  };
+
   componentWillUnmount () {
     const { dispatch, accountId } = this.props;
 
@@ -135,7 +143,13 @@ class AccountTimeline extends ImmutablePureComponent {
   };
 
   render () {
-    const { accountId, statusIds, isLoading, hasMore, blockedBy, suspended, isAccount, hidden, multiColumn, remote, remoteUrl, params: { tagged } } = this.props;
+    const { accountId, statusIds, isLoading, hasMore, hasError, lookupFailed, blockedBy, suspended, isAccount, hidden, multiColumn, remote, remoteUrl, params: { tagged } } = this.props;
+
+    if (lookupFailed) {
+      return (
+        <BundleColumnError multiColumn={multiColumn} errorType='network' onRetry={this.handleRetryLookup} />
+      );
+    }
 
     if (isLoading && statusIds.isEmpty()) {
       return (
@@ -182,6 +196,7 @@ class AccountTimeline extends ImmutablePureComponent {
           statusIds={forceEmptyState ? emptyList : statusIds}
           isLoading={isLoading}
           hasMore={!forceEmptyState && hasMore}
+          hasError={!forceEmptyState && hasError}
           onLoadMore={this.handleLoadMore}
           emptyMessage={emptyMessage}
           bindToDocument={!multiColumn}

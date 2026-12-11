@@ -11,6 +11,8 @@ import Textarea from 'react-textarea-autosize';
 import AutosuggestAccountContainer from '../features/compose/containers/autosuggest_account_container';
 import {
   applyEditToTextarea,
+  isHistoryUndo,
+  isTypographicUndoKey,
   replaceTypedSequence,
   undoTypographicReplacement,
 } from '../utils/typographic_replacements';
@@ -114,7 +116,7 @@ const AutosuggestTextarea = forwardRef(({
       return;
     }
 
-    if (e.key === 'Backspace' && undoTypographic(e)) {
+    if (isTypographicUndoKey(e) && undoTypographic(e)) {
       return;
     }
 
@@ -160,6 +162,18 @@ const AutosuggestTextarea = forwardRef(({
 
     onKeyDown(e);
   }, [disabled, suggestions, suggestionsHidden, selectedSuggestion, setSelectedSuggestion, setSuggestionsHidden, onSuggestionSelected, onKeyDown, undoTypographic]);
+
+  useEffect(() => {
+    const node = textareaRef.current;
+    if (!node) return undefined;
+
+    const handleBeforeInput = (e) => {
+      if (isHistoryUndo(e)) undoTypographic(e);
+    };
+
+    node.addEventListener('beforeinput', handleBeforeInput);
+    return () => node.removeEventListener('beforeinput', handleBeforeInput);
+  }, [textareaRef, undoTypographic]);
 
   const handleBlur = useCallback(() => {
     typographicRef.current = null;

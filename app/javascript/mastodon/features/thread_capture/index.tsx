@@ -127,16 +127,27 @@ const ResultView: React.FC<{
 
 const PreviewSection: React.FC<{
   loading: boolean;
+  loadFailed: boolean;
+  onRetry: () => void;
   posts: CapturePost[];
   options: CaptureOptions;
   theme: CaptureTheme;
   labels: CaptureLabels;
-}> = ({ loading, posts, options, theme, labels }) => {
+}> = ({ loading, loadFailed, onRetry, posts, options, theme, labels }) => {
   const intl = useIntl();
   const title = intl.formatMessage(messages.preview);
 
   let body: React.ReactNode;
-  if (loading && posts.length <= 1) {
+  if (loadFailed && posts.length <= 1) {
+    body = (
+      <div role='alert' className='lw-modal__empty'>
+        <p>{intl.formatMessage(messages.loadFailed)}</p>
+        <ModalButton variant='text' onClick={onRetry}>
+          {intl.formatMessage(messages.retry)}
+        </ModalButton>
+      </div>
+    );
+  } else if (loading && posts.length <= 1) {
     body = (
       <p className='lw-modal__empty'>{intl.formatMessage(messages.loading)}</p>
     );
@@ -269,6 +280,8 @@ export const ThreadCaptureModal: React.FC<{
 
       <PreviewSection
         loading={thread.loading}
+        loadFailed={thread.loadFailed}
+        onRetry={thread.retry}
         posts={selected}
         options={options}
         theme={theme}

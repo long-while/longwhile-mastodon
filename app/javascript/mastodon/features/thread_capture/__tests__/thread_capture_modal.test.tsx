@@ -50,6 +50,8 @@ beforeEach(() => {
   run.mockClear();
   thread = {
     loading: false,
+    loadFailed: false,
+    retry: vi.fn(),
     ancestorsIds: ['1'],
     descendantsIds: ['3'],
     posts: [ancestor, focused, answer],

@@ -57,6 +57,8 @@ import {
   undoStatusTranslation,
 } from '../../actions/statuses';
 import ColumnHeader from '../../components/column_header';
+
+import { FocusedStatusPin } from './util/focused_status_pin';
 import { textForScreenReader, defaultMediaVisibility } from '../../components/status';
 import StatusContainer from '../../containers/status_container';
 import { deleteModal } from '../../initial_state';
@@ -97,6 +99,7 @@ const makeMapStateToProps = () => {
       contextLoaded: !!state.contexts.loadedRoots[props.params.statusId],
       askReplyConfirmation: state.getIn(['compose', 'text']).trim().length !== 0,
       pictureInPicture: getPictureInPicture(state, { id: props.params.statusId }),
+      isMobileLayout: state.getIn(['meta', 'layout']) === 'mobile',
     };
   };
 
@@ -135,6 +138,7 @@ class Status extends ImmutablePureComponent {
     intl: PropTypes.object.isRequired,
     askReplyConfirmation: PropTypes.bool,
     multiColumn: PropTypes.bool,
+    isMobileLayout: PropTypes.bool,
     pictureInPicture: ImmutablePropTypes.contains({
       inUse: PropTypes.bool,
       available: PropTypes.bool,
@@ -146,15 +150,37 @@ class Status extends ImmutablePureComponent {
     fullscreen: false,
     showMedia: defaultMediaVisibility(this.props.status),
     loadedStatusId: undefined,
+    fetchFailedId: null,
+    headerMenuSlot: null,
   };
+
+  setHeaderMenuSlot = (headerMenuSlot) => {
+    if (headerMenuSlot !== this.state.headerMenuSlot) this.setState({ headerMenuSlot });
+  };
+
+  _mounted = false;
 
   _scrolledToStatusId = null;
 
+  loadStatus = (id, force = false) => {
+    this.setState({ fetchFailedId: null });
+
+    Promise.resolve(this.props.dispatch(fetchStatus(id, force))).then(result => {
+      if (!this._mounted || !result?.failed || result.gone || this.props.params.statusId !== id) return;
+      this.setState({ fetchFailedId: id });
+    }).catch(() => {});
+  };
+
+  handleRetryLoad = () => {
+    this.loadStatus(this.props.params.statusId, true);
+  };
+
   UNSAFE_componentWillMount() {
-    this.props.dispatch(fetchStatus(this.props.params.statusId));
+    this.loadStatus(this.props.params.statusId);
   }
 
   componentDidMount() {
+    this._mounted = true;
     attachFullscreenListener(this.onFullScreenChange);
 
     this._scrollIfReady();
@@ -162,7 +188,7 @@ class Status extends ImmutablePureComponent {
 
   UNSAFE_componentWillReceiveProps(nextProps) {
     if (nextProps.params.statusId !== this.props.params.statusId && nextProps.params.statusId) {
-      this.props.dispatch(fetchStatus(nextProps.params.statusId));
+      this.loadStatus(nextProps.params.statusId);
     }
 
     if (nextProps.status && nextProps.status.get('id') !== this.state.loadedStatusId) {
@@ -479,44 +505,30 @@ class Status extends ImmutablePureComponent {
     this.statusNode = c;
   };
 
-  _scrollStatusIntoView() {
-    const { multiColumn } = this.props;
+  _pin = new FocusedStatusPin({
+    scroller: () => (this.props.multiColumn ? this.node : null),
+    node: () => this.statusNode,
+    observe: () => this.node,
+    spacer: () => this.spacerNode,
+  });
 
-    requestAnimationFrame(() => {
-      const node = this.statusNode;
-      if (!node) return;
-
-      node.scrollIntoView(true);
-
-      // In the single-column interface, `scrollIntoView` will put the post behind the header,
-      // so compensate for that.
-      if (!multiColumn) {
-        const offset = document.querySelector('.column-header__wrapper')?.getBoundingClientRect()?.bottom;
-        if (offset) {
-          const scrollingElement = document.scrollingElement || document.body;
-          scrollingElement.scrollBy(0, -offset);
-        }
-      }
-    });
-  }
+  setSpacerRef = c => {
+    this.spacerNode = c;
+  };
 
   _scrollIfReady() {
-    const { status, isLoading, contextLoaded, params } = this.props;
+    const { status, isLoading, params } = this.props;
     const id = params?.statusId;
 
-    if (!status || isLoading) return;
+    if (!status || isLoading || !this.statusNode) return;
 
-    // Wait until the thread context (ancestors/descendants) has finished
-    // loading before performing the first scroll. Otherwise, if the focused
-    // status arrives before its ancestors, scrolling lands at the top of the
-    // scroll container and the subsequent ancestor insertion leaves the user
-    // visually stuck at the top of the thread.
-    if (status.get('in_reply_to_id') && !contextLoaded) return;
-
-    if (this._scrolledToStatusId === id) return;
+    if (this._scrolledToStatusId === id) {
+      this._pin.apply();
+      return;
+    }
 
     this._scrolledToStatusId = id;
-    this._scrollStatusIntoView();
+    this._pin.start();
   }
 
   componentDidUpdate(prevProps) {
@@ -531,6 +543,8 @@ class Status extends ImmutablePureComponent {
   }
 
   componentWillUnmount() {
+    this._mounted = false;
+    this._pin.stop();
     detachFullscreenListener(this.onFullScreenChange);
   }
 
@@ -548,10 +562,8 @@ class Status extends ImmutablePureComponent {
       return false;
     }
 
-    // Scroll positioning for the focused status is handled deterministically
-    // by `_scrollIfReady` after the thread context has finished loading.
-    // Returning false here prevents react-router-scroll-4 from restoring a
-    // stale offset captured before ancestors were inserted into the DOM.
+    // The focused status is pinned under the header by FocusedStatusPin
+    // (util/focused_status_pin.ts), so the router must not restore an offset.
     return false;
   };
 
@@ -565,6 +577,12 @@ class Status extends ImmutablePureComponent {
         <Column>
           <LoadingIndicator />
         </Column>
+      );
+    }
+
+    if (!status && this.state.fetchFailedId === this.props.params.statusId) {
+      return (
+        <BundleColumnError multiColumn={multiColumn} errorType='network' onRetry={this.handleRetryLoad} />
       );
     }
 
@@ -615,6 +633,7 @@ class Status extends ImmutablePureComponent {
         <ColumnHeader
           showBackButton
           multiColumn={multiColumn}
+          extraButton={!multiColumn && this.props.isMobileLayout ? <div className='detailed-status__header-menu' ref={this.setHeaderMenuSlot} /> : undefined}
         />
 
         <ScrollContainer scrollKey='thread' shouldUpdateScroll={this.shouldUpdateScroll}>
@@ -656,11 +675,14 @@ class Status extends ImmutablePureComponent {
                   onReport={this.handleReport}
                   onPin={this.handlePin}
                   onEmbed={this.handleEmbed}
+                  menuContainer={!multiColumn && this.props.isMobileLayout ? this.state.headerMenuSlot : null}
                 />
               </div>
             </HotKeys>
 
             {descendants}
+
+            <div className='detailed-thread__spacer' ref={this.setSpacerRef} aria-hidden='true' />
             {remoteHint}
           </div>
         </ScrollContainer>

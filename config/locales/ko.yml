@@ -1404,6 +1404,30 @@ ko:
     new_software_updates:
       body: 새 마스토돈 버전이 릴리스되었습니다. 업데이트 할 수 있습니다!
       subject: "%{instance}에 대해 새 마스토돈 버전이 사용 가능합니다!"
+  api_errors:
+    bad_request: 요청을 처리하지 못했습니다. 다시 시도해 주세요.
+    csrf: 화면이 오래 열려 있어 저장하지 못했습니다. 새로고침한 뒤 다시 시도해 주세요.
+    duplicate: 이미 처리된 요청입니다.
+    email_unconfirmed: 이메일 확인을 마친 뒤 이용할 수 있습니다.
+    forbidden: 이 작업을 할 수 없습니다.
+    invalid_date: 날짜 형식이 올바르지 않습니다.
+    login_disabled: 이 계정은 지금 사용할 수 없습니다. 운영진에게 문의해 주세요.
+    marker_conflict: 그사이 내용이 바뀌었습니다. 다시 시도해 주세요.
+    media_in_use: 이미 게시물에 쓰인 파일이라 바꿀 수 없습니다.
+    media_processing: 파일을 처리하지 못했습니다. 다른 형식으로 저장해서 다시 올려 주세요.
+    media_type: 지원하지 않는 파일 형식입니다. 사진(JPG·PNG·GIF·WebP·HEIC)이나 동영상을 올려 주세요.
+    not_found: 찾을 수 없습니다. 이미 삭제되었을 수 있습니다.
+    pending_approval: 가입 승인을 기다리고 있습니다.
+    scheduled_time_invalid: 예약 시각이 올바르지 않습니다. 다시 골라 주세요.
+    search_empty: 검색어를 입력해 주세요.
+    search_syntax: 검색어 형식을 확인해 주세요.
+    search_too_long: 검색어는 500자까지 쓸 수 있습니다.
+    search_unavailable: 지금은 검색을 할 수 없습니다. 잠시 후 다시 시도해 주세요.
+    too_many_requests: 요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요.
+    two_factor_required: 2단계 인증을 켠 뒤 이용할 수 있습니다.
+    unauthorized: 로그인이 필요합니다. 다시 로그인해 주세요.
+    unavailable: 잠시 문제가 생겼습니다. 조금 뒤 다시 시도해 주세요.
+    unprocessable: 입력한 내용을 처리하지 못했습니다.
   appearance:
     advanced_settings: 고급 설정
     advanced_web_interface_hint: 여러 칼럼을 나란히 보여주는 화면입니다.
@@ -1457,7 +1481,8 @@ ko:
     didnt_get_confirmation: 확인 링크를 못 받았나요?
     dont_have_your_security_key: 보안 키가 없습니까?
     forgot_password: 암호를 잊었나요?
-    invalid_reset_password_token: 암호 리셋 토큰이 올바르지 못하거나 기간이 만료되었습니다. 다시 요청해주세요.
+    invalid_confirmation_token: 확인 링크가 올바르지 않거나 만료되었습니다. 아래에 이메일 주소를 입력해 새 확인 메일을 받아 주세요.
+    invalid_reset_password_token: 비밀번호 재설정 링크가 올바르지 않거나 만료되었습니다. 재설정 메일을 다시 요청해 주세요.
     link_to_otp: 휴대폰의 2차 코드 혹은 복구 키를 입력해 주세요
     link_to_webauth: 보안 키 장치 사용
     log_in_with: 다음으로 로그인
@@ -1510,7 +1535,7 @@ ko:
       redirecting_to: 계정이 %{acct}로 리다이렉트 중이기 때문에 비활성 상태입니다.
       self_destruct: "%{domain} 도메인 폐쇄가 진행중이기 때문에, 계정에는 제한된 접근만 할 수 있습니다."
       view_strikes: 내 계정에 대한 과거 중재 기록 보기
-    too_fast: 너무 빠르게 양식이 제출되었습니다, 다시 시도하세요.
+    too_fast: 너무 빨리 제출되었습니다. 몇 초 뒤 다시 눌러 주세요.
     use_security_key: 보안 키 사용
     user_agreement_html: <a href="%{terms_of_service_path}" target="_blank">이용 약관</a>과 <a href="%{privacy_policy_path}" target="_blank">개인정보처리방침</a>을 읽었고 동의합니다
     user_privacy_agreement_html: <a href="%{privacy_policy_path}" target="_blank">개인정보처리방침</a>을 읽었고 동의합니다
@@ -1537,7 +1562,7 @@ ko:
   challenge:
     confirm: 계속
     hint_html: "<strong>팁:</strong> 한 시간 동안 다시 암호를 묻지 않을 것입니다."
-    invalid_password: 잘못된 암호
+    invalid_password: 비밀번호가 맞지 않습니다. 다시 입력해 주세요.
     prompt: 계속하려면 암호를 확인하세요
   color_scheme:
     auto: 자동
@@ -1568,7 +1593,7 @@ ko:
       x_months: "%{count} 개월"
       x_seconds: "%{count}초"
   deletes:
-    challenge_not_passed: 입력한 정보가 올바르지 않습니다
+    challenge_not_passed: 비밀번호 또는 사용자명이 맞지 않습니다. 다시 확인해 주세요.
     confirm_password: 본인 확인을 위해 현재 사용 중인 암호를 입력해 주십시오
     confirm_username: 사용자명 확인
     confirm_username_hint_html: 삭제할 계정이 맞는지 확인하기 위해 <code>%{username}</code> 을(를) 입력하세요
@@ -1618,11 +1643,11 @@ ko:
       your_appeal_rejected: 소명이 기각되었습니다
   dm_room_categories:
     errors:
-      blank_name: 분류 이름을 적어 주세요.
-      duplicate_name: 같은 이름의 분류가 이미 있습니다.
-      limit: 분류는 %{limit}개까지 만들 수 있습니다.
-      name_too_long: 분류 이름은 %{max}자를 넘을 수 없습니다.
-      unknown_category: 없는 분류입니다.
+      blank_name: 폴더 이름을 적어 주세요.
+      duplicate_name: 같은 이름의 폴더가 이미 있습니다.
+      limit: 폴더는 %{limit}개까지 만들 수 있습니다.
+      name_too_long: 폴더 이름은 %{max}자를 넘을 수 없습니다.
+      unknown_category: 없는 폴더입니다. 다른 기기에서 삭제했을 수 있으니 목록을 새로고침해 주세요.
   dm_rooms:
     errors:
       blocked_member: 차단한 사람이 있는 대화에는 초대할 수 없습니다. 차단을 풀거나 새 대화를 시작해 주세요.
@@ -1688,26 +1713,28 @@ ko:
     native: 시스템 기본
     twemoji: 트웨모지
   errors:
-    '400': 제출한 요청이 올바르지 않습니다.
-    '403': 이 페이지를 표시할 권한이 없습니다.
+    '400': 요청을 처리하지 못했습니다. 이전 화면으로 돌아가 다시 시도해 주세요.
+    '403': 이 페이지를 볼 권한이 없습니다. 다른 계정으로 로그인했는지 확인해 주세요.
     '404': 찾으려는 페이지가 존재하지 않습니다.
-    '406': 이 페이지는 요청한 자료형으로 제공되지 않습니다.
-    '410': 찾는 페이지가 더 이상 존재하지 않습니다.
+    '406': 이 주소는 브라우저에서 열 수 없습니다.
+    '410': 삭제되었거나 정지된 계정·게시물입니다.
     '422':
-      content: 보안 검증에 실패했습니다. 쿠키를 차단했나요?
-      title: 보안 검증 실패
-    '429': 요청 횟수 제한에 도달했습니다
+      content: 이 화면을 연 뒤 로그인 상태가 바뀌었습니다. 뒤로 가서 새로고침한 뒤 다시 시도해 주세요.
+      title: 화면이 오래되었습니다
+    '429': 요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요.
     '500':
-      content: 죄송합니다, 뭔가 잘못 되었습니다.
-      title: 이 페이지는 잘못되었습니다
-    '503': 이 페이지는 임시적인 서버 문제로 인해 제공 될 수 없습니다.
+      content: 서버에서 문제가 생겼습니다. 잠시 후 새로고침해 주세요. 계속되면 운영진에게 알려 주세요.
+      title: 문제가 생겼습니다
+    '503': 서버가 잠시 응답하지 못했습니다. 잠시 후 새로고침해 주세요.
+    go_back: 이전 화면으로
     go_home: 홈으로 돌아가기
     maintenance:
       content: 서버를 업데이트하고 있습니다. 잠시 후 이 화면이 저절로 다시 열립니다.
       retry: 다시 시도
       title: 서버 점검 중입니다
     loading: 불러오는 중…
-    noscript_html: 마스토돈을 사용하기 위해서는 자바스크립트를 켜 주십시오. 아니면 <a href="%{apps_path}">네이티브 앱</a> 중 하나를 사용할 수 있습니다.
+    noscript_html: 마스토돈을 사용하려면 자바스크립트를 켜 주세요. 아니면 <a href="%{apps_path}">네이티브 앱</a> 중 하나를 사용할 수 있습니다.
+    throttled: 시도가 너무 많았습니다. 약 %{minutes}분 뒤에 다시 시도해 주세요.
   existing_username_validator:
     not_found: 해당 사용자명에 대한 로컬 유저를 찾을 수 없습니다
     not_found_multiple: "%{usernames}를 찾을 수 없습니다"
@@ -1795,7 +1822,7 @@ ko:
       other: 검색에 잡힌 %{count}개의 항목을 모두 선택하기
     today: 오늘
     validation_errors:
-      other: 오류가 발생했습니다. 아래 %{count}개 오류를 확인해 주십시오
+      other: 저장하지 못했습니다. 아래 %{count}개 항목을 확인해 주세요.
   imports:
     errors:
       empty: 빈 CSV 파일
@@ -1963,6 +1990,22 @@ ko:
     cancel_add: 계정 추가를 그만두고 원래 계정으로 돌아가기
     description: 다른 기기에서 "다른 계정 추가" 로 저장해 둔 계정 전환 연결입니다. 모르는 연결이 있으면 해지하세요. 해지한 기기에서는 "다른 계정 추가" 로 계정을 다시 추가해야 전환할 수 있습니다.
     empty: 저장된 계정 전환 연결이 없습니다.
+    errors:
+      account_not_found: 계정을 찾을 수 없습니다. 삭제되었거나 이전되었을 수 있습니다.
+      account_unavailable: 사용할 수 없는 계정입니다. 정지되었거나 비활성화된 계정일 수 있습니다.
+      add_failed: 계정을 추가하지 못했습니다. 잠시 후 다시 시도해 주세요.
+      add_failed_popup: 계정을 추가하지 못했습니다. 이 창을 닫고 다시 시도해 주세요.
+      app_unavailable: 계정 전환 기능이 아직 설정되지 않았습니다. 운영진에게 알려 주세요.
+      bad_request: 요청이 올바르지 않습니다. 새로고침한 뒤 다시 시도해 주세요.
+      cancelled: 계정 추가를 취소했습니다.
+      cross_origin: 이 사이트의 화면에서 보낸 요청이 아닙니다. 새로고침한 뒤 다시 시도해 주세요.
+      group_too_large: 연결할 수 있는 계정은 최대 %{max}개입니다. 쓰지 않는 계정을 정리한 뒤 다시 시도해 주세요.
+      link_failed: 계정을 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.
+      not_started_here: 계정 추가를 시작한 앱에서 다시 시도해 주세요.
+      refresh_failed: 이 기기에서 계정 전환을 준비하지 못했습니다. 잠시 후 다시 시도해 주세요.
+      restore_failed: 원래 계정으로 돌아오지 못했습니다. 로그인 화면에서 다시 로그인해 주세요.
+      state_expired: 계정 추가 시간이 지났거나 이미 끝난 요청입니다. '계정 추가하기'를 다시 눌러 주세요.
+      state_expired_popup: 계정 추가 시간이 지났습니다. 이 창을 닫고 '계정 추가하기'를 다시 눌러 주세요.
     ip: 최근 IP
     issued_at: 연결한 날짜
     last_used: 최근 사용
@@ -2103,7 +2146,7 @@ ko:
     instructions_html: "<strong>Google Authenticator, 또는 타 TOTP 애플리케이션에서 이 QR 코드를 스캔해 주십시오.</strong> 이후 로그인 시에는 이 애플리케이션에서 생성되는 코드가 필요합니다."
     manual_instructions: 'QR 코드를 스캔할 수 없어 수동으로 등록을 원하시는 경우 이 비밀 코드를 사용해 주십시오:'
     setup: 설정
-    wrong_code: 코드가 올바르지 않습니다! 서버와 휴대전화 간의 시각이 일치하나요?
+    wrong_code: 코드가 맞지 않습니다. 인증 앱의 최신 코드를 입력하고, 휴대전화 시간이 자동으로 맞춰져 있는지 확인해 주세요.
   pagination:
     newer: 최근
     next: 다음
@@ -2116,15 +2159,15 @@ ko:
   polls:
     errors:
       already_voted: 이미 참여한 설문
-      duplicate_options: 중복된 항목 있음
-      duration_too_long: 지나치게 먼 미래
-      duration_too_short: 너무 짧음
+      duplicate_options: 선택지에 같은 항목이 있습니다.
+      duration_too_long: 투표 기간은 최대 30일까지 정할 수 있습니다.
+      duration_too_short: 투표 기간은 5분 이상이어야 합니다.
       expired: 이미 종료된 설문
       invalid_choice: 선택한 투표 항목이 존재하지 않음
-      over_character_limit: 각 문자가 %{max} 보다 짧아야 함
+      over_character_limit: 선택지는 각각 %{max}자까지 쓸 수 있습니다.
       self_vote: 자신이 만든 설문에는 투표할 수 없음
-      too_few_options: 둘 이상의 항목이 있어야 함
-      too_many_options: 항목은 %{max}개를 넘을 수 없습니다
+      too_few_options: 선택지는 2개 이상 입력해 주세요.
+      too_many_options: 선택지는 %{max}개까지 만들 수 있습니다.
     vote: 투표
   posting_defaults:
     explanation: 이 설정은 새 게시물을 작성할 때 기본값으로 쓰이지만, 작성기 내에서 게시물별로 편집할 수 있습니다.
@@ -2137,7 +2180,7 @@ ko:
     email_subscriptions_hint_html: 로그인하지 않은 방문자에게 보이는 이메일 가입 양식을 프로필에 추가합니다. 방문자가 이메일 주소를 입력하고 동의하면 내 공개 게시물이 이메일로 발송됩니다.
     hint_html: "<strong>내 프로필과 게시물이 어떻게 발견될지를 제어합니다.</strong> 활성화 하면 마스토돈의 다양한 기능들이 내가 더 많은 사람에게 도달할 수 있도록 도와줍니다. 이 설정이 내 용도에 맞는지 잠시 검토하세요."
     privacy: 개인정보
-    privacy_hint_html: 다른 이들을 위해 노출할 수 있는 정보의 양을 조절합니다. 누군가는 다른 이들의 팔로우를 둘러보고 어떤 앱에서 게시물을 올렸는지 살피면서 흥미로운 프로필과 멋진 앱을 발견할 수 있지만, 누군가는 이를 숨기고 싶을 수도 있겠죠.
+    privacy_hint_html: 다른 이들을 위해 노출할 수 있는 정보의 양을 조절합니다. 누군가는 다른 이들의 팔로우를 둘러보고 어떤 앱에서 게시물을 올렸는지 살피면서 흥미로운 프로필과 멋진 앱을 발견할 수 있지만, 누군가는 이를 숨기고 싶을 수도 있습니다.
     reach: 도달
     reach_hint_html: 새로운 사람들이 나를 발견하고 팔로우하도록 허용할지 여부를 제어합니다. 둘러보기 화면에 게시물이 표시되기를 바라나요? 다른 사람들의 팔로우 추천에 표시되기를 바라나요? 모든 새 팔로워를 자동으로 수락하거나 각 팔로워를 세세하게 제어할까요?
     search: 검색
@@ -2187,10 +2230,10 @@ ko:
     failures:
       missing_reference: 이 예약 게시물이 참조하는 게시물이나 첨부 파일이 더 이상 존재하지 않습니다
       unknown: 알 수 없는 이유로 발행에 실패했습니다
-    over_daily_limit: 그 날짜에 대한 %{limit}개의 예약 게시물 제한을 초과합니다
-    over_total_limit: 예약 게시물 제한 %{limit}을 초과합니다
+    over_daily_limit: 하루에 예약은 %{limit}개까지 할 수 있습니다. 다른 날짜를 골라 주세요.
+    over_total_limit: 예약은 %{limit}개까지 할 수 있습니다. 예약 목록에서 필요 없는 것을 지워 주세요.
     publishing_in_progress: 지금 발행 중인 예약이라 더 이상 변경할 수 없습니다
-    too_soon: 미래의 날짜여야 합니다
+    too_soon: 예약 시각이 너무 가깝거나 이미 지났습니다. 지금부터 1분 이상 뒤로 골라 주세요.
   self_destruct:
     lead_html: 안타깝게도, <strong>%{domain}</strong>은 영구적으로 폐쇄됩니다. 이곳의 계정을 가지고 있었다면, 이제 이용할 수 없지만 백업 데이터는 요청할 수 있습니다.
     title: 이 서버는 폐쇄중입니다
@@ -2262,7 +2305,7 @@ ko:
     preferences: 화면
     profile: 프로필
     search:
-      empty: 찾는 설정이 없어요. 다른 말로 찾아보세요.
+      empty: 찾는 설정이 없습니다. 다른 말로 찾아보세요.
       label: 설정 검색
       placeholder: 설정 검색
     save_failed: 저장하지 못했습니다. 입력한 내용을 확인한 뒤 다시 시도해 주세요.
@@ -2541,32 +2584,33 @@ ko:
     follow_limit_reached: 당신은 %{limit}명의 사람을 넘어서 팔로우 할 수 없습니다
     generic_access_help_html: 계정에 접근하는 데 문제가 있다면 %{email}로 문의하세요
     go_to_sso_account_settings: ID 공급자의 계정 설정으로 이동
-    inactive_sign_in_confirmation: 오랜만에 로그인하셨네요. 본인인지 확인하기 위해 가입한 이메일로 보안 코드를 보냈습니다.
+    inactive_sign_in_confirmation: 오랜만에 로그인하셨습니다. 본인인지 확인하기 위해 가입한 이메일로 보안 코드를 보냈습니다.
     inactive_sign_in_title: 보안 코드를 입력해 주세요
     invalid_otp_token: 2단계 인증 코드가 올바르지 않습니다
-    invalid_sign_in_token: 보안 코드가 올바르지 않습니다
+    invalid_sign_in_token: 보안 코드가 맞지 않습니다. 가장 최근에 받은 메일의 코드를 입력해 주세요.
     otp_lost_help_html: 만약 양쪽 모두를 잃어버렸다면 %{email}을 통해 복구할 수 있습니다
-    rate_limited: 너무 많은 인증 시도가 있었습니다, 잠시 후에 시도하세요.
+    rate_limited: 코드를 너무 여러 번 틀렸습니다. 1시간쯤 뒤에 다시 시도해 주세요.
     role_requirement: 계속하려면 역할에 따라 2단계 인증을 먼저 설정해야 합니다.
     seamless_external_login: 외부 서비스를 이용해 로그인했으므로 이메일과 암호는 설정할 수 없습니다.
+    sign_in_token_resent: 새 보안 코드를 메일로 보냈습니다. 메일이 보이지 않으면 스팸함도 확인해 주세요.
     signed_in_as: '다음과 같이 로그인 중:'
   webauthn_credentials:
     add: 보안 키 추가
     create:
-      error: 보안 키를 추가하는 데 문제가 발생했습니다. 다시 시도해보십시오.
+      error: 보안 키를 추가하지 못했습니다. 다시 시도해 주세요.
       success: 보안 키가 성공적으로 추가되었습니다.
     delete: 삭제
     delete_confirmation: 정말로 이 보안 키를 삭제하시겠습니까?
     description_html: "<strong>보안 키 인증</strong>을 활성화 하면, 로그인 시 보안 키 중 하나가 필요합니다."
     destroy:
-      error: 보안 키를 삭제하는 데 문제가 발생했습니다. 다시 시도해보십시오.
+      error: 보안 키를 삭제하지 못했습니다. 다시 시도해 주세요.
       success: 보안 키가 성공적으로 삭제되었습니다.
-    invalid_credential: 올바르지 않은 보안 키
+    invalid_credential: 등록되지 않은 보안 키입니다. 등록한 보안 키인지 확인해 주세요.
     nickname: 별명
     nickname_hint: 새 보안 키의 별명을 입력해 주세요
-    not_enabled: 아직 WebAuthn을 활성화 하지 않았습니다.
+    not_enabled: 아직 보안 키 인증을 켜지 않았습니다.
     not_supported: 이 브라우저는 보안 키를 지원하지 않습니다
-    otp_required: 보안 키를 사용하기 위해서는 2단계 인증을 먼저 활성화 해 주세요
+    otp_required: 보안 키를 쓰려면 2단계 인증을 먼저 켜 주세요.
     registered_on: "%{date}에 등록됨"
   wrapstodon:
     description: "%{name} 님이 마스토돈을 어떻게 사용했는지 확인해봅시다!"

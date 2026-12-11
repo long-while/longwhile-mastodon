@@ -21,11 +21,12 @@ class Api::BaseController < ApplicationController
   protect_from_forgery with: :null_session
 
   def doorkeeper_unauthorized_render_options(error: nil)
-    { json: { error: error.try(:description) || 'Not authorized' } }
+    description = error&.description.to_s
+    { json: { error: description.match?(/\p{Hangul}/) ? description : ApiErrors.message(:unauthorized) } }
   end
 
   def doorkeeper_forbidden_render_options(*)
-    { json: { error: 'This action is outside the authorized scopes' } }
+    { json: { error: ApiErrors.message(:forbidden) } }
   end
 
   protected
@@ -51,28 +52,28 @@ class Api::BaseController < ApplicationController
   end
 
   def require_client_credentials!
-    render json: { error: 'This method requires an client credentials authentication' }, status: 403 if doorkeeper_token.resource_owner_id.present?
+    render json: { error: ApiErrors.message(:forbidden) }, status: 403 if doorkeeper_token.resource_owner_id.present?
   end
 
   def require_authenticated_user!
-    render json: { error: 'This method requires an authenticated user' }, status: 401 unless current_user
+    render json: { error: ApiErrors.message(:unauthorized) }, status: 401 unless current_user
   end
 
   def require_not_suspended!
-    render json: { error: 'Your login is currently disabled' }, status: 403 if current_user&.account&.unavailable?
+    render json: { error: ApiErrors.message(:login_disabled) }, status: 403 if current_user&.account&.unavailable?
   end
 
   def require_user!
     if !current_user
-      render json: { error: 'This method requires an authenticated user' }, status: 422
+      render json: { error: ApiErrors.message(:unauthorized) }, status: 422
     elsif !current_user.confirmed?
-      render json: { error: 'Your login is missing a confirmed e-mail address' }, status: 403
+      render json: { error: ApiErrors.message(:email_unconfirmed) }, status: 403
     elsif !current_user.approved?
-      render json: { error: 'Your login is currently pending approval' }, status: 403
+      render json: { error: ApiErrors.message(:pending_approval) }, status: 403
     elsif current_user.missing_2fa?
-      render json: { error: 'Your role requires two-factor authentication to be enabled' }, status: 403
+      render json: { error: ApiErrors.message(:two_factor_required) }, status: 403
     elsif !current_user.functional?
-      render json: { error: 'Your login is currently disabled' }, status: 403
+      render json: { error: ApiErrors.message(:login_disabled) }, status: 403
     else
       update_user_sign_in
     end
@@ -100,7 +101,7 @@ class Api::BaseController < ApplicationController
   private
 
   def respond_with_error(code)
-    render json: { error: Rack::Utils::HTTP_STATUS_CODES[code] }, status: code
+    render json: { error: ApiErrors.for_status(code) }, status: code
   end
 
   def alpha_path?

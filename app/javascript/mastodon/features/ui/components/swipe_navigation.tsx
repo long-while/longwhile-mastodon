@@ -4,10 +4,12 @@ import { closeNavigation, openNavigation } from 'mastodon/actions/navigation';
 import { classifyGesture } from 'mastodon/features/pending-mentions/swipe_gesture';
 import type { GestureAxis } from 'mastodon/features/pending-mentions/swipe_gesture';
 import { useAppDispatch, useAppSelector } from 'mastodon/store';
+import { markAppBack } from 'mastodon/utils/app_back';
 import { isStandaloneDisplay } from 'mastodon/utils/display_mode';
 import { installEdgeBackGuard } from 'mastodon/utils/edge_back_guard';
 import {
   actionFor,
+  backCommitsOnRelease,
   currentSwipeScreen,
   dragProgress,
   drawerHeldOpensOnRelease,
@@ -27,6 +29,8 @@ import {
   isDrawerPushEnabled,
   settleDrawer,
 } from '../util/drawer_motion';
+import { beginBackDrag, findBackButton } from '../util/page_transition';
+import type { BackDrag } from '../util/page_transition';
 import {
   TAB_SETTLE_MS,
   TAB_SWIPING_CLASS,
@@ -83,6 +87,7 @@ interface Gesture {
   samples: VelocitySample[];
   progress: number;
   tab: TabDrag | null;
+  back: BackDrag | null;
   held: boolean;
   base: number;
   dx0: number;
@@ -90,6 +95,14 @@ interface Gesture {
 }
 
 const noop = () => undefined;
+
+const startBack = (g: Gesture, button: HTMLElement): SwipeAction => {
+  g.back = beginBackDrag(button, () => {
+    markAppBack('swipe');
+    button.click();
+  });
+  return g.back ? { kind: 'back' } : null;
+};
 
 const decide = (g: Gesture, dx: number, dy: number, ghost: HTMLElement) => {
   g.axis = classifyGesture(dx, dy);
@@ -105,6 +118,11 @@ const decide = (g: Gesture, dx: number, dy: number, ghost: HTMLElement) => {
     g.dx0 = dx;
   }
 
+  if (dx > 0 && !g.drawerOpen && !g.held && g.action?.kind !== 'tab') {
+    const button = findBackButton();
+    if (button) g.action = startBack(g, button);
+  }
+
   if (g.action?.kind === 'tab' && screen) {
     g.tab = startTabDrag(screen, g.action.to, ghost);
     if (!g.tab) g.action = null;
@@ -117,6 +135,13 @@ const release = (
   setDrawer: (open: boolean) => void,
 ) => {
   const velocity = cancelled ? 0 : releaseVelocity(gesture.samples);
+
+  if (gesture.back) {
+    gesture.back.release(
+      !cancelled && backCommitsOnRelease(gesture.progress, velocity),
+    );
+    return;
+  }
 
   if (gesture.tab) {
     const { tab } = gesture;
@@ -155,6 +180,7 @@ const newGesture = (touch: Touch, timeStamp: number, open: boolean): Gesture => 
   samples: [{ x: touch.clientX, t: timeStamp }],
   progress: open ? 1 : 0,
   tab: null,
+  back: null,
   held: false,
   base: open ? 1 : 0,
   dx0: 0,
@@ -196,7 +222,9 @@ const useGestureHandlers = (
       const touch = e.touches[0];
       if (isTabSettling() || e.touches.length !== 1 || !touch) return;
       if (!canStartSwipe(e.target)) return;
-      if (!drawerOpenRef.current && !currentSwipeScreen()) return;
+      if (!drawerOpenRef.current && !currentSwipeScreen() && !findBackButton()) {
+        return;
+      }
 
       g = newGesture(touch, e.timeStamp, drawerOpenRef.current);
       holdIfAnimating(g);
@@ -224,7 +252,10 @@ const useGestureHandlers = (
       g.samples.push({ x: touch.clientX, t: e.timeStamp });
       if (g.samples.length > 12) g.samples.shift();
 
-      if (g.tab) moveTab(g.tab, dx);
+      if (g.back) {
+        g.progress = dx / window.innerWidth;
+        g.back.move(g.progress);
+      } else if (g.tab) moveTab(g.tab, dx);
       else {
         g.progress = dragProgress(g.base, dx - g.dx0);
         dragDrawer(g.progress);

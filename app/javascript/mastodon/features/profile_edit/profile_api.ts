@@ -101,7 +101,11 @@ const collectItems = (body: unknown): ServerErrorItem[] => {
     });
   });
 
-  if (items.length === 0 && typeof error === 'string' && error) {
+  if (
+    items.length === 0 &&
+    typeof error === 'string' &&
+    /[가-힣]/.test(error)
+  ) {
     items.push({ description: error });
   }
 

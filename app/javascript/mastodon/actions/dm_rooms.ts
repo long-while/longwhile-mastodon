@@ -94,7 +94,7 @@ export const fetchDmRooms = createDataLoadingThunk(
 
 export const fetchDmRoom = createDataLoadingThunk(
   'dm_rooms/fetch_one',
-  ({ roomId }: { roomId: string }) => apiGetDmRoom(roomId),
+  ({ roomId }: { roomId: string; skipAlert?: boolean }) => apiGetDmRoom(roomId),
   (room, { dispatch }) => {
     dispatch(importFetchedAccounts(room.accounts));
 
@@ -114,7 +114,7 @@ export const createDmRoom = createDataLoadingThunk(
 
 export const leaveDmRoom = createDataLoadingThunk(
   'dm_rooms/leave',
-  async ({ roomId }: { roomId: string }) => {
+  async ({ roomId }: { roomId: string; skipAlert?: boolean }) => {
     await apiLeaveDmRoom(roomId);
 
     return { roomId };
@@ -123,14 +123,28 @@ export const leaveDmRoom = createDataLoadingThunk(
 
 export const setDmRoomTitle = createDataLoadingThunk(
   'dm_rooms/set_title',
-  ({ roomId, title }: { roomId: string; title: string }) =>
+  ({ roomId, title }: { roomId: string; title: string; skipAlert?: boolean }) =>
     apiSetDmRoomTitle(roomId, title),
 );
 
 export const markDmRoomRead = createDataLoadingThunk(
   'dm_rooms/read',
-  ({ roomId, statusId }: { roomId: string; statusId?: string }) =>
-    apiMarkDmRoomRead(roomId, statusId),
+  async ({
+    roomId,
+    statusId,
+  }: {
+    roomId: string;
+    statusId?: string;
+    skipAlert?: boolean;
+  }) => {
+    try {
+      return await apiMarkDmRoomRead(roomId, statusId);
+    } catch (error) {
+      if (!statusId || responseStatusOf(error) !== 422) throw error;
+
+      return apiMarkDmRoomRead(roomId);
+    }
+  },
   { useLoadingBar: false },
 );
 
@@ -149,6 +163,8 @@ export const sendDmMessage = createDataLoadingThunk(
     }: {
       roomId: string;
       text: string;
+
+      skipAlert?: boolean;
 
       inReplyToId?: string;
 
@@ -295,6 +311,8 @@ export const editDmMessage = createDataLoadingThunk(
     text: string;
     recipientAccts: string[];
     mediaIds?: string[];
+
+    skipAlert?: boolean;
   }) => apiEditDmMessage({ statusId, text, recipientAccts, mediaIds }),
   (status, { dispatch }) => {
     dispatch(importFetchedStatuses([status]));
@@ -405,7 +423,13 @@ const readActiveRoom = async ({ dispatch, getState }: StreamThunkApi) => {
 
   const ids = selectDmRoomMessages(getState(), roomId)?.statusIds ?? [];
 
-  await dispatch(fetchDmRoomStatuses({ roomId, sinceId: ids[ids.length - 1] }));
+  await dispatch(
+    fetchDmRoomStatuses({
+      roomId,
+      sinceId: ids[ids.length - 1],
+      skipAlert: true,
+    }),
+  );
 };
 
 const scheduleRoomRead = (api: StreamThunkApi) => {
@@ -439,7 +463,7 @@ const scheduleListSync = ({ dispatch }: StreamThunkApi, delay: number) => {
     () => {
       listTimer = undefined;
       listRequestedSince = null;
-      void dispatch(fetchDmRooms({ refresh: true }));
+      void dispatch(fetchDmRooms({ refresh: true, skipAlert: true }));
     },
     Math.max(0, Math.min(delay, deadline - now)),
   );

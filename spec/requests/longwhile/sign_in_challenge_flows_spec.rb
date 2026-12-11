@@ -79,7 +79,7 @@ RSpec.describe 'Sign-in challenges inside the multi-account flows' do
       post user_session_path, params: { user: { sign_in_token_attempt: 'wrong!' } }
 
       expect(response).to have_http_status(200)
-      expect(html).to have_css('.flash-message', text: '보안 코드가 올바르지 않습니다')
+      expect(html).to have_css('.flash-message', text: I18n.t('users.invalid_sign_in_token', locale: :ko))
 
       post user_session_path, params: { user: { sign_in_token_attempt: inactive_user.reload.sign_in_token } }
 

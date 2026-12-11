@@ -74,13 +74,13 @@ class ApplicationController < ActionController::Base
 
       format.json do
         if !current_user.confirmed?
-          render json: { error: 'Your login is missing a confirmed e-mail address' }, status: 403
+          render json: { error: ApiErrors.message(:email_unconfirmed) }, status: 403
         elsif !current_user.approved?
-          render json: { error: 'Your login is currently pending approval' }, status: 403
+          render json: { error: ApiErrors.message(:pending_approval) }, status: 403
         elsif current_user.missing_2fa?
-          render json: { error: 'Your account requires two-factor authentication' }, status: 403
+          render json: { error: ApiErrors.message(:two_factor_required) }, status: 403
         elsif !current_user.functional?
-          render json: { error: 'Your login is currently disabled' }, status: 403
+          render json: { error: ApiErrors.message(:login_disabled) }, status: 403
         end
       end
     end

@@ -78,7 +78,7 @@ describe('performPendingMentionDismissal', () => {
     vi.mocked(apiDismissPendingMention).mockRejectedValueOnce(
       new Error('network'),
     );
-    const actions: { type?: string }[] = [];
+    const actions: { type?: string; payload?: unknown }[] = [];
     const getState = () =>
       ({ settings: fromJS({}), meta: ImmutableMap() }) as never;
     const dispatch = (action: unknown): unknown => {
@@ -89,7 +89,7 @@ describe('performPendingMentionDismissal', () => {
           undefined,
         );
       }
-      actions.push(action as { type?: string });
+      actions.push(action as { type?: string; payload?: unknown });
       return action;
     };
 
@@ -103,5 +103,41 @@ describe('performPendingMentionDismissal', () => {
     expect(types).toContain('pendingMentions/dismiss/rejected');
     expect(types).not.toContain('FAVOURITE_REQUEST');
     expect(types).not.toContain('SETTING_CHANGE');
+  });
+
+  it('shows one readable toast and suppresses the generic one when the dismissal fails', async () => {
+    vi.mocked(apiDismissPendingMention).mockRejectedValueOnce(
+      new Error('network'),
+    );
+    const actions: { type?: string; payload?: unknown }[] = [];
+    const getState = () =>
+      ({ settings: fromJS({}), meta: ImmutableMap() }) as never;
+    const dispatch = (action: unknown): unknown => {
+      if (typeof action === 'function') {
+        return (action as (d: unknown, g: unknown, e: unknown) => unknown)(
+          dispatch,
+          getState,
+          undefined,
+        );
+      }
+      actions.push(action as { type?: string; payload?: unknown });
+      return action;
+    };
+
+    await performPendingMentionDismissal({
+      status: status(false),
+      action: 'plain',
+      remember: false,
+    })(dispatch as never, getState, undefined);
+
+    const rejected = actions.find(
+      (action) => action.type === 'pendingMentions/dismiss/rejected',
+    );
+    expect(rejected?.payload).toMatchObject({ skipAlert: true });
+
+    const toast = actions.find((action) => action.type === 'alerts/show');
+    expect(toast?.payload).toMatchObject({
+      message: { id: 'pending-mentions.dismiss_failed' },
+    });
   });
 });

@@ -10,7 +10,10 @@ import type { PendingDmMessage } from 'mastodon/reducers/dm_messages';
 
 const messages = defineMessages({
   sending: { id: 'messages.pending.sending', defaultMessage: 'Sending…' },
-  failed: { id: 'messages.pending.failed', defaultMessage: 'Not sent' },
+  failed: {
+    id: 'messages.pending.failed',
+    defaultMessage: 'Could not send. Check your connection and try again.',
+  },
   rateLimited: {
     id: 'messages.pending.rate_limited',
     defaultMessage: 'Too many messages. Try again in a little while.',
@@ -89,9 +92,10 @@ export const PendingBubble: React.FC<Props> = ({
               <Icon id='exclamation-circle' icon={WarningIcon} />
 
               <span>
-                {intl.formatMessage(
-                  pending.rateLimited ? messages.rateLimited : messages.failed,
-                )}
+                {pending.rateLimited
+                  ? intl.formatMessage(messages.rateLimited)
+                  : (pending.failureReason ??
+                    intl.formatMessage(messages.failed))}
               </span>
 
               <button type='button' onClick={handleRetry}>
